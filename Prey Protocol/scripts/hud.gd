@@ -43,7 +43,7 @@ func _ready() -> void:
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
 	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
 
-func update_player(player: Player) -> void:
+func update_player(player: Player, bag: int = 0) -> void:
 	health_bar.max_value = player.max_health
 	health_bar.value = player.health
 	health_label.text = "%d / %d HP" % [player.health, player.max_health]
@@ -51,6 +51,8 @@ func update_player(player: Player) -> void:
 	experience_bar.value = player.experience
 	level_label.text = "NIVEL %d" % player.level
 	materials_label.text = "MATERIALES  %d" % player.materials
+	if bag > 0:
+		materials_label.text += "  ·  BOLSA %d" % bag
 
 func update_wave(wave: int, time_left: float) -> void:
 	wave_label.text = "OLEADA %d" % wave

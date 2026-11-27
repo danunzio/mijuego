@@ -4,6 +4,10 @@ extends Node2D
 @export_category("Arena")
 @export var arena_size: Vector2 = Vector2(1280.0, 720.0)
 @export var spawn_margin: float = 32.0
+@export var minimum_spawn_distance: float = 220.0
+
+@export_category("Materials")
+@export var maximum_ground_materials: int = 50
 
 @export_category("Wave")
 @export var wave_number: int = 1
@@ -26,9 +30,11 @@ extends Node2D
 @onready var player: Player = $Player
 @onready var enemies: Node2D = $Enemies
 @onready var hud: GameHUD = $HUD
+@onready var camera_shake: CameraShake = $Camera2D
 
 var _time_left: float
 var _spawn_cooldown: float = 0.0
+var _material_bag: int = 0
 enum Phase { COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
 
 const UPGRADE_POOL: Array[Dictionary] = [
@@ -120,6 +126,19 @@ func _wave_duration_for(wave: int) -> float:
 	return minf(wave_duration + float(wave - 1) * wave_duration_growth, maximum_wave_duration)
 
 func _random_spawn_position() -> Vector2:
+	var farthest := Vector2.ZERO
+	var farthest_distance := -1.0
+	for attempt in 6:
+		var candidate := _random_edge_position()
+		var distance := candidate.distance_to(player.global_position)
+		if distance >= minimum_spawn_distance:
+			return candidate
+		if distance > farthest_distance:
+			farthest_distance = distance
+			farthest = candidate
+	return farthest
+
+func _random_edge_position() -> Vector2:
 	match randi() % 4:
 		0: return Vector2(randf_range(spawn_margin, arena_size.x - spawn_margin), spawn_margin)
 		1: return Vector2(arena_size.x - spawn_margin, randf_range(spawn_margin, arena_size.y - spawn_margin))
@@ -141,6 +160,7 @@ func complete_wave() -> void:
 		return
 	_phase = Phase.WAVE_COMPLETE
 	get_tree().paused = true
+	_bag_uncollected_materials()
 	_clear_combat_nodes()
 	hud.update_stats(player)
 	hud.show_wave_completed(wave_number)
@@ -176,6 +196,34 @@ func _build_run_summary() -> String:
 		player.weapon_count(),
 		player.materials,
 	]
+
+func _bag_uncollected_materials() -> void:
+	for node in get_tree().get_nodes_in_group("pickups"):
+		var pickup := node as MaterialPickup
+		if pickup:
+			_material_bag += pickup.value
+	hud.update_player(player, _material_bag)
+
+func claim_bagged_material() -> int:
+	if _material_bag <= 0:
+		return 0
+	_material_bag -= 1
+	hud.update_player(player, _material_bag)
+	return 1
+
+func register_material_drop(drop: MaterialPickup, at: Vector2) -> void:
+	drop.value += claim_bagged_material()
+	var ground: Array[MaterialPickup] = []
+	for node in get_tree().get_nodes_in_group("pickups"):
+		var pickup := node as MaterialPickup
+		if pickup and is_instance_valid(pickup):
+			ground.append(pickup)
+	if ground.size() >= maximum_ground_materials:
+		ground.pick_random().value += drop.value
+		drop.free()
+		return
+	drop.position = at
+	enemies.call_deferred("add_child", drop)
 
 func collect_item_drop() -> void:
 	if _phase == Phase.COMBAT:
@@ -326,9 +374,10 @@ func _clear_combat_nodes() -> void:
 			node.queue_free()
 
 func _on_player_stats_changed() -> void:
-	hud.update_player(player)
+	hud.update_player(player, _material_bag)
 
 func _on_player_damaged(amount: int, world_position: Vector2) -> void:
+	camera_shake.shake(7.0, 0.2)
 	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	add_child(number)
 	number.setup(amount, world_position)

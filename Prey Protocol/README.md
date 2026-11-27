@@ -44,7 +44,7 @@ El movimiento diagonal debe estar normalizado. No incorporar habilidades manuale
 6. Elegir mejoras pendientes y comprar equipamiento entre oleadas.
 7. Repetir hasta completar la partida o morir.
 
-En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cuatro niveles de rareza, combinación de armas y diferentes personajes. Las mejoras de nivel se elegirán entre cuatro opciones al finalizar la oleada. Gastar moneda no reduce la experiencia. Los materiales sin recoger se reservarán para oleadas posteriores cuando se implemente ese sistema.
+En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cuatro niveles de rareza, combinación de armas y diferentes personajes. Las mejoras de nivel se eligen entre tres opciones al finalizar la oleada. Gastar moneda no reduce la experiencia. Los materiales sin recoger al terminar una oleada pasan a una bolsa y se entregan con los drops de oleadas posteriores; recogerlos durante el combate los acredita al instante.
 
 ## Prototipo v0.0.1
 
@@ -125,6 +125,7 @@ La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas
 - Los enemigos generan presión sin bloquear injustamente al jugador.
 - Los disparos, impactos y materiales son fáciles de distinguir.
 - El daño no se aplica cada fotograma por contacto continuo.
+- Los materiales no recogidos pasan a la bolsa sin pérdida de valor y reaparecen en oleadas posteriores.
 - El HUD refleja los cambios reales del estado de partida.
 - Ganar, perder y reiniciar no deja enemigos, proyectiles ni temporizadores residuales.
 - La prueba invita a repetir la partida por su jugabilidad, incluso sin arte definitivo.

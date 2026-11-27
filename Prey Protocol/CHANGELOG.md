@@ -6,6 +6,10 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Bolsa de materiales: lo no recogido al cerrar una oleada se conserva y se suma a los drops de oleadas posteriores.
+- Límite de 50 materiales simultáneos en el suelo; el excedente se fusiona con un material existente.
+- Flash de impacto y onda de muerte en los enemigos.
+- Sacudida de cámara al recibir daño.
 - Victoria al completar la oleada 20 (límite configurable desde el Inspector).
 - Pantalla de victoria con resumen de partida y opción de continuar en modo sin fin o reiniciar.
 - Resumen de nivel, armas y materiales en la pantalla de derrota.
@@ -49,6 +53,8 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Corregido
 
+- El jugador atraviesa a los enemigos en lugar de quedar bloqueado por ellos; el daño por contacto se mantiene.
+- Los enemigos ya no aparecen sobre el jugador: distancia mínima de aparición configurable.
 - `config/features` alineado con el renderizador Compatibility; eliminados el driver Vulkan de Windows y el motor de física 3D heredados.
 - Nombre del proyecto corregido a «Prey Protocol».
 - La condición de victoria ya puede alcanzarse; antes las oleadas continuaban de forma indefinida.

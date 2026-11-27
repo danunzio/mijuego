@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/material.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/enemy_projectile.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/death_burst.tscn" id="5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 16.0
@@ -15,6 +16,7 @@ script = ExtResource("1")
 material_scene = ExtResource("2")
 item_scene = ExtResource("3")
 projectile_scene = ExtResource("4")
+burst_scene = ExtResource("5")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_enemy")
