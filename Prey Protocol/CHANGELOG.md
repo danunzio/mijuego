@@ -6,6 +6,11 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Sprites PNG originales para jugador, enemigo y enemigo tirador, con contorno simple.
+- Animación por código: inclinación al moverse, estiramiento/aplanado, volteo horizontal y balanceo en enemigos.
+- Destello blanco por shader al recibir daño (jugador y enemigos).
+- Simulador de balance headless (`tools/balance_sim.gd`).
+- Generador reproducible de sprites (`tools/make_sprites.py`).
 - Tienda de cuatro ofertas que combina armas, objetos pasivos y servicios.
 - Reroll de tienda con coste creciente (2 M por tirada) y reinicio en cada oleada.
 - Mejora de armas equipadas: +1 daño o −10% de cadencia.

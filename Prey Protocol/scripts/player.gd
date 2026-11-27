@@ -9,6 +9,11 @@ signal damaged(amount: int, world_position: Vector2)
 @export var arena_size: Vector2 = Vector2(1280.0, 720.0)
 @export var arena_margin: float = 22.0
 
+@export_category("Debug")
+@export var bot_controlled: bool = false
+
+var bot_direction: Vector2 = Vector2.ZERO
+
 @export_category("Survival")
 @export var starting_max_health: int = 10
 @export var contact_invulnerability: float = 0.65
@@ -21,28 +26,50 @@ var experience: int = 0
 var materials: int = 0
 var pickup_range_multiplier: float = 1.0
 var _invulnerability_left: float = 0.0
+var _flash_left: float = 0.0
+
+@onready var sprite: Sprite2D = $Sprite
+var _sprite_base_scale: Vector2
 
 func _ready() -> void:
+	_sprite_base_scale = sprite.scale
 	max_health = starting_max_health
 	health = max_health
 	stats_changed.emit()
 	refresh_weapon_layout()
-	queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	_invulnerability_left = maxf(_invulnerability_left - delta, 0.0)
-	var input_direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	_flash_left = maxf(_flash_left - delta, 0.0)
+	var input_direction := bot_direction if bot_controlled else Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity = input_direction * move_speed
 	move_and_slide()
 	position.x = clampf(position.x, arena_margin, arena_size.x - arena_margin)
 	position.y = clampf(position.y, arena_margin, arena_size.y - arena_margin)
-	queue_redraw()
+	_update_visual(delta, input_direction)
+
+func _update_visual(delta: float, input_direction: Vector2) -> void:
+	var speed_ratio := clampf(velocity.length() / maxf(move_speed, 1.0), 0.0, 1.0)
+	var lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * 0.16
+	sprite.rotation = lerpf(sprite.rotation, lean, minf(delta * 12.0, 1.0))
+	var target_scale := Vector2(
+		_sprite_base_scale.x * (1.0 + 0.07 * speed_ratio),
+		_sprite_base_scale.y * (1.0 - 0.07 * speed_ratio),
+	)
+	sprite.scale = sprite.scale.lerp(target_scale, minf(delta * 12.0, 1.0))
+	if absf(input_direction.x) > 0.05:
+		sprite.flip_h = input_direction.x < 0.0
+	var flicker := _invulnerability_left > 0.0 and int(_invulnerability_left * 12.0) % 2 == 0
+	sprite.self_modulate.a = 0.35 if flicker else 1.0
+	if sprite.material:
+		sprite.material.set_shader_parameter("flash", clampf(_flash_left / 0.12, 0.0, 1.0))
 
 func take_contact_damage(amount: int) -> void:
 	if _invulnerability_left > 0.0 or health <= 0:
 		return
 	health = maxi(health - amount, 0)
 	_invulnerability_left = contact_invulnerability
+	_flash_left = 0.12
 	damaged.emit(amount, global_position)
 	stats_changed.emit()
 	if health == 0:
@@ -114,11 +141,3 @@ func scale_fire_interval(factor: float) -> void:
 	for weapon in $Weapons.get_children():
 		var gun := weapon as AutoGun
 		gun.fire_interval = maxf(gun.fire_interval * factor, 0.08)
-
-func _draw() -> void:
-	var body_color := Color("62d8ff")
-	if _invulnerability_left > 0.0 and int(_invulnerability_left * 12.0) % 2 == 0:
-		body_color.a = 0.35
-	draw_circle(Vector2.ZERO, 18.0, body_color)
-	draw_circle(Vector2.ZERO, 18.0, Color("d5f7ff"), false, 3.0)
-	draw_circle(Vector2(6.0, -5.0), 3.0, Color("10212b"))

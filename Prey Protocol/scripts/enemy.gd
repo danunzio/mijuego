@@ -17,17 +17,25 @@ extends CharacterBody2D
 @export var shoot_interval: float = 1.8
 @export var preferred_range: float = 230.0
 @export var projectile_damage: int = 1
+@export var ranged_texture: Texture2D
 
 var _shoot_cooldown: float = 0.0
 var _flash_left: float = 0.0
+var _wobble_phase: float = 0.0
 
 var health: int
 var target: Player
 
+@onready var sprite: Sprite2D = $Sprite
+var _sprite_base_scale: Vector2
+
 func _ready() -> void:
 	health = max_health
 	add_to_group("enemies")
-	queue_redraw()
+	_sprite_base_scale = sprite.scale
+	_wobble_phase = randf() * TAU
+	if is_ranged and ranged_texture:
+		sprite.texture = ranged_texture
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
@@ -49,15 +57,24 @@ func _physics_process(delta: float) -> void:
 				(collision.get_collider() as Player).take_contact_damage(contact_damage)
 
 func _process(delta: float) -> void:
-	if _flash_left <= 0.0:
-		return
 	_flash_left = maxf(_flash_left - delta, 0.0)
-	queue_redraw()
+	var wobble := sin(Time.get_ticks_msec() * 0.012 + _wobble_phase) * 0.07
+	var lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * 0.1
+	sprite.rotation = lerpf(sprite.rotation, wobble + lean, minf(delta * 10.0, 1.0))
+	var speed_ratio := clampf(velocity.length() / maxf(move_speed, 1.0), 0.0, 1.0)
+	var target_scale := Vector2(
+		_sprite_base_scale.x * (1.0 + 0.05 * speed_ratio),
+		_sprite_base_scale.y * (1.0 - 0.05 * speed_ratio),
+	)
+	sprite.scale = sprite.scale.lerp(target_scale, minf(delta * 10.0, 1.0))
+	if absf(velocity.x) > 1.0:
+		sprite.flip_h = velocity.x < 0.0
+	if sprite.material:
+		sprite.material.set_shader_parameter("flash", clampf(_flash_left / maxf(flash_time, 0.01), 0.0, 1.0))
 
 func take_damage(amount: int) -> void:
 	health -= amount
 	_flash_left = flash_time
-	queue_redraw()
 	if health <= 0:
 		die()
 
@@ -91,14 +108,3 @@ func _shoot_at_player() -> void:
 	projectile.direction = global_position.direction_to(target.global_position)
 	projectile.damage = projectile_damage
 	get_tree().current_scene.add_child(projectile)
-
-func _draw() -> void:
-	var enemy_color := Color("a66cff") if is_ranged else Color("f05454")
-	if _flash_left > 0.0:
-		enemy_color = Color("ffffff")
-	draw_circle(Vector2.ZERO, 16.0, enemy_color)
-	draw_circle(Vector2.ZERO, 16.0, Color("ffd0d0"), false, 2.0)
-	draw_circle(Vector2(-5.0, -3.0), 2.5, Color("380c12"))
-	draw_circle(Vector2(5.0, -3.0), 2.5, Color("380c12"))
-	if is_ranged:
-		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, Color("d9c2ff"), 2.0)

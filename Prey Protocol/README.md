@@ -53,7 +53,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
 - [x] Arena rectangular de 1280 × 720 y cámara fija.
-- [x] Jugador provisional con geometría simple y movimiento mediante flechas.
+- [x] Jugador provisional con sprite PNG simple y movimiento mediante flechas.
 - [x] Límites de arena.
 - [x] Enemigos que aparecen progresivamente y persiguen al jugador.
 - [x] Pistola con detección automática del enemigo más cercano dentro del alcance.
@@ -95,6 +95,10 @@ En el repositorio se incluye Godot 4.7.2 estándar (`Godot_v4.7.2-stable_win64.e
 
 Se usa el renderizador Compatibility, sin dependencias externas.
 
+### Arte provisional
+
+Jugador y enemigos usan un único PNG estático de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+
 ### Organización técnica propuesta
 
 ```text
@@ -103,6 +107,13 @@ Prey Protocol/
 ├── README.md
 ├── CHANGELOG.md
 ├── icon.svg
+├── assets/
+│   └── sprites/
+│       ├── player.png
+│       ├── enemy.png
+│       └── enemy_ranged.png
+├── shaders/
+│   └── flash.gdshader
 ├── scenes/
 │   ├── main.tscn
 │   ├── player.tscn
@@ -113,8 +124,12 @@ Prey Protocol/
 │   ├── material.tscn
 │   ├── item_pickup.tscn
 │   ├── damage_number.tscn
+│   ├── death_burst.tscn
 │   └── hud.tscn
-└── scripts/
+├── scripts/
+└── tools/
+    ├── balance_sim.gd
+    └── make_sprites.py
 ```
 
 La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
