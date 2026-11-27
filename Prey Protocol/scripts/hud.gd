@@ -32,6 +32,8 @@ signal character_selected(character_id: StringName)
 @onready var item_panel: PanelContainer = %ItemPanel
 @onready var victory_panel: PanelContainer = %VictoryPanel
 @onready var character_select_panel: PanelContainer = %CharacterSelectPanel
+@onready var boss_panel: PanelContainer = %BossPanel
+@onready var boss_bar: ProgressBar = %BossBar
 
 var _character_ids: Array[StringName] = []
 
@@ -82,6 +84,19 @@ func show_victory(summary: String, wave: int) -> void:
 	%VictorySummary.text = "OLEADA %d COMPLETADA\n\n%s" % [wave, summary]
 	%VictoryContinueButton.grab_focus()
 
+func show_boss(title: String, max_health: int) -> void:
+	%BossName.text = title
+	boss_bar.max_value = max_health
+	boss_bar.value = max_health
+	boss_panel.visible = true
+
+func update_boss(health: int, max_health: int) -> void:
+	boss_bar.max_value = max_health
+	boss_bar.value = maxi(health, 0)
+
+func hide_boss() -> void:
+	boss_panel.visible = false
+
 func update_stats(player: Player) -> void:
 	var guns := player.get_node("Weapons").get_child_count()
 	var primary := player.primary_weapon()
@@ -128,6 +143,7 @@ func hide_transition() -> void:
 	victory_panel.visible = false
 	character_select_panel.visible = false
 	end_panel.visible = false
+	boss_panel.visible = false
 	stats_panel.visible = false
 	dimmer.visible = false
 

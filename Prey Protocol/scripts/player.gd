@@ -33,6 +33,7 @@ var attack_speed_mult: float = 1.0
 var range_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
+var _hit_pop: float = 0.0
 var _base_move_speed: float = 300.0
 
 @onready var sprite: Sprite2D = $Sprite
@@ -49,6 +50,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_invulnerability_left = maxf(_invulnerability_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
+	_hit_pop = maxf(_hit_pop - delta * 6.0, 0.0)
 	var input_direction := bot_direction if bot_controlled else Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity = input_direction * move_speed
 	move_and_slide()
@@ -61,8 +63,8 @@ func _update_visual(delta: float, input_direction: Vector2) -> void:
 	var lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * 0.16
 	sprite.rotation = lerpf(sprite.rotation, lean, minf(delta * 12.0, 1.0))
 	var target_scale := Vector2(
-		_sprite_base_scale.x * (1.0 + 0.07 * speed_ratio),
-		_sprite_base_scale.y * (1.0 - 0.07 * speed_ratio),
+		_sprite_base_scale.x * (1.0 + 0.07 * speed_ratio + 0.1 * _hit_pop),
+		_sprite_base_scale.y * (1.0 - 0.07 * speed_ratio + 0.1 * _hit_pop),
 	)
 	sprite.scale = sprite.scale.lerp(target_scale, minf(delta * 12.0, 1.0))
 	if absf(input_direction.x) > 0.05:
@@ -78,6 +80,7 @@ func take_contact_damage(amount: int) -> void:
 	health = maxi(health - amount, 0)
 	_invulnerability_left = contact_invulnerability
 	_flash_left = 0.12
+	_hit_pop = 1.0
 	damaged.emit(amount, global_position)
 	stats_changed.emit()
 	if health == 0:

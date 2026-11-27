@@ -6,6 +6,13 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Cinco roles enemigos con desbloqueo y escalado por tipo: perseguidor, enjambre, cargador, tirador y bruto.
+- Enjambre en tríos, cargador con embestida telegrafiada, tirador con aviso previo y bruto grande y resistente.
+- Retroceso de arma y destello de boca al disparar.
+- Pop de escala al recibir daño en jugador y enemigos.
+- Jefe de oleada 20 con 320 de vida, barra propia y volea radial de proyectiles.
+- Curva de oleadas de 20 s con +5 s por oleada, tope 60 s y oleada final de 90 s.
+- Telegrafía visual: anillo pulsante del cargador y destello del tirador antes de atacar.
 - Selección de personaje al iniciar cada partida, con tres combatientes de estadísticas y arma inicial propias.
 - Vanguardia: más vida y daño, menor velocidad, cadencia y alcance.
 - Explorador: más velocidad, cadencia y recolección, con menos vida y alcance.
@@ -15,7 +22,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Nombre del personaje visible en el panel de estadísticas y en el resumen final.
 - Recuperación del 15 % de la vida máxima al comenzar cada oleada.
 - Curva de XP configurable (base + crecimiento por nivel).
-- Vida, daño y velocidad base de los enemigos configurables; la velocidad escala por oleada.
+- Vida, daño y velocidad configurados por rol enemigo.
 - Sprites PNG originales para jugador, enemigo y enemigo tirador, con contorno simple.
 - Animación por código: inclinación al moverse, estiramiento/aplanado, volteo horizontal y balanceo en enemigos.
 - Destello blanco por shader al recibir daño (jugador y enemigos).
@@ -64,6 +71,13 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - HUD de vida, experiencia, nivel, materiales, oleada y tiempo restante.
 - Parámetros principales de balance exportados para su edición desde el Inspector.
 - Separación modular en escenas para jugador, enemigos, arma, proyectil, material y HUD.
+
+### Cambiado
+
+- La duración inicial de oleada pasa de 30 a 20 s y la oleada 20 dura 90 s.
+- La velocidad enemiga deja de escalar por oleada; ahora es fija por rol, como en la referencia.
+- Vida y daño escalan por tipo de enemigo en lugar de aplicarse de forma global.
+- El panel de estadísticas muestra daño, cadencia y alcance efectivos del arma principal.
 
 ### Configuración
 

@@ -17,8 +17,15 @@ extends Node2D
 
 var owner_player: Player
 var _cooldown: float = 0.0
+var _recoil: float = 0.0
 
 func _ready() -> void:
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	if _recoil <= 0.0:
+		return
+	_recoil = maxf(_recoil - delta * 9.0, 0.0)
 	queue_redraw()
 
 func effective_range() -> float:
@@ -68,8 +75,10 @@ func fire(target: Enemy) -> void:
 	bullet.projectile_style = projectile_style
 	bullet.rotation = bullet.direction.angle()
 	get_tree().current_scene.add_child(bullet)
+	_recoil = 1.0
 
 func _draw() -> void:
+	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))
 	match weapon_style:
 		&"repeater":
 			draw_rect(Rect2(-10, -5, 20, 10), weapon_color)
@@ -81,3 +90,5 @@ func _draw() -> void:
 			draw_rect(Rect2(-7, -5, 16, 10), weapon_color)
 			draw_rect(Rect2(5, -2, 10, 4), weapon_color.lightened(0.3))
 	draw_circle(Vector2.ZERO, 3.0, Color("eaf8ff"))
+	if _recoil > 0.2:
+		draw_circle(Vector2(15.0, 0.0), 3.5 + 2.0 * _recoil, Color(projectile_color.r, projectile_color.g, projectile_color.b, _recoil * 0.9))

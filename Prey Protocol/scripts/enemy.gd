@@ -1,84 +1,185 @@
 class_name Enemy
 extends CharacterBody2D
 
+signal died
+
+@export_category("Stats")
 @export var move_speed: float = 120.0
 @export var max_health: int = 3
 @export var contact_damage: int = 1
+@export var behavior: StringName = &"chase"
+@export var body_texture: Texture2D
+@export var size_scale: float = 1.0
+
+@export_category("Drops")
 @export var material_scene: PackedScene
 @export var material_amount: int = 1
 @export var item_scene: PackedScene
 @export var item_drop_chance: float = 0.03
 @export var burst_scene: PackedScene
+
 @export_category("Feedback")
 @export var flash_time: float = 0.08
-@export_category("Ranged Variant")
-@export var is_ranged: bool = false
+
+@export_category("Shooter")
 @export var projectile_scene: PackedScene
 @export var shoot_interval: float = 1.8
+@export var shoot_windup: float = 0.3
 @export var preferred_range: float = 230.0
 @export var projectile_damage: int = 1
-@export var ranged_texture: Texture2D
 
-var _shoot_cooldown: float = 0.0
-var _flash_left: float = 0.0
-var _wobble_phase: float = 0.0
+@export_category("Charger")
+@export var charge_windup: float = 0.5
+@export var charge_duration: float = 0.32
+@export var charge_speed: float = 430.0
+@export var charge_recover: float = 0.7
+
+@export_category("Boss")
+@export var boss_volley_interval: float = 2.6
+@export var boss_volley_windup: float = 0.55
+@export var boss_projectile_count: int = 8
 
 var health: int
 var target: Player
 
+var _flash_left: float = 0.0
+var _hit_pop: float = 0.0
+var _wobble_phase: float = 0.0
+var _shoot_cooldown: float = 0.0
+var _windup_left: float = 0.0
+var _charge_state: StringName = &"chase"
+var _state_time: float = 0.0
+var _charge_cooldown: float = 0.0
+var _dash_direction: Vector2 = Vector2.ZERO
+var _volley_cooldown: float = 0.0
+var _volley_windup: float = 0.0
+
 @onready var sprite: Sprite2D = $Sprite
+@onready var _telegraph: TelegraphRing = $Telegraph
 var _sprite_base_scale: Vector2
 
 func _ready() -> void:
 	health = max_health
 	add_to_group("enemies")
+	if body_texture:
+		sprite.texture = body_texture
 	_sprite_base_scale = sprite.scale
+	scale = Vector2.ONE * maxf(size_scale, 0.1)
 	_wobble_phase = randf() * TAU
-	if is_ranged and ranged_texture:
-		sprite.texture = ranged_texture
+	_telegraph.visible = false
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group("player") as Player
-	if is_instance_valid(target):
-		var distance := global_position.distance_to(target.global_position)
-		if is_ranged and distance <= preferred_range:
-			velocity = Vector2.ZERO
-			_shoot_cooldown -= delta
-			if _shoot_cooldown <= 0.0:
-				_shoot_at_player()
-				_shoot_cooldown = shoot_interval
-		else:
+	if not is_instance_valid(target):
+		return
+	var distance := global_position.distance_to(target.global_position)
+	match behavior:
+		&"shooter":
+			_update_shooter(delta, distance)
+		&"charger":
+			_update_charger(delta, distance)
+		&"boss":
+			_update_boss(delta, distance)
+		_:
 			velocity = global_position.direction_to(target.global_position) * move_speed
-		move_and_slide()
-		for index in get_slide_collision_count():
-			var collision := get_slide_collision(index)
-			if collision.get_collider() is Player:
-				(collision.get_collider() as Player).take_contact_damage(contact_damage)
+	move_and_slide()
+	for index in get_slide_collision_count():
+		var collision := get_slide_collision(index)
+		if collision.get_collider() is Player:
+			(collision.get_collider() as Player).take_contact_damage(contact_damage)
+
+func _update_shooter(delta: float, distance: float) -> void:
+	if distance > preferred_range:
+		velocity = global_position.direction_to(target.global_position) * move_speed
+		return
+	velocity = Vector2.ZERO
+	if _windup_left > 0.0:
+		_windup_left -= delta
+		if _windup_left <= 0.0:
+			_shoot_at_player()
+			_shoot_cooldown = shoot_interval
+		return
+	_shoot_cooldown -= delta
+	if _shoot_cooldown <= 0.0:
+		_windup_left = shoot_windup
+
+func _update_charger(delta: float, distance: float) -> void:
+	_charge_cooldown = maxf(_charge_cooldown - delta, 0.0)
+	match _charge_state:
+		&"windup":
+			velocity = Vector2.ZERO
+			_state_time -= delta
+			if _state_time <= 0.0:
+				_charge_state = &"dash"
+				_state_time = charge_duration
+				_dash_direction = global_position.direction_to(target.global_position)
+				_telegraph.visible = false
+		&"dash":
+			velocity = _dash_direction * charge_speed
+			_state_time -= delta
+			if _state_time <= 0.0:
+				_charge_state = &"recover"
+				_state_time = charge_recover
+		&"recover":
+			velocity = velocity.move_toward(Vector2.ZERO, 900.0 * delta)
+			_state_time -= delta
+			if _state_time <= 0.0:
+				_charge_state = &"chase"
+				_charge_cooldown = 1.4
+		_:
+			velocity = global_position.direction_to(target.global_position) * move_speed
+			if distance <= 300.0 and _charge_cooldown <= 0.0:
+				_charge_state = &"windup"
+				_state_time = charge_windup
+				_telegraph.visible = true
+
+func _update_boss(delta: float, distance: float) -> void:
+	velocity = global_position.direction_to(target.global_position) * move_speed
+	_volley_cooldown -= delta
+	if _volley_windup > 0.0:
+		_volley_windup -= delta
+		velocity = Vector2.ZERO
+		if _volley_windup <= 0.0:
+			_fire_volley()
+			_volley_cooldown = boss_volley_interval
+	elif _volley_cooldown <= 0.0 and distance < 460.0:
+		_volley_windup = boss_volley_windup
 
 func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
+	_hit_pop = maxf(_hit_pop - delta * 6.0, 0.0)
 	var wobble := sin(Time.get_ticks_msec() * 0.012 + _wobble_phase) * 0.07
 	var lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * 0.1
 	sprite.rotation = lerpf(sprite.rotation, wobble + lean, minf(delta * 10.0, 1.0))
 	var speed_ratio := clampf(velocity.length() / maxf(move_speed, 1.0), 0.0, 1.0)
+	var warning := _windup_left > 0.0 or _volley_windup > 0.0
+	var pulse := 0.0
+	if warning:
+		pulse = 0.06 + 0.03 * absf(sin(Time.get_ticks_msec() * 0.04))
 	var target_scale := Vector2(
-		_sprite_base_scale.x * (1.0 + 0.05 * speed_ratio),
-		_sprite_base_scale.y * (1.0 - 0.05 * speed_ratio),
+		_sprite_base_scale.x * (1.0 + 0.05 * speed_ratio + pulse + 0.1 * _hit_pop),
+		_sprite_base_scale.y * (1.0 - 0.05 * speed_ratio + pulse + 0.1 * _hit_pop),
 	)
 	sprite.scale = sprite.scale.lerp(target_scale, minf(delta * 10.0, 1.0))
 	if absf(velocity.x) > 1.0:
 		sprite.flip_h = velocity.x < 0.0
 	if sprite.material:
-		sprite.material.set_shader_parameter("flash", clampf(_flash_left / maxf(flash_time, 0.01), 0.0, 1.0))
+		var glow := 0.0
+		if warning:
+			glow = 0.45 + 0.35 * absf(sin(Time.get_ticks_msec() * 0.02))
+		var flash := maxf(_flash_left / maxf(flash_time, 0.01), glow)
+		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
 func take_damage(amount: int) -> void:
 	health -= amount
 	_flash_left = flash_time
+	_hit_pop = 1.0
 	if health <= 0:
 		die()
 
 func die() -> void:
+	died.emit()
 	var game := get_tree().get_first_node_in_group("game") as Game
 	for index in material_amount:
 		if not material_scene:
@@ -108,3 +209,14 @@ func _shoot_at_player() -> void:
 	projectile.direction = global_position.direction_to(target.global_position)
 	projectile.damage = projectile_damage
 	get_tree().current_scene.add_child(projectile)
+
+func _fire_volley() -> void:
+	if not projectile_scene:
+		return
+	for index in boss_projectile_count:
+		var projectile := projectile_scene.instantiate() as EnemyProjectile
+		projectile.global_position = global_position
+		projectile.direction = Vector2.from_angle(TAU * float(index) / float(boss_projectile_count))
+		projectile.damage = projectile_damage
+		projectile.speed = 230.0
+		get_tree().current_scene.add_child(projectile)

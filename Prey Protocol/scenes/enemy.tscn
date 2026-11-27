@@ -6,15 +6,15 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy_projectile.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/death_burst.tscn" id="5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/enemy.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemy_ranged.png" id="7"]
-[ext_resource type="Shader" path="res://shaders/flash.gdshader" id="8"]
+[ext_resource type="Shader" path="res://shaders/flash.gdshader" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/telegraph_ring.tscn" id="8"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 16.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
 resource_local_to_scene = true
-shader = ExtResource("8")
+shader = ExtResource("7")
 shader_parameter/flash = 0.0
 shader_parameter/flash_color = Color(1, 1, 1, 1)
 
@@ -26,7 +26,6 @@ material_scene = ExtResource("2")
 item_scene = ExtResource("3")
 projectile_scene = ExtResource("4")
 burst_scene = ExtResource("5")
-ranged_texture = ExtResource("7")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_enemy")
@@ -35,3 +34,6 @@ shape = SubResource("CircleShape2D_enemy")
 scale = Vector2(0.29, 0.29)
 texture = ExtResource("6")
 material = SubResource("ShaderMaterial_flash")
+
+[node name="Telegraph" parent="." instance=ExtResource("8")]
+visible = false

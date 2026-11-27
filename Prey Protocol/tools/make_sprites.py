@@ -185,12 +185,64 @@ def make_enemy(ranged: bool) -> Image.Image:
     return img
 
 
+def make_monster(style, body_color, dark_color, outline_color, spikes=8, glow=None) -> Image.Image:
+    img = canvas()
+    draw = ImageDraw.Draw(img)
+    if glow:
+        ellipse(draw, [2, 2, 126, 126], fill=glow)
+    ellipse(draw, [12, 12, 116, 116], fill=body_color)
+    shade_inside(img, [18, 66, 110, 120], dark_color, [14, 14, 114, 114])
+    points = star_points(64, 64, 60, 46, spikes)
+    polygon(draw, points, fill=body_color)
+    polygon(draw, points, outline=outline_color, width=6)
+    if style == "swarm":
+        eyes(draw, 50, 78, size=(16, 18), outline=outline_color)
+        line(draw, [(44, 78), (58, 84)], outline_color, 4)
+    elif style == "charger":
+        polygon(draw, [(64, 4), (44, 34), (84, 34)], fill=(255, 214, 120, 255), outline=outline_color, width=4)
+        eyes(draw, 48, 80, size=(18, 22), outline=outline_color)
+        line(draw, [(36, 34), (56, 42)], outline_color, 5)
+        line(draw, [(92, 34), (72, 42)], outline_color, 5)
+        line(draw, [(54, 84), (64, 90), (74, 84)], outline_color, 4)
+    elif style == "brute":
+        polygon(draw, [(20, 30), (32, 4), (48, 30)], fill=(236, 222, 200, 255), outline=outline_color, width=4)
+        polygon(draw, [(108, 30), (96, 4), (80, 30)], fill=(236, 222, 200, 255), outline=outline_color, width=4)
+        eyes(draw, 46, 82, size=(18, 22), outline=outline_color)
+        line(draw, [(32, 32), (56, 42)], outline_color, 6)
+        line(draw, [(96, 32), (72, 42)], outline_color, 6)
+        line(draw, [(50, 86), (64, 94), (78, 86)], outline_color, 5)
+    elif style == "boss":
+        polygon(draw, [(24, 26), (30, 4), (44, 24)], fill=(255, 214, 120, 255), outline=outline_color, width=4)
+        polygon(draw, [(64, 22), (70, 0), (84, 22)], fill=(255, 214, 120, 255), outline=outline_color, width=4)
+        polygon(draw, [(104, 26), (98, 4), (84, 24)], fill=(255, 214, 120, 255), outline=outline_color, width=4)
+        for cx in (40, 64, 88):
+            ellipse(draw, [cx - 11, 42, cx + 11, 64], fill=(250, 253, 255, 255), outline=outline_color, width=3)
+            ellipse(draw, [cx - 4, 50, cx + 4, 58], fill=outline_color)
+        line(draw, [(46, 82), (64, 92), (82, 82)], outline_color, 5)
+    else:
+        eyes(draw, 48, 80, size=(22, 26), outline=outline_color)
+    return img
+
+
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     sprites = {
         "player.png": make_player(),
         "enemy.png": make_enemy(False),
         "enemy_ranged.png": make_enemy(True),
+        "enemy_swarm.png": make_monster(
+            "swarm", (255, 176, 74, 255), (214, 120, 31, 255), (58, 30, 6, 255), spikes=6
+        ),
+        "enemy_charger.png": make_monster(
+            "charger", (233, 92, 138, 255), (164, 48, 94, 255), (54, 10, 28, 255), spikes=8
+        ),
+        "enemy_brute.png": make_monster(
+            "brute", (108, 170, 96, 255), (62, 112, 56, 255), (22, 44, 20, 255), spikes=10
+        ),
+        "boss.png": make_monster(
+            "boss", (196, 64, 108, 255), (120, 24, 62, 255), (40, 6, 20, 255), spikes=12,
+            glow=(120, 20, 60, 60),
+        ),
         "character_vanguard.png": make_character(
             "vanguard", (124, 224, 166, 255), (63, 160, 108, 255), (196, 255, 220, 255), (18, 48, 32, 255)
         ),

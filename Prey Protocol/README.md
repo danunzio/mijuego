@@ -56,9 +56,9 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 |---|---|---|
 | Contornos y colores planos | Sprites de 128 × 128 con borde oscuro | — |
 | Fondos sobrios | Arena oscura de bajo contraste | Variantes por arena |
-| Armas modulares | Armas independientes que apuntan solas | Retroceso al disparar |
+| Armas modulares | Armas independientes que apuntan solas, con retroceso y destello | — |
 | Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
-| Feedback | Flash, onda de muerte, números flotantes y sacudida | Avisos de ataque enemigo |
+| Feedback | Flash, onda de muerte, números flotantes, sacudida y avisos de ataque | — |
 | Interfaz | Texto claro y paneles sobrios | Iconos de estadísticas |
 
 Estas referencias son guías de diseño, no autorización para reproducir recursos protegidos.
@@ -81,9 +81,27 @@ Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modifi
 
 | Personaje | Vida | Velocidad | Daño | Cadencia | Alcance | Recolección | Arma inicial |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Vanguardia | 14 | 270 | +1 | −15% | −20 px | — | Pistola de servicio |
-| Explorador | 9 | 375 | — | +30% | −30 px | +40% | Pistola ligera |
+| Vanguardia | 14 | 270 | +1 | −15% | −10 px | — | Pistola de servicio |
+| Explorador | 10 | 375 | — | +30% | −10 px | +40% | Pistola ligera |
 | Tirador | 9 | 285 | +1 | −15% | +70 px | — | Rifle de precisión |
+
+## Enemigos y oleadas
+
+Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 90 s y culmina con un jefe. Hay un máximo de 100 enemigos simultáneos y cada rol tiene vida, daño, velocidad y tamaño propios:
+
+| Rol | Desde | Vida base | +Vida/oleada | Daño base | +Daño/oleada | Velocidad | Tamaño |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Perseguidor | 1 | 3 | 1,5 | 1 | 0,4 | 112 | 1,0× |
+| Enjambre | 3 | 1 | 1,0 | 1 | 0,3 | 160 | 0,72× |
+| Cargador | 4 | 6 | 2,5 | 1 | 0,5 | 125 | 1,12× |
+| Tirador | 4 | 8 | 1,0 | 1 | 0,4 | 100 | 1,0× |
+| Bruto | 7 | 14 | 5,0 | 2 | 0,6 | 85 | 1,4× |
+
+- El **enjambre** aparece en tríos.
+- El **cargador** avisa con un anillo pulsante antes de embestir.
+- El **tirador** destella y crece ligeramente antes de disparar.
+- El **bruto** es lento, grande y resistente.
+- El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
 
 ## Ciclo de juego previsto
 
@@ -158,7 +176,7 @@ Jugador y enemigos usan un único PNG estático de 128 × 128 con contorno grues
 Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-fps 60 --script res://tools/balance_sim.gd -- --waves=20
 ```
 
-Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--enemyhp=2`, `--hpwave=1`, `--enemydmg=1`, `--damagestep=4`, `--spawn=1.0`, `--minspawn=0.35`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=30`, `--wavegrowth=5`, `--maxwavedur=60`, `--speedwave=1.0`, `--maxspeed=60`, `--speed=1`.
+Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--speed=1`.
 
 ### Organización técnica propuesta
 
@@ -173,6 +191,10 @@ Prey Protocol/
 │       ├── player.png
 │       ├── enemy.png
 │       ├── enemy_ranged.png
+│       ├── enemy_swarm.png
+│       ├── enemy_charger.png
+│       ├── enemy_brute.png
+│       ├── boss.png
 │       ├── character_vanguard.png
 │       ├── character_scout.png
 │       └── character_marksman.png
@@ -189,6 +211,7 @@ Prey Protocol/
 │   ├── item_pickup.tscn
 │   ├── damage_number.tscn
 │   ├── death_burst.tscn
+│   ├── telegraph_ring.tscn
 │   └── hud.tscn
 ├── scripts/
 └── tools/

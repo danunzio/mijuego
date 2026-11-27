@@ -12,24 +12,16 @@ extends Node2D
 @export_category("Wave")
 @export var wave_number: int = 1
 @export var total_waves: int = 20
-@export var wave_duration: float = 30.0
+@export var wave_duration: float = 20.0
+@export var final_wave_duration: float = 90.0
 @export var wave_duration_growth: float = 5.0
 @export var maximum_wave_duration: float = 60.0
-@export var enemy_spawn_interval: float = 1.0
+@export var enemy_spawn_interval: float = 1.15
+@export var spawn_interval_reduction_per_wave: float = 0.045
+@export var minimum_spawn_interval: float = 0.40
+@export var maximum_enemies: int = 100
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
-@export_category("Difficulty Progression")
-@export var enemy_base_health: int = 2
-@export var enemy_base_damage: int = 1
-@export var enemy_health_per_wave: int = 1
-@export var enemy_damage_step_waves: int = 4
-@export var enemy_speed_per_wave: float = 1.0
-@export var maximum_enemy_speed_bonus: float = 60.0
-@export var spawn_interval_reduction_per_wave: float = 0.05
-@export var minimum_spawn_interval: float = 0.35
-@export var maximum_enemies: int = 100
-@export var ranged_enemy_start_wave: int = 4
-@export var ranged_enemy_base_chance: float = 0.22
 
 @export_category("Shop")
 @export var shop_reroll_base_cost: int = 2
@@ -44,6 +36,7 @@ extends Node2D
 var _time_left: float
 var _spawn_cooldown: float = 0.0
 var _material_bag: int = 0
+var _boss: Enemy
 enum Phase { CHARACTER_SELECT, COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
 
 const UPGRADE_POOL: Array[Dictionary] = [
@@ -62,6 +55,43 @@ const RARITIES: Array[Dictionary] = [
 	{"name": "RARA", "color": Color("62b6ff")},
 	{"name": "ÉPICA", "color": Color("c17dff")},
 ]
+const ENEMY_TYPES: Array[Dictionary] = [
+	{
+		"id": &"chaser", "base_health": 3, "health_per_wave": 1.5,
+		"base_damage": 1, "damage_per_wave": 0.4, "speed": 112.0,
+		"size": 1.0, "behavior": &"chase", "first_wave": 1, "weight": 55,
+		"texture": preload("res://assets/sprites/enemy.png"),
+	},
+	{
+		"id": &"swarm", "base_health": 1, "health_per_wave": 1.0,
+		"base_damage": 1, "damage_per_wave": 0.3, "speed": 160.0,
+		"size": 0.72, "behavior": &"chase", "first_wave": 3, "weight": 25,
+		"group_size": 3, "texture": preload("res://assets/sprites/enemy_swarm.png"),
+	},
+	{
+		"id": &"charger", "base_health": 6, "health_per_wave": 2.5,
+		"base_damage": 1, "damage_per_wave": 0.5, "speed": 125.0,
+		"size": 1.12, "behavior": &"charger", "first_wave": 4, "weight": 12,
+		"texture": preload("res://assets/sprites/enemy_charger.png"),
+	},
+	{
+		"id": &"shooter", "base_health": 8, "health_per_wave": 1.0,
+		"base_damage": 1, "damage_per_wave": 0.4, "speed": 100.0,
+		"size": 1.0, "behavior": &"shooter", "first_wave": 4, "weight": 15,
+		"texture": preload("res://assets/sprites/enemy_ranged.png"),
+	},
+	{
+		"id": &"brute", "base_health": 14, "health_per_wave": 5.0,
+		"base_damage": 2, "damage_per_wave": 0.6, "speed": 85.0,
+		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8,
+		"texture": preload("res://assets/sprites/enemy_brute.png"),
+	},
+]
+const BOSS_TYPE: Dictionary = {
+	"id": &"boss", "base_health": 320, "health_per_wave": 0.0,
+	"base_damage": 4, "damage_per_wave": 0.0, "speed": 72.0,
+	"size": 2.4, "behavior": &"boss", "texture": preload("res://assets/sprites/boss.png"),
+}
 const SHOP_SLOTS: int = 4
 const WEAPON_CATALOG: Array[Dictionary] = [
 	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0},
@@ -83,13 +113,13 @@ const CHARACTERS: Array[Dictionary] = [
 		"id": &"vanguard",
 		"name": "VANGUARDIA",
 		"color": Color("7ce0a6"),
-		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−20 px de alcance",
+		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−10 px de alcance",
 		"texture": preload("res://assets/sprites/character_vanguard.png"),
 		"health_bonus": 4,
 		"damage_bonus": 1,
 		"speed_mult": 0.9,
 		"attack_speed_mult": 0.85,
-		"range_bonus": -20.0,
+		"range_bonus": -10.0,
 		"pickup_mult": 1.0,
 		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a")},
 	},
@@ -97,15 +127,15 @@ const CHARACTERS: Array[Dictionary] = [
 		"id": &"scout",
 		"name": "EXPLORADOR",
 		"color": Color("ffc46b"),
-		"description": "−1 vida máxima\n+25% velocidad\n+30% cadencia\n−30 px de alcance\n+40% recolección",
+		"description": "+25% velocidad\n+30% cadencia\n−10 px de alcance\n+40% recolección",
 		"texture": preload("res://assets/sprites/character_scout.png"),
-		"health_bonus": -1,
+		"health_bonus": 0,
 		"damage_bonus": 0,
 		"speed_mult": 1.25,
 		"attack_speed_mult": 1.3,
-		"range_bonus": -30.0,
+		"range_bonus": -10.0,
 		"pickup_mult": 1.4,
-		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.3, "range": 210.0, "color": Color("ffc46b")},
+		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b")},
 	},
 	{
 		"id": &"marksman",
@@ -169,6 +199,8 @@ func _process(delta: float) -> void:
 		return
 	if _phase != Phase.COMBAT:
 		return
+	if is_instance_valid(_boss):
+		hud.update_boss(_boss.health, _boss.max_health)
 	_time_left -= delta
 	_spawn_cooldown -= delta
 	if _spawn_cooldown <= 0.0:
@@ -179,24 +211,78 @@ func _process(delta: float) -> void:
 		complete_wave()
 
 func spawn_enemy() -> void:
-	if not enemy_scene or get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
+	if not enemy_scene:
 		return
+	var type := _pick_enemy_type()
+	var count := int(type.get("group_size", 1))
+	var origin := _random_spawn_position()
+	for index in count:
+		if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
+			return
+		var enemy := _build_enemy(type)
+		var offset := Vector2.ZERO
+		if count > 1:
+			offset = Vector2.from_angle(TAU * float(index) / float(count)) * 15.0
+		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
+		enemy.position = (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
+		enemies.add_child(enemy)
+
+func _pick_enemy_type() -> Dictionary:
+	var candidates: Array[Dictionary] = []
+	var total_weight := 0
+	for type in ENEMY_TYPES:
+		if wave_number >= int(type["first_wave"]):
+			candidates.append(type)
+			total_weight += int(type["weight"])
+	if candidates.is_empty():
+		return ENEMY_TYPES[0]
+	var roll := randi() % maxi(total_weight, 1)
+	for type in candidates:
+		roll -= int(type["weight"])
+		if roll < 0:
+			return type
+	return candidates[0]
+
+func _build_enemy(type: Dictionary) -> Enemy:
 	var enemy := enemy_scene.instantiate() as Enemy
 	enemy.target = player
-	enemy.max_health = enemy_base_health + (wave_number - 1) * enemy_health_per_wave
-	enemy.contact_damage = enemy_base_damage + floori(float(wave_number - 1) / float(maxi(enemy_damage_step_waves, 1)))
+	enemy.behavior = type["behavior"]
+	enemy.body_texture = type["texture"]
+	enemy.size_scale = float(type["size"])
+	enemy.max_health = _scaled_health(type)
+	enemy.contact_damage = _scaled_damage(type)
 	enemy.projectile_damage = enemy.contact_damage
-	enemy.move_speed += minf(float(wave_number - 1) * enemy_speed_per_wave, maximum_enemy_speed_bonus)
-	if wave_number >= ranged_enemy_start_wave:
-		var ranged_chance := minf(ranged_enemy_base_chance + float(wave_number - ranged_enemy_start_wave) * 0.025, 0.5)
-		enemy.is_ranged = randf() <= ranged_chance
-	enemy.position = _random_spawn_position()
-	enemies.add_child(enemy)
+	enemy.move_speed = float(type["speed"])
+	return enemy
+
+func _scaled_health(type: Dictionary) -> int:
+	return maxi(1, roundi(float(type["base_health"]) + float(type["health_per_wave"]) * float(wave_number - 1)))
+
+func _scaled_damage(type: Dictionary) -> int:
+	return maxi(1, roundi(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
+
+func _spawn_boss() -> void:
+	if not enemy_scene:
+		return
+	var boss := _build_enemy(BOSS_TYPE)
+	boss.position = Vector2(arena_size.x * 0.5, spawn_margin + 48.0)
+	enemies.add_child(boss)
+	boss.died.connect(_on_boss_died)
+	_boss = boss
+	hud.show_boss("JEFE DE ARENA", boss.max_health)
+
+func _on_boss_died() -> void:
+	_boss = null
+	hud.hide_boss()
+	if _phase == Phase.COMBAT:
+		complete_wave()
 
 func _current_spawn_interval() -> float:
 	return maxf(enemy_spawn_interval - float(wave_number - 1) * spawn_interval_reduction_per_wave, minimum_spawn_interval)
 
 func _wave_duration_for(wave: int) -> float:
+	if wave == total_waves:
+		return final_wave_duration
 	return minf(wave_duration + float(wave - 1) * wave_duration_growth, maximum_wave_duration)
 
 func _random_spawn_position() -> Vector2:
@@ -226,6 +312,8 @@ func finish_game(victory: bool) -> void:
 	if _phase == Phase.DEFEAT or _phase == Phase.VICTORY:
 		return
 	_phase = Phase.DEFEAT
+	_boss = null
+	hud.hide_boss()
 	hud.show_result(false, _build_run_summary())
 	get_tree().paused = true
 
@@ -234,6 +322,8 @@ func complete_wave() -> void:
 		return
 	_phase = Phase.WAVE_COMPLETE
 	get_tree().paused = true
+	_boss = null
+	hud.hide_boss()
 	_bag_uncollected_materials()
 	_clear_combat_nodes()
 	hud.update_stats(player)
@@ -587,6 +677,8 @@ func _start_next_wave() -> void:
 	hud.update_wave(wave_number, _time_left)
 	_phase = Phase.COMBAT
 	get_tree().paused = false
+	if wave_number == total_waves:
+		_spawn_boss()
 
 func _pause_game() -> void:
 	if _phase != Phase.COMBAT:

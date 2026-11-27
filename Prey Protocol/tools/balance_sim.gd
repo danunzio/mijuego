@@ -45,18 +45,12 @@ func _start() -> void:
 		Engine.physics_ticks_per_second = int(round(60.0 * speed))
 	max_waves = int(overrides.get("waves", max_waves))
 	game.total_waves = max_waves
-	game.enemy_base_health = int(overrides.get("enemyhp", game.enemy_base_health))
-	game.enemy_health_per_wave = int(overrides.get("hpwave", game.enemy_health_per_wave))
-	game.enemy_base_damage = int(overrides.get("enemydmg", game.enemy_base_damage))
-	game.enemy_damage_step_waves = int(overrides.get("damagestep", game.enemy_damage_step_waves))
 	game.enemy_spawn_interval = float(overrides.get("spawn", game.enemy_spawn_interval))
 	game.minimum_spawn_interval = float(overrides.get("minspawn", game.minimum_spawn_interval))
 	game.maximum_enemies = int(overrides.get("maxenemies", game.maximum_enemies))
 	game.wave_duration = float(overrides.get("wavedur", game.wave_duration))
 	game.wave_duration_growth = float(overrides.get("wavegrowth", game.wave_duration_growth))
 	game.maximum_wave_duration = float(overrides.get("maxwavedur", game.maximum_wave_duration))
-	game.enemy_speed_per_wave = float(overrides.get("speedwave", game.enemy_speed_per_wave))
-	game.maximum_enemy_speed_bonus = float(overrides.get("maxspeed", game.maximum_enemy_speed_bonus))
 	root.add_child(game)
 	current_scene = game
 	hud = game.get_node("HUD")
@@ -67,12 +61,13 @@ func _start() -> void:
 	player.experience_base = int(overrides.get("xpbase", player.experience_base))
 	game._on_character_selected(StringName(overrides.get("character", "vanguard")))
 	var gun := player.primary_weapon()
+	var chaser: Dictionary = Game.ENEMY_TYPES[0]
 	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f oleadas=%d" % [
 		overrides.get("name", "base"), player.character_name, player.max_health, roundi(player.move_speed),
 		gun.effective_damage() if gun else 0,
 		gun.effective_interval() if gun else 0.0,
 		roundi(gun.effective_range()) if gun else 0,
-		game.enemy_base_health, game.enemy_spawn_interval, player.wave_recovery_ratio, max_waves,
+		roundi(float(chaser["base_health"])), game.enemy_spawn_interval, player.wave_recovery_ratio, max_waves,
 	])
 
 func _drive_flow() -> void:
@@ -172,11 +167,12 @@ func _buy_greedy() -> void:
 			return
 
 func _log_wave() -> void:
-	var enemy_health: int = game.enemy_base_health + (game.wave_number - 1) * game.enemy_health_per_wave
+	var chaser: Dictionary = Game.ENEMY_TYPES[0]
+	var enemy_health: int = roundi(float(chaser["base_health"]) + float(chaser["health_per_wave"]) * float(game.wave_number - 1))
 	var dps := 0.0
 	for node in player.get_node("Weapons").get_children():
 		var gun := node as AutoGun
-		dps += float(gun.damage) / maxf(gun.fire_interval, 0.01)
+		dps += float(gun.effective_damage()) / maxf(gun.effective_interval(), 0.01)
 	var ttk := float(enemy_health) / maxf(dps, 0.01)
 	print("W%02d nivel=%d hp=%d/%d armas=%d mat=%d enemHP=%d dps=%.1f ttk=%.2fs dur=%.1fs" % [
 		game.wave_number, player.level, player.health, player.max_health,
