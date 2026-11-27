@@ -1,0 +1,48 @@
+# Changelog
+
+Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios indicados como «Sin publicar» todavía forman parte del prototipo en desarrollo.
+
+## [Sin publicar]
+
+### Añadido
+
+- Representación geométrica de cada arma equipada alrededor del jugador.
+- Colores, formas, tamaños y velocidades de proyectil diferentes según el arma.
+- Escalado de vida, daño y frecuencia de aparición de enemigos por oleada.
+- Duración progresiva de oleadas, desde 30 hasta un máximo de 60 segundos.
+- Enemigos tiradores diferenciados que comienzan a aparecer desde la oleada 4.
+- Proyectiles enemigos y límite de 100 enemigos simultáneos.
+- Números flotantes rojos al recibir daño.
+- Cajas poco frecuentes cuyo contenido permanece oculto durante el combate.
+- Pantalla de objetos encontrados al finalizar la oleada, antes de las mejoras y la tienda.
+- Pausa mediante `Esc`, con resumen de estadísticas y acciones para continuar o reiniciar.
+- Panel de estadísticas visible durante la selección de mejoras y la tienda.
+- Tienda básica posterior a las mejoras, con compra de armas mediante materiales.
+- Pistola auxiliar, repetidora y cañón de mano como primeras armas comprables.
+- Límite funcional de seis armas simultáneas.
+- Transición de fin de oleada con aviso de **OLEADA COMPLETADA**.
+- Selección entre tres mejoras aleatorias de estadísticas al finalizar cada oleada.
+- Mejoras disponibles para vida máxima, movimiento, daño, cadencia y alcance.
+- Continuidad entre oleadas conservando las estadísticas elegidas.
+- Arena 2D de 1280 × 720 con cámara fija y límites físicos.
+- Jugador provisional con movimiento mediante flechas y desplazamiento diagonal normalizado.
+- Generación progresiva de enemigos con persecución automática.
+- Pistola automática que selecciona al enemigo más cercano dentro de su alcance.
+- Sistema de proyectiles, daño, eliminación de enemigos y materiales recolectables.
+- Progresión básica de experiencia, niveles y aumento automático de vida máxima.
+- Daño de contacto con un período breve de invulnerabilidad.
+- Oleadas de 30 segundos, transición entre ellas y condición de derrota al llegar a 0 HP.
+- Reinicio inmediato mediante `R` o `Enter`.
+- HUD de vida, experiencia, nivel, materiales, oleada y tiempo restante.
+- Parámetros principales de balance exportados para su edición desde el Inspector.
+- Separación modular en escenas para jugador, enemigos, arma, proyectil, material y HUD.
+
+### Configuración
+
+- `scenes/main.tscn` establecida como escena principal del proyecto.
+- Renderizador Compatibility configurado para favorecer compatibilidad y rendimiento durante el prototipo.
+
+### Documentación
+
+- Documento de diseño y alcance normalizado como `README.md`.
+- Incorporado este changelog para documentar cambios relevantes en adelante.

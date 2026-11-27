@@ -1,0 +1,68 @@
+class_name AutoGun
+extends Node2D
+
+@export var projectile_scene: PackedScene
+@export var damage: int = 1
+@export var fire_interval: float = 0.4
+@export var attack_range: float = 250.0
+@export_category("Presentation")
+@export var weapon_style: StringName = &"sidearm"
+@export var weapon_color: Color = Color("ffe36e")
+@export var projectile_color: Color = Color("ffe36e")
+@export var projectile_radius: float = 5.0
+@export var projectile_speed: float = 720.0
+@export var projectile_style: StringName = &"bullet"
+
+var _cooldown: float = 0.0
+
+func _ready() -> void:
+	queue_redraw()
+
+func _physics_process(delta: float) -> void:
+	_cooldown -= delta
+	if _cooldown > 0.0:
+		return
+	var target := _find_nearest_enemy()
+	if target:
+		fire(target)
+		_cooldown = fire_interval
+
+func _find_nearest_enemy() -> Enemy:
+	var nearest: Enemy
+	var nearest_distance_squared := attack_range * attack_range
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Enemy
+		if not is_instance_valid(enemy):
+			continue
+		var distance_squared := global_position.distance_squared_to(enemy.global_position)
+		if distance_squared <= nearest_distance_squared:
+			nearest_distance_squared = distance_squared
+			nearest = enemy
+	return nearest
+
+func fire(target: Enemy) -> void:
+	if not projectile_scene:
+		return
+	var bullet := projectile_scene.instantiate() as Bullet
+	bullet.global_position = global_position
+	bullet.direction = global_position.direction_to(target.global_position)
+	bullet.damage = damage
+	bullet.speed = projectile_speed
+	bullet.projectile_color = projectile_color
+	bullet.projectile_radius = projectile_radius
+	bullet.projectile_style = projectile_style
+	bullet.rotation = bullet.direction.angle()
+	get_tree().current_scene.add_child(bullet)
+
+func _draw() -> void:
+	match weapon_style:
+		&"repeater":
+			draw_rect(Rect2(-10, -5, 20, 10), weapon_color)
+			draw_rect(Rect2(5, -2, 12, 4), weapon_color.lightened(0.25))
+		&"cannon":
+			draw_circle(Vector2.ZERO, 10.0, weapon_color.darkened(0.35))
+			draw_rect(Rect2(0, -5, 18, 10), weapon_color)
+		_:
+			draw_rect(Rect2(-7, -5, 16, 10), weapon_color)
+			draw_rect(Rect2(5, -2, 10, 4), weapon_color.lightened(0.3))
+	draw_circle(Vector2.ZERO, 3.0, Color("eaf8ff"))

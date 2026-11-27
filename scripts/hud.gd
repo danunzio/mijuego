@@ -1,0 +1,145 @@
+class_name GameHUD
+extends CanvasLayer
+
+signal upgrade_selected(upgrade_id: StringName)
+signal resume_requested
+signal restart_requested
+signal shop_purchase_requested(offer_id: StringName)
+signal next_wave_requested
+signal item_take_requested
+
+@onready var health_bar: ProgressBar = %HealthBar
+@onready var experience_bar: ProgressBar = %ExperienceBar
+@onready var health_label: Label = %HealthLabel
+@onready var level_label: Label = %LevelLabel
+@onready var materials_label: Label = %MaterialsLabel
+@onready var wave_label: Label = %WaveLabel
+@onready var time_label: Label = %TimeLabel
+@onready var end_panel: PanelContainer = %EndPanel
+@onready var end_label: Label = %EndLabel
+@onready var dimmer: ColorRect = %Dimmer
+@onready var completion_panel: PanelContainer = %CompletionPanel
+@onready var upgrade_panel: PanelContainer = %UpgradePanel
+@onready var upgrade_buttons: Array[Button] = [%UpgradeButton1, %UpgradeButton2, %UpgradeButton3]
+@onready var stats_panel: PanelContainer = %StatsPanel
+@onready var stats_text: Label = %StatsText
+@onready var pause_panel: PanelContainer = %PausePanel
+@onready var shop_panel: PanelContainer = %ShopPanel
+@onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3]
+@onready var item_panel: PanelContainer = %ItemPanel
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for index in upgrade_buttons.size():
+		upgrade_buttons[index].pressed.connect(_on_upgrade_pressed.bind(index))
+	for index in shop_buttons.size():
+		shop_buttons[index].pressed.connect(_on_shop_pressed.bind(index))
+	%ResumeButton.pressed.connect(func() -> void: resume_requested.emit())
+	%RestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%NextWaveButton.pressed.connect(func() -> void: next_wave_requested.emit())
+	%TakeItemButton.pressed.connect(func() -> void: item_take_requested.emit())
+
+func update_player(player: Player) -> void:
+	health_bar.max_value = player.max_health
+	health_bar.value = player.health
+	health_label.text = "%d / %d HP" % [player.health, player.max_health]
+	experience_bar.max_value = player.experience_needed()
+	experience_bar.value = player.experience
+	level_label.text = "NIVEL %d" % player.level
+	materials_label.text = "MATERIALES  %d" % player.materials
+
+func update_wave(wave: int, time_left: float) -> void:
+	wave_label.text = "OLEADA %d" % wave
+	time_label.text = "TIEMPO  %02d" % ceili(maxf(time_left, 0.0))
+
+func show_result(victory: bool) -> void:
+	end_label.text = ("¡OLEADA SUPERADA!" if victory else "HAS SIDO DERROTADO") + "\n\nR o ENTER para reiniciar"
+	dimmer.visible = true
+	end_panel.visible = true
+
+func update_stats(player: Player) -> void:
+	var guns := player.get_node("Weapons").get_children()
+	var primary := guns[0] as AutoGun
+	stats_text.text = "NIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+		player.level,
+		player.health,
+		player.max_health,
+		roundi(player.move_speed),
+		primary.damage,
+		primary.fire_interval,
+		roundi(primary.attack_range),
+		guns.size(),
+		player.materials,
+	]
+
+func show_wave_completed(wave: int) -> void:
+	dimmer.visible = true
+	completion_panel.visible = true
+	stats_panel.visible = true
+	%CompletionLabel.text = "¡OLEADA %d COMPLETADA!" % wave
+
+func show_upgrades(options: Array[Dictionary]) -> void:
+	completion_panel.visible = false
+	item_panel.visible = false
+	upgrade_panel.visible = true
+	stats_panel.visible = true
+	for index in upgrade_buttons.size():
+		var option: Dictionary = options[index]
+		var button := upgrade_buttons[index]
+		button.text = "%s\n\n%s\n\nELEGIR" % [option["title"], option["description"]]
+		button.set_meta("upgrade_id", option["id"])
+	upgrade_buttons[0].grab_focus()
+
+func hide_transition() -> void:
+	completion_panel.visible = false
+	upgrade_panel.visible = false
+	shop_panel.visible = false
+	item_panel.visible = false
+	pause_panel.visible = false
+	stats_panel.visible = false
+	dimmer.visible = false
+
+func show_pause(player: Player) -> void:
+	update_stats(player)
+	dimmer.visible = true
+	pause_panel.visible = true
+	stats_panel.visible = true
+	%ResumeButton.grab_focus()
+
+func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: Dictionary) -> void:
+	upgrade_panel.visible = false
+	shop_panel.visible = true
+	stats_panel.visible = true
+	dimmer.visible = true
+	%ShopTitle.text = "TIENDA · OLEADA %d" % wave
+	%NextWaveButton.text = "COMENZAR OLEADA %d" % (wave + 1)
+	for index in shop_buttons.size():
+		var offer: Dictionary = offers[index]
+		var button := shop_buttons[index]
+		var was_purchased: bool = purchased.has(offer["id"])
+		button.text = "%s\n\n%s\n\nDAÑO %d  ·  CADENCIA %.2f s\nALCANCE %d px\n\n%s" % [
+			offer["title"], offer["description"], offer["damage"], offer["interval"],
+			offer["range"], "COMPRADA" if was_purchased else "COMPRAR · %d M" % offer["cost"]
+		]
+		button.disabled = was_purchased or player.materials < int(offer["cost"]) or player.weapon_count() >= 6
+		button.set_meta("offer_id", offer["id"])
+	update_stats(player)
+	%NextWaveButton.grab_focus()
+
+func _on_upgrade_pressed(index: int) -> void:
+	var upgrade_id := StringName(upgrade_buttons[index].get_meta("upgrade_id"))
+	upgrade_selected.emit(upgrade_id)
+
+func _on_shop_pressed(index: int) -> void:
+	shop_purchase_requested.emit(StringName(shop_buttons[index].get_meta("offer_id")))
+
+func show_found_item(item: Dictionary, remaining: int, player: Player) -> void:
+	completion_panel.visible = false
+	item_panel.visible = true
+	stats_panel.visible = true
+	dimmer.visible = true
+	%ItemName.text = String(item["title"])
+	%ItemDescription.text = String(item["description"])
+	%ItemsRemaining.text = "%d caja(s) restante(s)" % remaining
+	update_stats(player)
+	%TakeItemButton.grab_focus()

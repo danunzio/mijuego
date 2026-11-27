@@ -1,0 +1,154 @@
+# Prey Protocol
+
+> Sobreviví a la cacería.
+
+**Estado:** prototipo evolutivo en desarrollo con ampliaciones puntuales autorizadas.  
+**Motor:** Godot 4.7.2 · **Lenguaje:** GDScript · **Plataforma inicial:** Windows PC.
+
+Los cambios importantes del proyecto se registran en [CHANGELOG.md](CHANGELOG.md).
+
+## Concepto
+
+Prey Protocol (título provisional) es un videojuego de acción roguelite y supervivencia en arenas 2D, con perspectiva cenital. Combatientes, mercenarios y criminales terrestres son secuestrados por una civilización extraterrestre para servir como presas en distintas arenas de cacería.
+
+La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.spellsandguns.com/Brotato_Wiki). La variedad y personalidad de los combatientes se inspira en Broforce, y la premisa narrativa en Predators (2010). El juego tendrá identidad, código y recursos originales.
+
+## Principios de diseño
+
+- **Jugabilidad primero:** validar la diversión antes de invertir en gráficos definitivos.
+- **Simplicidad:** durante el combate solo se controla el movimiento.
+- **Combate automático:** todas las armas apuntan y atacan automáticamente según su alcance y cadencia; no hay disparo, puntería ni recarga manual.
+- **Arenas simples:** superficies rectangulares, cámara fija, sin exploración ni obstáculos complejos.
+- **Progresión y rejugabilidad:** recursos, niveles, armas y mejoras que permitan construir configuraciones diferentes.
+- **Respuesta inmediata:** movimiento preciso, impactos legibles, recolección satisfactoria y reinicio rápido.
+
+## Controles
+
+| Acción | Control |
+|---|---|
+| Movimiento | Flechas ↑ ↓ ← → |
+| Ataque y puntería | Automáticos |
+| Recarga, si corresponde | Automática |
+| Pausa | Esc (previsto) |
+
+El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
+
+## Ciclo de juego previsto
+
+1. Entrar en la arena con un personaje y su arma inicial.
+2. Esquivar enemigos mientras las armas atacan automáticamente.
+3. Eliminar enemigos y recoger materiales, que otorgan moneda y experiencia.
+4. Subir de nivel durante la oleada: +1 punto de vida máxima automáticamente, sin interrumpir el combate.
+5. Sobrevivir hasta que termine el temporizador.
+6. Elegir mejoras pendientes y comprar equipamiento entre oleadas.
+7. Repetir hasta completar la partida o morir.
+
+En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cuatro niveles de rareza, combinación de armas y diferentes personajes. Las mejoras de nivel se elegirán entre cuatro opciones al finalizar la oleada. Gastar moneda no reduce la experiencia. Los materiales sin recoger se reservarán para oleadas posteriores cuando se implemente ese sistema.
+
+## Prototipo v0.0.1
+
+El objetivo es una única prueba de combate de 30 segundos, sin tiendas ni menús complejos. Esta lista describe requisitos, no funcionalidades cuya implementación haya sido verificada.
+
+> **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una primera tienda de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
+
+- [ ] Arena rectangular de 1280 × 720 y cámara fija.
+- [ ] Jugador provisional con geometría simple y movimiento mediante flechas.
+- [ ] Límites de arena.
+- [ ] Enemigos que aparecen progresivamente y persiguen al jugador.
+- [ ] Pistola con detección automática del enemigo más cercano dentro del alcance.
+- [ ] Proyectiles, daño y eliminación de enemigos.
+- [ ] Materiales recolectables que otorgan moneda y XP.
+- [ ] Subida de nivel con +1 vida máxima.
+- [ ] Daño por contacto con invulnerabilidad temporal.
+- [ ] HUD: vida actual/máxima, XP, nivel, materiales, oleada y tiempo restante.
+- [ ] Victoria al sobrevivir 30 segundos; derrota al llegar a 0 HP.
+- [ ] Reinicio inmediato.
+
+### Parámetros de balance iniciales
+
+| Parámetro | Valor provisional |
+|---|---:|
+| Vida inicial | 10 HP |
+| Velocidad del jugador | 300 px/s |
+| Velocidad del enemigo | 120 px/s |
+| Vida del enemigo | 3 HP |
+| Daño del enemigo | 1 HP |
+| Daño de la pistola | 1 HP |
+| Intervalo de disparo | 0,4 s |
+| Alcance | 250 px |
+| Intervalo de aparición de enemigos | 1 s |
+| Duración de oleada | 30 s |
+| Materiales por enemigo | 1 |
+| Vida máxima por nivel | +1 HP |
+
+Los valores deben ser ajustables desde el Inspector mediante propiedades exportadas. La curva exacta de XP y el efecto del aumento de vida máxima sobre la vida actual quedan pendientes de validación.
+
+## Desarrollo y ejecución
+
+1. Instalar o descargar [Godot](https://godotengine.org/download/windows/) en su edición estándar.
+2. Abrir o importar el archivo `project.godot` de la carpeta `prey-protocol`.
+3. Una vez implementada y configurada la escena principal, pulsar **F5** para ejecutar el proyecto.
+4. Utilizar las flechas para jugar y comprobar el comportamiento del prototipo.
+
+Se propone el renderizador Compatibility, sin dependencias externas para la primera prueba.
+
+### Organización técnica propuesta
+
+```text
+prey-protocol/
+├── project.godot
+├── README.md
+├── assets/
+├── scenes/
+│   ├── arena/
+│   ├── player/
+│   ├── enemies/
+│   ├── weapons/
+│   └── ui/
+├── scripts/
+└── resources/
+```
+
+La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
+
+## Criterios de prueba
+
+- El movimiento responde inmediatamente y mantiene velocidad uniforme en diagonal.
+- Los enemigos generan presión sin bloquear injustamente al jugador.
+- Los disparos, impactos y materiales son fáciles de distinguir.
+- El daño no se aplica cada fotograma por contacto continuo.
+- El HUD refleja los cambios reales del estado de partida.
+- Ganar, perder y reiniciar no deja enemigos, proyectiles ni temporizadores residuales.
+- La prueba invita a repetir la partida por su jugabilidad, incluso sin arte definitivo.
+
+## Roadmap
+
+| Versión | Objetivo |
+|---|---|
+| 0.0.1 | Movimiento, combate, recolección y experiencia básica |
+| 0.0.2 | Múltiples oleadas y dificultad progresiva |
+| 0.0.3 | Selección de mejoras al finalizar la oleada |
+| 0.0.4 | Tienda y economía |
+| 0.0.5 | Hasta seis armas simultáneas |
+| 0.0.6 | Personajes jugables con atributos propios |
+| 0.0.7 | Objetos pasivos, rarezas y bonificaciones |
+| 0.0.8 | Diseño gráfico y sonido originales |
+| 0.0.9 | Balance y optimización |
+| 0.1.0 | Primera demo completa |
+
+No avanzar a la siguiente fase hasta validar la jugabilidad de la anterior. Las versiones y cantidades son objetivos provisionales.
+
+## Referencias de diseño
+
+- [Brotato Wiki](https://brotato.wiki.spellsandguns.com/Brotato_Wiki)
+- [Armas](https://brotato.wiki.spellsandguns.com/Weapons)
+- [Estadísticas](https://brotato.wiki.spellsandguns.com/Stats)
+- [Experiencia](https://brotato.wiki.spellsandguns.com/Experience)
+- [Materiales](https://brotato.wiki.spellsandguns.com/Materials)
+- [Mejoras](https://brotato.wiki.spellsandguns.com/Upgrades)
+- [Oleadas](https://brotato.wiki.spellsandguns.com/Waves)
+- [Documentación de Godot](https://docs.godotengine.org/)
+
+## Propiedad intelectual
+
+Las referencias son guías de diseño, no autorizaciones para reproducir recursos protegidos. No copiar código, sprites, música, sonidos, textos, personajes ni diseños distintivos de otras franquicias. Usar recursos originales o con licencias compatibles y documentar su procedencia. La disponibilidad comercial y marcaria del título provisional no ha sido verificada. La licencia del proyecto queda pendiente de definición.

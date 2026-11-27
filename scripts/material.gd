@@ -1,0 +1,29 @@
+class_name MaterialPickup
+extends Area2D
+
+@export var value: int = 1
+@export var attraction_range: float = 95.0
+@export var attraction_speed: float = 360.0
+
+var _player: Player
+
+func _ready() -> void:
+	add_to_group("pickups")
+	body_entered.connect(_on_body_entered)
+	queue_redraw()
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Player
+	if is_instance_valid(_player) and global_position.distance_to(_player.global_position) <= attraction_range:
+		global_position = global_position.move_toward(_player.global_position, attraction_speed * delta)
+
+func _on_body_entered(body: Node) -> void:
+	if body is Player:
+		(body as Player).collect_material(value)
+		queue_free()
+
+func _draw() -> void:
+	var points := PackedVector2Array([Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)])
+	draw_colored_polygon(points, Color("74f08a"))
+	draw_polyline(PackedVector2Array([Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0), Vector2(0, -7)]), Color("ddffe2"), 2.0)
