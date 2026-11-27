@@ -84,4 +84,5 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 ### Documentación
 
 - Documento de diseño y alcance normalizado como `README.md`.
+- Incorporada la filosofía visual y de interfaz basada en el enfoque minimalista de Blobfish Games, con el estado de cada pilar en el prototipo.
 - Incorporado este changelog para documentar cambios relevantes en adelante.

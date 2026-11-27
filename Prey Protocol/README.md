@@ -22,6 +22,47 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 - **Progresión y rejugabilidad:** recursos, niveles, armas y mejoras que permitan construir configuraciones diferentes.
 - **Respuesta inmediata:** movimiento preciso, impactos legibles, recolección satisfactoria y reinicio rápido.
 
+## Filosofía visual y de interfaz
+
+Referencia de enfoque: el trabajo de Thomas Gervraud (Blobfish Games) en Brotato, Space Gladiators y Lost Potato. La idea central es sacrificar complejidad artística innecesaria para ganar velocidad de producción, claridad visual y variedad de personajes, armas e ítems. Con cientos de enemigos, proyectiles y números en pantalla a la vez, un arte demasiado detallado estorba más de lo que ayuda.
+
+Estos pilares guían las decisiones gráficas y de UI del proyecto.
+
+### 1. Legibilidad instantánea en medio del caos
+
+- **Contornos oscuros gruesos y colores planos** en personajes, enemigos, armas y proyectiles. Sin texturas complejas ni degradados saturados: el ojo debe distinguir en fracciones de segundo qué es una bala enemiga, qué es un material y dónde está el jugador.
+- **Fondos sobrios y de bajo contraste** para que los elementos vivos destaquen de inmediato.
+- **Siluetas y tamaños coherentes**: los enemigos numerosos son pequeños y rápidos; los grandes o de élite comunican su rol por tamaño y presencia, sin necesidad de texto.
+
+### 2. Reutilización modular y variedad barata
+
+- **Cuerpo y equipamiento separados**: las armas son piezas independientes que se instancian y se orientan solas hacia sus objetivos, en lugar de dibujar cada personaje con cada arma.
+- **Variaciones puntuales sobre una base común** (color, accesorio, visor, expresión o postura) para ampliar el catálogo de personajes e ítems sin frenar el desarrollo.
+
+### 3. Feedback visual corto y exagerado
+
+- **Retroceso del arma** al disparar, y arcos o estocadas rápidas en armas cuerpo a cuerpo.
+- **Avisos previos a los ataques enemigos**: marca en el suelo, cambio de postura o destello breve para que la reacción sea justa.
+- **Números flotantes, destellos de impacto y partículas simples**: contundencia sin llenar la pantalla de humo visual.
+
+### 4. Interfaz limpia y directa
+
+- **Tipografías gruesas y redondeadas**, legibles a distancia.
+- **Iconos reconocibles junto a los números** de estadísticas, en lugar de párrafos largos durante las pausas entre oleadas.
+
+### Estado en el prototipo
+
+| Pilar | Implementado | Pendiente |
+|---|---|---|
+| Contornos y colores planos | Sprites de 128 × 128 con borde oscuro | — |
+| Fondos sobrios | Arena oscura de bajo contraste | Variantes por arena |
+| Armas modulares | Armas independientes que apuntan solas | Retroceso al disparar |
+| Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
+| Feedback | Flash, onda de muerte, números flotantes y sacudida | Avisos de ataque enemigo |
+| Interfaz | Texto claro y paneles sobrios | Iconos de estadísticas |
+
+Estas referencias son guías de diseño, no autorización para reproducir recursos protegidos.
+
 ## Controles
 
 | Acción | Control |
