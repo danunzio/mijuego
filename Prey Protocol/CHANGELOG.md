@@ -44,7 +44,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Representación geométrica de cada arma equipada alrededor del jugador.
 - Colores, formas, tamaños y velocidades de proyectil diferentes según el arma.
 - Escalado de vida, daño y frecuencia de aparición de enemigos por oleada.
-- Duración progresiva de oleadas, desde 30 hasta un máximo de 60 segundos.
+- Duración progresiva de oleadas, desde 20 hasta un máximo de 60 segundos.
 - Enemigos tiradores diferenciados que comienzan a aparecer desde la oleada 4.
 - Proyectiles enemigos y límite de 100 enemigos simultáneos.
 - Números flotantes rojos al recibir daño.
@@ -66,7 +66,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Sistema de proyectiles, daño, eliminación de enemigos y materiales recolectables.
 - Progresión básica de experiencia, niveles y aumento automático de vida máxima.
 - Daño de contacto con un período breve de invulnerabilidad.
-- Oleadas de 30 segundos, transición entre ellas y condición de derrota al llegar a 0 HP.
+- Oleadas de 20 segundos, transición entre ellas y condición de derrota al llegar a 0 HP.
 - Reinicio inmediato mediante `R` o `Enter`.
 - HUD de vida, experiencia, nivel, materiales, oleada y tiempo restante.
 - Parámetros principales de balance exportados para su edición desde el Inspector.
@@ -88,6 +88,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Corregido
 
+- Los objetos recogidos ya no interrumpen la partida por un diccionario de solo lectura.
 - El jugador atraviesa a los enemigos en lugar de quedar bloqueado por ellos; el daño por contacto se mantiene.
 - Los enemigos ya no aparecen sobre el jugador: distancia mínima de aparición configurable.
 - `config/features` alineado con el renderizador Compatibility; eliminados el driver Vulkan de Windows y el motor de física 3D heredados.
@@ -99,4 +100,5 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Documento de diseño y alcance normalizado como `README.md`.
 - Incorporada la filosofía visual y de interfaz basada en el enfoque minimalista de Blobfish Games, con el estado de cada pilar en el prototipo.
+- Documentada la política de control de versiones: publicar solo con autorización explícita.
 - Incorporado este changelog para documentar cambios relevantes en adelante.

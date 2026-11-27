@@ -70,6 +70,7 @@ Estas referencias son guías de diseño, no autorización para reproducir recurs
 | Movimiento | Flechas ↑ ↓ ← → |
 | Ataque y puntería | Automáticos |
 | Recarga, si corresponde | Automática |
+| Selección de personaje | Click o flechas + Enter |
 | Pausa | Esc |
 | Reinicio tras derrota | R o Enter |
 
@@ -109,7 +110,7 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 2. Esquivar enemigos mientras las armas atacan automáticamente.
 3. Eliminar enemigos y recoger materiales, que otorgan moneda y experiencia.
 4. Subir de nivel durante la oleada: +1 punto de vida máxima automáticamente, sin interrumpir el combate.
-5. Sobrevivir hasta que termine el temporizador.
+5. Sobrevivir hasta que termine el temporizador; en la oleada 20, derrotar al jefe o agotar los 90 s.
 6. Elegir mejoras pendientes y comprar equipamiento entre oleadas.
 7. Repetir hasta completar la partida o morir.
 
@@ -119,7 +120,7 @@ En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cu
 
 El objetivo original era una única prueba de combate de 30 segundos, sin tiendas ni menús complejos. El prototipo actual supera ese alcance: encadena oleadas y termina en victoria al completar la número 20.
 
-> **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
+> **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, personajes con modificadores propios, cinco roles enemigos con jefe final, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
 - [x] Arena rectangular de 1280 × 720 y cámara fija.
 - [x] Jugador provisional con sprite PNG simple y movimiento mediante flechas.
@@ -134,24 +135,21 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 - [x] Victoria al completar la oleada 20, con opción de continuar en modo sin fin; derrota al llegar a 0 HP.
 - [x] Reinicio inmediato.
 
-### Parámetros de balance iniciales
+### Parámetros base actuales
 
-| Parámetro | Valor provisional |
+| Parámetro | Valor |
 |---|---:|
-| Vida inicial | 10 HP |
-| Velocidad del jugador | 300 px/s |
-| Velocidad del enemigo | 120 px/s |
-| Vida del enemigo | 3 HP |
-| Daño del enemigo | 1 HP |
-| Daño de la pistola | 1 HP |
-| Intervalo de disparo | 0,4 s |
-| Alcance | 250 px |
-| Intervalo de aparición de enemigos | 1 s |
-| Duración de oleada | 30 s |
+| Vida base del jugador | 10 HP |
+| Velocidad base | 300 px/s |
+| Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |
+| Aparición de enemigos | 1,15 s, −0,045 s por oleada, mínimo 0,40 s |
+| Duración de oleada | 20 s, +5 s por oleada, tope 60 s; oleada 20: 90 s |
 | Materiales por enemigo | 1 |
-| Vida máxima por nivel | +1 HP |
+| Vida máxima por nivel | +1 HP, y +1 a la vida actual |
+| Recuperación entre oleadas | 15 % de la vida máxima |
+| Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 
-Los valores deben ser ajustables desde el Inspector mediante propiedades exportadas. La curva exacta de XP y el efecto del aumento de vida máxima sobre la vida actual quedan pendientes de validación.
+Los valores siguen siendo ajustables desde el Inspector mediante propiedades exportadas. Las cifras por personaje y por rol están en las tablas de las secciones anteriores.
 
 ## Desarrollo y ejecución
 
@@ -166,7 +164,7 @@ Se usa el renderizador Compatibility, sin dependencias externas.
 
 ### Arte provisional
 
-Jugador y enemigos usan un único PNG estático de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
 ### Simulación de balance
 
@@ -220,6 +218,10 @@ Prey Protocol/
 ```
 
 La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
+
+## Control de versiones
+
+Los cambios se agrupan en commits descriptivos. **La publicación (`git push`) requiere autorización explícita de la persona responsable en esa conversación**; no debe ejecutarse de forma automática ni como parte de un flujo rutinario. Los commits pueden acumularse localmente hasta recibir el visto bueno.
 
 ## Criterios de prueba
 
