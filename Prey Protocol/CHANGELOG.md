@@ -6,6 +6,12 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Tienda de cuatro ofertas que combina armas, objetos pasivos y servicios.
+- Reroll de tienda con coste creciente (2 M por tirada) y reinicio en cada oleada.
+- Mejora de armas equipadas: +1 daño o −10% de cadencia.
+- Venta de armas por el 50 % de su coste original.
+- Rarezas común, rara y épica con color propio en la tienda.
+- Objetos pasivos ampliados de tres a ocho, incluido el imán de recolección.
 - Bolsa de materiales: lo no recogido al cerrar una oleada se conserva y se suma a los drops de oleadas posteriores.
 - Límite de 50 materiales simultáneos en el suelo; el excedente se fusiona con un material existente.
 - Flash de impacto y onda de muerte en los enemigos.

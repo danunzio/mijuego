@@ -14,7 +14,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Player
-	if is_instance_valid(_player) and global_position.distance_to(_player.global_position) <= attraction_range:
+	if is_instance_valid(_player) and global_position.distance_to(_player.global_position) <= attraction_range * _player.pickup_range_multiplier:
 		global_position = global_position.move_toward(_player.global_position, attraction_speed * delta)
 
 func _on_body_entered(body: Node) -> void:

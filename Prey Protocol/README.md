@@ -50,7 +50,7 @@ En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cu
 
 El objetivo original era una única prueba de combate de 30 segundos, sin tiendas ni menús complejos. El prototipo actual supera ese alcance: encadena oleadas y termina en victoria al completar la número 20.
 
-> **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una primera tienda de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
+> **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
 - [x] Arena rectangular de 1280 × 720 y cámara fija.
 - [x] Jugador provisional con geometría simple y movimiento mediante flechas.
@@ -137,10 +137,10 @@ La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas
 | 0.0.1 | Movimiento, combate, recolección y experiencia básica |
 | 0.0.2 | Múltiples oleadas y dificultad progresiva |
 | 0.0.3 | Selección de mejoras al finalizar la oleada |
-| 0.0.4 | Tienda y economía |
+| 0.0.4 | Tienda y economía (en curso) |
 | 0.0.5 | Hasta seis armas simultáneas |
 | 0.0.6 | Personajes jugables con atributos propios |
-| 0.0.7 | Objetos pasivos, rarezas y bonificaciones |
+| 0.0.7 | Objetos pasivos, rarezas y bonificaciones (en curso) |
 | 0.0.8 | Diseño gráfico y sonido originales |
 | 0.0.9 | Balance y optimización |
 | 0.1.0 | Primera demo completa |

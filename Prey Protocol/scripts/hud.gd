@@ -4,7 +4,8 @@ extends CanvasLayer
 signal upgrade_selected(upgrade_id: StringName)
 signal resume_requested
 signal restart_requested
-signal shop_purchase_requested(offer_id: StringName)
+signal shop_purchase_requested(slot: int)
+signal shop_reroll_requested
 signal next_wave_requested
 signal item_take_requested
 signal victory_continue_requested
@@ -26,7 +27,7 @@ signal victory_continue_requested
 @onready var stats_text: Label = %StatsText
 @onready var pause_panel: PanelContainer = %PausePanel
 @onready var shop_panel: PanelContainer = %ShopPanel
-@onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3]
+@onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3, %ShopButton4]
 @onready var item_panel: PanelContainer = %ItemPanel
 @onready var victory_panel: PanelContainer = %VictoryPanel
 
@@ -42,6 +43,7 @@ func _ready() -> void:
 	%TakeItemButton.pressed.connect(func() -> void: item_take_requested.emit())
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
 	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%ShopRerollButton.pressed.connect(func() -> void: shop_reroll_requested.emit())
 
 func update_player(player: Player, bag: int = 0) -> void:
 	health_bar.max_value = player.max_health
@@ -130,7 +132,7 @@ func show_pause(player: Player) -> void:
 	stats_panel.visible = true
 	%ResumeButton.grab_focus()
 
-func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: Dictionary) -> void:
+func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: Dictionary, reroll_cost: int) -> void:
 	upgrade_panel.visible = false
 	shop_panel.visible = true
 	stats_panel.visible = true
@@ -138,24 +140,58 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 	%ShopTitle.text = "TIENDA · OLEADA %d" % wave
 	%NextWaveButton.text = "COMENZAR OLEADA %d" % (wave + 1)
 	for index in shop_buttons.size():
-		var offer: Dictionary = offers[index]
 		var button := shop_buttons[index]
-		var was_purchased: bool = purchased.has(offer["id"])
-		button.text = "%s\n\n%s\n\nDAÑO %d  ·  CADENCIA %.2f s\nALCANCE %d px\n\n%s" % [
-			offer["title"], offer["description"], offer["damage"], offer["interval"],
-			offer["range"], "COMPRADA" if was_purchased else "COMPRAR · %d M" % offer["cost"]
-		]
-		button.disabled = was_purchased or player.materials < int(offer["cost"]) or player.weapon_count() >= 6
-		button.set_meta("offer_id", offer["id"])
+		if index >= offers.size():
+			button.visible = false
+			continue
+		button.visible = true
+		var offer: Dictionary = offers[index]
+		var was_purchased: bool = purchased.has(index)
+		button.text = _shop_button_text(offer, was_purchased)
+		button.disabled = _shop_offer_disabled(offer, was_purchased, player)
+		button.add_theme_color_override("font_color", offer["rarity_color"])
+		button.set_meta("slot", index)
+	%ShopRerollButton.text = "REROLL · %d M" % reroll_cost
+	%ShopRerollButton.disabled = player.materials < reroll_cost
 	update_stats(player)
 	%NextWaveButton.grab_focus()
+
+func _shop_button_text(offer: Dictionary, was_purchased: bool) -> String:
+	var kind_name := "ARMA"
+	match StringName(offer["kind"]):
+		&"item":
+			kind_name = "OBJETO"
+		&"upgrade":
+			kind_name = "SERVICIO"
+		&"sell":
+			kind_name = "VENTA"
+	var action := "COMPRAR · %d M" % int(offer["cost"])
+	if was_purchased:
+		action = "COMPRADA"
+	elif StringName(offer["kind"]) == &"sell":
+		action = "VENDER · +%d M" % int(offer["payout"])
+	return "%s\n%s · %s\n\n%s\n\n%s" % [
+		offer["title"], offer["rarity_name"], kind_name, offer["description"], action,
+	]
+
+func _shop_offer_disabled(offer: Dictionary, was_purchased: bool, player: Player) -> bool:
+	if was_purchased:
+		return true
+	if offer.has("weapon_path") and player.get_node_or_null(offer["weapon_path"]) == null:
+		return true
+	var kind := StringName(offer["kind"])
+	if kind == &"sell":
+		return false
+	if kind == &"weapon" and player.weapon_count() >= 6:
+		return true
+	return player.materials < int(offer["cost"])
 
 func _on_upgrade_pressed(index: int) -> void:
 	var upgrade_id := StringName(upgrade_buttons[index].get_meta("upgrade_id"))
 	upgrade_selected.emit(upgrade_id)
 
 func _on_shop_pressed(index: int) -> void:
-	shop_purchase_requested.emit(StringName(shop_buttons[index].get_meta("offer_id")))
+	shop_purchase_requested.emit(index)
 
 func show_found_item(item: Dictionary, remaining: int, player: Player) -> void:
 	completion_panel.visible = false

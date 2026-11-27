@@ -5,6 +5,8 @@ extends Node2D
 @export var damage: int = 1
 @export var fire_interval: float = 0.4
 @export var attack_range: float = 250.0
+@export var display_name: String = "PISTOLA"
+@export var sell_value: int = 3
 @export_category("Presentation")
 @export var weapon_style: StringName = &"sidearm"
 @export var weapon_color: Color = Color("ffe36e")

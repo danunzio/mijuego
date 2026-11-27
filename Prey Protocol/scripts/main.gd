@@ -27,6 +27,11 @@ extends Node2D
 @export var ranged_enemy_start_wave: int = 4
 @export var ranged_enemy_base_chance: float = 0.22
 
+@export_category("Shop")
+@export var shop_reroll_base_cost: int = 2
+@export var shop_reroll_step: int = 2
+@export var weapon_upgrade_cost: int = 8
+
 @onready var player: Player = $Player
 @onready var enemies: Node2D = $Enemies
 @onready var hud: GameHUD = $HUD
@@ -47,20 +52,34 @@ const UPGRADE_POOL: Array[Dictionary] = [
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/damage_number.tscn")
-const SHOP_OFFERS: Array[Dictionary] = [
+
+const RARITIES: Array[Dictionary] = [
+	{"name": "COMÚN", "color": Color("9fe08a")},
+	{"name": "RARA", "color": Color("62b6ff")},
+	{"name": "ÉPICA", "color": Color("c17dff")},
+]
+const SHOP_SLOTS: int = 4
+const WEAPON_CATALOG: Array[Dictionary] = [
 	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0},
 	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0},
 	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0},
 ]
 const ITEM_POOL: Array[Dictionary] = [
-	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP"},
-	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+5% velocidad de movimiento"},
-	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas"},
+	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6},
+	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12},
+	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7},
+	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12},
+	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7},
+	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13},
+	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20},
+	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6},
 ]
 
 var _phase: Phase = Phase.COMBAT
 var _endless_mode: bool = false
 var _shop_purchased: Dictionary = {}
+var _shop_offers: Array[Dictionary] = []
+var _shop_reroll_cost: int = 2
 var _pending_item_count: int = 0
 var _pending_items: Array[Dictionary] = []
 var _current_item: Dictionary = {}
@@ -76,6 +95,7 @@ func _ready() -> void:
 	hud.resume_requested.connect(_resume_game)
 	hud.restart_requested.connect(_restart_game)
 	hud.shop_purchase_requested.connect(_on_shop_purchase_requested)
+	hud.shop_reroll_requested.connect(_on_shop_reroll_requested)
 	hud.next_wave_requested.connect(_start_next_wave)
 	hud.victory_continue_requested.connect(_continue_after_victory)
 	hud.item_take_requested.connect(_on_item_take_requested)
@@ -284,34 +304,175 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 			if gun:
 				gun.attack_range += 25.0
 	player.stats_changed.emit()
+	_open_shop()
+
+func _open_shop() -> void:
 	_phase = Phase.SHOP
 	_shop_purchased.clear()
-	hud.show_shop(wave_number, SHOP_OFFERS, player, _shop_purchased)
+	_shop_reroll_cost = shop_reroll_base_cost
+	_shop_offers = _roll_shop_offers()
+	_refresh_shop()
 
-func _on_shop_purchase_requested(offer_id: StringName) -> void:
-	if _phase != Phase.SHOP or _shop_purchased.has(offer_id) or player.weapon_count() >= 6:
+func _refresh_shop() -> void:
+	hud.show_shop(wave_number, _shop_offers, player, _shop_purchased, _shop_reroll_cost)
+
+func _roll_shop_offers() -> Array[Dictionary]:
+	var offers: Array[Dictionary] = []
+	if player.weapon_count() < 6:
+		offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+	var passives := ITEM_POOL.duplicate()
+	passives.shuffle()
+	for index in mini(2, passives.size()):
+		offers.append(_make_item_offer(passives[index]))
+	while offers.size() < SHOP_SLOTS:
+		var roll := randf()
+		if player.weapon_count() < 6 and roll < 0.4:
+			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+		elif player.weapon_count() >= 2 and roll < 0.6:
+			offers.append(_make_sell_offer())
+		elif player.weapon_count() > 0:
+			offers.append(_make_upgrade_offer())
+		elif not passives.is_empty():
+			offers.append(_make_item_offer(passives.pop_back()))
+		else:
+			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+	offers.shuffle()
+	return offers
+
+func _make_weapon_offer(weapon: Dictionary) -> Dictionary:
+	var offer := {
+		"kind": &"weapon",
+		"title": weapon["title"],
+		"description": "%s\nDAÑO %d · CAD %.2f s\nALCANCE %d px" % [
+			weapon["description"], weapon["damage"], weapon["interval"], roundi(weapon["range"]),
+		],
+		"cost": int(weapon["cost"]),
+		"weapon": weapon,
+	}
+	return _with_rarity(offer, 0)
+
+func _make_item_offer(item: Dictionary) -> Dictionary:
+	var offer := {
+		"kind": &"item",
+		"title": item["title"],
+		"description": item["description"],
+		"cost": int(item["cost"]),
+		"item_id": item["id"],
+	}
+	return _with_rarity(offer, int(item["rarity"]))
+
+func _make_upgrade_offer() -> Dictionary:
+	var weapon := _random_weapon()
+	if weapon == null:
+		return _make_item_offer(ITEM_POOL.pick_random())
+	var damage_route := randf() < 0.5
+	var offer := {
+		"kind": &"upgrade",
+		"title": "MEJORA · %s" % weapon.display_name,
+		"description": "+1 daño" if damage_route else "−10% de cadencia",
+		"cost": weapon_upgrade_cost,
+		"weapon_path": weapon.get_path(),
+		"stat": &"damage" if damage_route else &"speed",
+	}
+	return _with_rarity(offer, 1)
+
+func _make_sell_offer() -> Dictionary:
+	var weapon := _random_weapon()
+	if weapon == null:
+		return _make_item_offer(ITEM_POOL.pick_random())
+	var offer := {
+		"kind": &"sell",
+		"title": "VENDER · %s" % weapon.display_name,
+		"description": "Recuperas %d materiales" % weapon.sell_value,
+		"cost": 0,
+		"payout": weapon.sell_value,
+		"weapon_path": weapon.get_path(),
+	}
+	return _with_rarity(offer, 0)
+
+func _with_rarity(offer: Dictionary, rarity: int) -> Dictionary:
+	var tier: Dictionary = RARITIES[clampi(rarity, 0, RARITIES.size() - 1)]
+	offer["rarity"] = clampi(rarity, 0, RARITIES.size() - 1)
+	offer["rarity_name"] = tier["name"]
+	offer["rarity_color"] = tier["color"]
+	return offer
+
+func _random_weapon() -> AutoGun:
+	var weapons := player.get_node("Weapons").get_children()
+	if weapons.is_empty():
+		return null
+	return weapons.pick_random() as AutoGun
+
+func _on_shop_purchase_requested(slot: int) -> void:
+	if _phase != Phase.SHOP or slot < 0 or slot >= _shop_offers.size() or _shop_purchased.has(slot):
 		return
-	var offer := _find_shop_offer(offer_id)
-	if offer.is_empty() or player.materials < int(offer["cost"]):
+	var offer := _shop_offers[slot]
+	var kind: StringName = offer["kind"]
+	if kind == &"sell":
+		if _sell_weapon(offer["weapon_path"], int(offer["payout"])):
+			_shop_purchased[slot] = true
+			_refresh_shop()
 		return
-	player.materials -= int(offer["cost"])
+	var cost := int(offer["cost"])
+	if player.materials < cost:
+		return
+	match kind:
+		&"weapon":
+			if player.weapon_count() >= 6:
+				return
+			_buy_weapon(offer["weapon"], cost)
+		&"item":
+			player.materials -= cost
+			player.apply_found_item(StringName(offer["item_id"]))
+		&"upgrade":
+			if not _upgrade_weapon(offer["weapon_path"], StringName(offer["stat"]), cost):
+				return
+	_shop_purchased[slot] = true
+	player.stats_changed.emit()
+	_refresh_shop()
+
+func _on_shop_reroll_requested() -> void:
+	if _phase != Phase.SHOP or player.materials < _shop_reroll_cost:
+		return
+	player.materials -= _shop_reroll_cost
+	_shop_reroll_cost += shop_reroll_step
+	_shop_purchased.clear()
+	_shop_offers = _roll_shop_offers()
+	player.stats_changed.emit()
+	_refresh_shop()
+
+func _buy_weapon(weapon: Dictionary, cost: int) -> void:
+	player.materials -= cost
 	var gun := GUN_SCENE.instantiate() as AutoGun
-	gun.name = String(offer["title"]).to_pascal_case()
-	gun.damage = int(offer["damage"])
-	gun.fire_interval = float(offer["interval"])
-	gun.attack_range = float(offer["range"])
-	_configure_weapon_presentation(gun, offer_id)
+	gun.display_name = String(weapon["title"])
+	gun.damage = int(weapon["damage"])
+	gun.fire_interval = float(weapon["interval"])
+	gun.attack_range = float(weapon["range"])
+	gun.sell_value = maxi(cost / 2, 1)
+	_configure_weapon_presentation(gun, StringName(weapon["id"]))
 	player.get_node("Weapons").add_child(gun)
 	player.refresh_weapon_layout()
-	_shop_purchased[offer_id] = true
-	player.stats_changed.emit()
-	hud.show_shop(wave_number, SHOP_OFFERS, player, _shop_purchased)
 
-func _find_shop_offer(offer_id: StringName) -> Dictionary:
-	for offer in SHOP_OFFERS:
-		if offer["id"] == offer_id:
-			return offer
-	return {}
+func _upgrade_weapon(weapon_path: NodePath, stat: StringName, cost: int) -> bool:
+	var gun := player.get_node_or_null(weapon_path) as AutoGun
+	if gun == null:
+		return false
+	player.materials -= cost
+	if stat == &"damage":
+		gun.damage += 1
+	else:
+		gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
+	return true
+
+func _sell_weapon(weapon_path: NodePath, payout: int) -> bool:
+	var gun := player.get_node_or_null(weapon_path) as AutoGun
+	if gun == null or player.weapon_count() <= 1:
+		return false
+	gun.free()
+	player.materials += payout
+	player.refresh_weapon_layout()
+	player.stats_changed.emit()
+	return true
 
 func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
 	match offer_id:

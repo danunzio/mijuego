@@ -279,7 +279,7 @@ offset_bottom = 650.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="ShopLayout" type="VBoxContainer" parent="ShopPanel"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="ShopTitle" type="Label" parent="ShopPanel/ShopLayout"]
 unique_name_in_owner = true
@@ -291,38 +291,51 @@ horizontal_alignment = 1
 [node name="ShopSubtitle" type="Label" parent="ShopPanel/ShopLayout"]
 theme_override_colors/font_color = Color(0.72, 0.78, 0.82, 1)
 theme_override_font_sizes/font_size = 17
-text = "Compra armas con los materiales recolectados"
+text = "Armas, objetos y servicios a cambio de materiales"
 horizontal_alignment = 1
 
 [node name="ShopButtons" type="HBoxContainer" parent="ShopPanel/ShopLayout"]
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="ShopButton1" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(270, 350)
+custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "PISTOLA AUXILIAR\n\nEquilibrada y fiable\n\nDAÑO 1 · CADENCIA 0.40 s\nALCANCE 250 px\n\nCOMPRAR · 6 M"
 
 [node name="ShopButton2" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(270, 350)
+custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "REPETIDORA\n\nDispara rápidamente\n\nDAÑO 1 · CADENCIA 0.24 s\nALCANCE 210 px\n\nCOMPRAR · 10 M"
 
 [node name="ShopButton3" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(270, 350)
+custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "CAÑÓN DE MANO\n\nLento y potente\n\nDAÑO 3 · CADENCIA 0.90 s\nALCANCE 310 px\n\nCOMPRAR · 14 M"
+
+[node name="ShopButton4" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 300)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "PLACA BIOLÓGICA\nCOMÚN · OBJETO\n\n+1 vida máxima\n\nCOMPRAR · 6 M"
+
+[node name="ShopRerollButton" type="Button" parent="ShopPanel/ShopLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+theme_override_font_sizes/font_size = 19
+text = "REROLL · 2 M"
 
 [node name="NextWaveButton" type="Button" parent="ShopPanel/ShopLayout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 22
 text = "COMENZAR OLEADA 2"
 

@@ -19,6 +19,7 @@ var health: int
 var level: int = 1
 var experience: int = 0
 var materials: int = 0
+var pickup_range_multiplier: float = 1.0
 var _invulnerability_left: float = 0.0
 
 func _ready() -> void:
@@ -83,12 +84,36 @@ func apply_found_item(item_id: StringName) -> void:
 		&"bio_plate":
 			max_health += 1
 			health += 1
+		&"armor_plate":
+			max_health += 3
+			health += 3
 		&"stimulant":
-			move_speed *= 1.05
+			move_speed *= 1.08
+		&"adrenal":
+			scale_fire_interval(0.9)
+		&"scope":
+			add_weapon_range(30.0)
 		&"experimental_ammo":
-			for weapon in $Weapons.get_children():
-				(weapon as AutoGun).damage += 1
+			add_weapon_damage(1)
+		&"overcharger":
+			add_weapon_damage(1)
+			scale_fire_interval(0.9)
+		&"magnetizer":
+			pickup_range_multiplier = minf(pickup_range_multiplier + 0.4, 2.5)
 	stats_changed.emit()
+
+func add_weapon_damage(amount: int) -> void:
+	for weapon in $Weapons.get_children():
+		(weapon as AutoGun).damage += amount
+
+func add_weapon_range(amount: float) -> void:
+	for weapon in $Weapons.get_children():
+		(weapon as AutoGun).attack_range += amount
+
+func scale_fire_interval(factor: float) -> void:
+	for weapon in $Weapons.get_children():
+		var gun := weapon as AutoGun
+		gun.fire_interval = maxf(gun.fire_interval * factor, 0.08)
 
 func _draw() -> void:
 	var body_color := Color("62d8ff")
