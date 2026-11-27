@@ -48,7 +48,7 @@ En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cu
 
 ## Prototipo v0.0.1
 
-El objetivo es una única prueba de combate de 30 segundos, sin tiendas ni menús complejos. Esta lista describe requisitos, no funcionalidades cuya implementación haya sido verificada.
+El objetivo original era una única prueba de combate de 30 segundos, sin tiendas ni menús complejos. El prototipo actual supera ese alcance: encadena oleadas y termina en victoria al completar la número 20.
 
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una primera tienda de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
