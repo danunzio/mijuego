@@ -7,6 +7,7 @@ extends Node2D
 
 @export_category("Wave")
 @export var wave_number: int = 1
+@export var total_waves: int = 20
 @export var wave_duration: float = 30.0
 @export var wave_duration_growth: float = 5.0
 @export var maximum_wave_duration: float = 60.0
@@ -28,7 +29,7 @@ extends Node2D
 
 var _time_left: float
 var _spawn_cooldown: float = 0.0
-enum Phase { COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, DEFEAT }
+enum Phase { COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
 
 const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"max_health", "title": "VIDA REFORZADA", "description": "+2 vida máxima"},
@@ -52,6 +53,7 @@ const ITEM_POOL: Array[Dictionary] = [
 ]
 
 var _phase: Phase = Phase.COMBAT
+var _endless_mode: bool = false
 var _shop_purchased: Dictionary = {}
 var _pending_item_count: int = 0
 var _pending_items: Array[Dictionary] = []
@@ -69,6 +71,7 @@ func _ready() -> void:
 	hud.restart_requested.connect(_restart_game)
 	hud.shop_purchase_requested.connect(_on_shop_purchase_requested)
 	hud.next_wave_requested.connect(_start_next_wave)
+	hud.victory_continue_requested.connect(_continue_after_victory)
 	hud.item_take_requested.connect(_on_item_take_requested)
 	_on_player_stats_changed()
 	hud.update_wave(wave_number, _time_left)
@@ -127,10 +130,10 @@ func finish_game(victory: bool) -> void:
 	if victory:
 		complete_wave()
 		return
-	if _phase == Phase.DEFEAT:
+	if _phase == Phase.DEFEAT or _phase == Phase.VICTORY:
 		return
 	_phase = Phase.DEFEAT
-	hud.show_result(false)
+	hud.show_result(false, _build_run_summary())
 	get_tree().paused = true
 
 func complete_wave() -> void:
@@ -144,11 +147,35 @@ func complete_wave() -> void:
 	await get_tree().create_timer(wave_complete_display_time, true).timeout
 	if _phase != Phase.WAVE_COMPLETE:
 		return
+	if wave_number >= total_waves and not _endless_mode:
+		_show_victory()
+		return
+	_advance_after_wave()
+
+func _advance_after_wave() -> void:
 	if _pending_item_count > 0:
 		_prepare_pending_items()
 		_show_next_item()
 	else:
 		_begin_upgrades()
+
+func _show_victory() -> void:
+	_phase = Phase.VICTORY
+	hud.show_victory(_build_run_summary(), wave_number)
+
+func _continue_after_victory() -> void:
+	if _phase != Phase.VICTORY:
+		return
+	_endless_mode = true
+	hud.hide_transition()
+	_advance_after_wave()
+
+func _build_run_summary() -> String:
+	return "NIVEL   %d\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+		player.level,
+		player.weapon_count(),
+		player.materials,
+	]
 
 func collect_item_drop() -> void:
 	if _phase == Phase.COMBAT:
@@ -192,7 +219,7 @@ func _build_upgrade_options() -> Array[Dictionary]:
 func _on_upgrade_selected(upgrade_id: StringName) -> void:
 	if _phase != Phase.UPGRADES:
 		return
-	var gun := player.get_node("Weapons/Gun") as AutoGun
+	var gun := player.primary_weapon()
 	match upgrade_id:
 		&"max_health":
 			player.max_health += 2
@@ -200,11 +227,14 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 		&"move_speed":
 			player.move_speed *= 1.1
 		&"damage":
-			gun.damage += 1
+			if gun:
+				gun.damage += 1
 		&"fire_rate":
-			gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
+			if gun:
+				gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
 		&"range":
-			gun.attack_range += 25.0
+			if gun:
+				gun.attack_range += 25.0
 	player.stats_changed.emit()
 	_phase = Phase.SHOP
 	_shop_purchased.clear()

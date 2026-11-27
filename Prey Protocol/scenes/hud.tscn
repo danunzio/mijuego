@@ -102,18 +102,59 @@ color = Color(0, 0, 0, 0.72)
 unique_name_in_owner = true
 visible = false
 offset_left = 390.0
-offset_top = 245.0
+offset_top = 200.0
 offset_right = 890.0
-offset_bottom = 475.0
+offset_bottom = 520.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="EndLabel" type="Label" parent="EndPanel"]
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 28
-text = "¡OLEADA SUPERADA!\n\nR o ENTER para reiniciar"
+theme_override_font_sizes/font_size = 24
+text = "HAS SIDO DERROTADO\n\nNIVEL   1\n\nARMAS   1 / 6\n\nMATERIALES   0\n\nR o ENTER para reiniciar"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="VictoryPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 340.0
+offset_top = 180.0
+offset_right = 940.0
+offset_bottom = 545.0
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="VictoryLayout" type="VBoxContainer" parent="VictoryPanel"]
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="VictoryPanel/VictoryLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "¡PROTOCOLO SUPERADO!"
+horizontal_alignment = 1
+
+[node name="VictorySummary" type="Label" parent="VictoryPanel/VictoryLayout"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "OLEADA 20 COMPLETADA\n\nNIVEL   1\n\nARMAS   1 / 6\n\nMATERIALES   0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VictoryContinueButton" type="Button" parent="VictoryPanel/VictoryLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 22
+text = "CONTINUAR EN MODO SIN FIN"
+
+[node name="VictoryRestartButton" type="Button" parent="VictoryPanel/VictoryLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 20
+text = "REINICIAR PARTIDA"
 
 [node name="CompletionPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

@@ -29,7 +29,8 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 | Movimiento | Flechas ↑ ↓ ← → |
 | Ataque y puntería | Automáticos |
 | Recarga, si corresponde | Automática |
-| Pausa | Esc (previsto) |
+| Pausa | Esc |
+| Reinicio tras derrota | R o Enter |
 
 El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
 
@@ -51,18 +52,18 @@ El objetivo es una única prueba de combate de 30 segundos, sin tiendas ni menú
 
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, selección básica de mejoras, pausa con estadísticas, una primera tienda de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
-- [ ] Arena rectangular de 1280 × 720 y cámara fija.
-- [ ] Jugador provisional con geometría simple y movimiento mediante flechas.
-- [ ] Límites de arena.
-- [ ] Enemigos que aparecen progresivamente y persiguen al jugador.
-- [ ] Pistola con detección automática del enemigo más cercano dentro del alcance.
-- [ ] Proyectiles, daño y eliminación de enemigos.
-- [ ] Materiales recolectables que otorgan moneda y XP.
-- [ ] Subida de nivel con +1 vida máxima.
-- [ ] Daño por contacto con invulnerabilidad temporal.
-- [ ] HUD: vida actual/máxima, XP, nivel, materiales, oleada y tiempo restante.
-- [ ] Victoria al sobrevivir 30 segundos; derrota al llegar a 0 HP.
-- [ ] Reinicio inmediato.
+- [x] Arena rectangular de 1280 × 720 y cámara fija.
+- [x] Jugador provisional con geometría simple y movimiento mediante flechas.
+- [x] Límites de arena.
+- [x] Enemigos que aparecen progresivamente y persiguen al jugador.
+- [x] Pistola con detección automática del enemigo más cercano dentro del alcance.
+- [x] Proyectiles, daño y eliminación de enemigos.
+- [x] Materiales recolectables que otorgan moneda y XP.
+- [x] Subida de nivel con +1 vida máxima.
+- [x] Daño por contacto con invulnerabilidad temporal.
+- [x] HUD: vida actual/máxima, XP, nivel, materiales, oleada y tiempo restante.
+- [x] Victoria al completar la oleada 20, con opción de continuar en modo sin fin; derrota al llegar a 0 HP.
+- [x] Reinicio inmediato.
 
 ### Parámetros de balance iniciales
 
@@ -85,28 +86,35 @@ Los valores deben ser ajustables desde el Inspector mediante propiedades exporta
 
 ## Desarrollo y ejecución
 
-1. Instalar o descargar [Godot](https://godotengine.org/download/windows/) en su edición estándar.
-2. Abrir o importar el archivo `project.godot` de la carpeta `prey-protocol`.
-3. Una vez implementada y configurada la escena principal, pulsar **F5** para ejecutar el proyecto.
+En el repositorio se incluye Godot 4.7.2 estándar (`Godot_v4.7.2-stable_win64.exe`) junto a la carpeta del proyecto; los binarios están excluidos del control de versiones.
+
+1. Ejecutar `Godot_v4.7.2-stable_win64.exe` desde la raíz del repositorio (o instalar la misma versión desde [godotengine.org](https://godotengine.org/download/windows/)).
+2. En el gestor de proyectos, importar `Prey Protocol/project.godot`.
+3. Pulsar **F5** para ejecutar el proyecto.
 4. Utilizar las flechas para jugar y comprobar el comportamiento del prototipo.
 
-Se propone el renderizador Compatibility, sin dependencias externas para la primera prueba.
+Se usa el renderizador Compatibility, sin dependencias externas.
 
 ### Organización técnica propuesta
 
 ```text
-prey-protocol/
+Prey Protocol/
 ├── project.godot
 ├── README.md
-├── assets/
+├── CHANGELOG.md
+├── icon.svg
 ├── scenes/
-│   ├── arena/
-│   ├── player/
-│   ├── enemies/
-│   ├── weapons/
-│   └── ui/
-├── scripts/
-└── resources/
+│   ├── main.tscn
+│   ├── player.tscn
+│   ├── enemy.tscn
+│   ├── enemy_projectile.tscn
+│   ├── gun.tscn
+│   ├── projectile.tscn
+│   ├── material.tscn
+│   ├── item_pickup.tscn
+│   ├── damage_number.tscn
+│   └── hud.tscn
+└── scripts/
 ```
 
 La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.

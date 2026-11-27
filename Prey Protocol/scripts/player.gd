@@ -63,6 +63,13 @@ func experience_needed() -> int:
 func weapon_count() -> int:
 	return $Weapons.get_child_count()
 
+func primary_weapon() -> AutoGun:
+	for child in $Weapons.get_children():
+		var gun := child as AutoGun
+		if gun:
+			return gun
+	return null
+
 func refresh_weapon_layout() -> void:
 	var weapons := $Weapons.get_children()
 	for index in weapons.size():

@@ -6,6 +6,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Victoria al completar la oleada 20 (límite configurable desde el Inspector).
+- Pantalla de victoria con resumen de partida y opción de continuar en modo sin fin o reiniciar.
+- Resumen de nivel, armas y materiales en la pantalla de derrota.
 - Representación geométrica de cada arma equipada alrededor del jugador.
 - Colores, formas, tamaños y velocidades de proyectil diferentes según el arma.
 - Escalado de vida, daño y frecuencia de aparición de enemigos por oleada.
@@ -41,6 +44,15 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - `scenes/main.tscn` establecida como escena principal del proyecto.
 - Renderizador Compatibility configurado para favorecer compatibilidad y rendimiento durante el prototipo.
+- Ejecutable de Godot 4.7.2 incluido junto al proyecto y excluido del repositorio.
+- Proyecto reubicado en la carpeta `Prey Protocol/`.
+
+### Corregido
+
+- `config/features` alineado con el renderizador Compatibility; eliminados el driver Vulkan de Windows y el motor de física 3D heredados.
+- Nombre del proyecto corregido a «Prey Protocol».
+- La condición de victoria ya puede alcanzarse; antes las oleadas continuaban de forma indefinida.
+- Las mejoras y el panel de estadísticas obtienen el arma principal sin depender de una ruta fija, evitando fallos si cambia la composición de armas.
 
 ### Documentación
 

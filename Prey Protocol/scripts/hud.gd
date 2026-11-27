@@ -7,6 +7,7 @@ signal restart_requested
 signal shop_purchase_requested(offer_id: StringName)
 signal next_wave_requested
 signal item_take_requested
+signal victory_continue_requested
 
 @onready var health_bar: ProgressBar = %HealthBar
 @onready var experience_bar: ProgressBar = %ExperienceBar
@@ -27,6 +28,7 @@ signal item_take_requested
 @onready var shop_panel: PanelContainer = %ShopPanel
 @onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3]
 @onready var item_panel: PanelContainer = %ItemPanel
+@onready var victory_panel: PanelContainer = %VictoryPanel
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -38,6 +40,8 @@ func _ready() -> void:
 	%RestartButton.pressed.connect(func() -> void: restart_requested.emit())
 	%NextWaveButton.pressed.connect(func() -> void: next_wave_requested.emit())
 	%TakeItemButton.pressed.connect(func() -> void: item_take_requested.emit())
+	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
+	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
 
 func update_player(player: Player) -> void:
 	health_bar.max_value = player.max_health
@@ -52,23 +56,39 @@ func update_wave(wave: int, time_left: float) -> void:
 	wave_label.text = "OLEADA %d" % wave
 	time_label.text = "TIEMPO  %02d" % ceili(maxf(time_left, 0.0))
 
-func show_result(victory: bool) -> void:
-	end_label.text = ("¡OLEADA SUPERADA!" if victory else "HAS SIDO DERROTADO") + "\n\nR o ENTER para reiniciar"
+func show_result(victory: bool, summary: String) -> void:
+	var title := "¡OLEADA SUPERADA!" if victory else "HAS SIDO DERROTADO"
+	end_label.text = "%s\n\n%s\n\nR o ENTER para reiniciar" % [title, summary]
 	dimmer.visible = true
 	end_panel.visible = true
 
+func show_victory(summary: String, wave: int) -> void:
+	completion_panel.visible = false
+	item_panel.visible = false
+	upgrade_panel.visible = false
+	shop_panel.visible = false
+	pause_panel.visible = false
+	dimmer.visible = true
+	victory_panel.visible = true
+	%VictoryTitle.text = "¡PROTOCOLO SUPERADO!"
+	%VictorySummary.text = "OLEADA %d COMPLETADA\n\n%s" % [wave, summary]
+	%VictoryContinueButton.grab_focus()
+
 func update_stats(player: Player) -> void:
-	var guns := player.get_node("Weapons").get_children()
-	var primary := guns[0] as AutoGun
+	var guns := player.get_node("Weapons").get_child_count()
+	var primary := player.primary_weapon()
+	var damage := primary.damage if primary else 0
+	var cadence := primary.fire_interval if primary else 0.0
+	var reach := roundi(primary.attack_range) if primary else 0
 	stats_text.text = "NIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
 		player.level,
 		player.health,
 		player.max_health,
 		roundi(player.move_speed),
-		primary.damage,
-		primary.fire_interval,
-		roundi(primary.attack_range),
-		guns.size(),
+		damage,
+		cadence,
+		reach,
+		guns,
 		player.materials,
 	]
 
@@ -96,6 +116,8 @@ func hide_transition() -> void:
 	shop_panel.visible = false
 	item_panel.visible = false
 	pause_panel.visible = false
+	victory_panel.visible = false
+	end_panel.visible = false
 	stats_panel.visible = false
 	dimmer.visible = false
 
