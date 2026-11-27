@@ -15,10 +15,23 @@ extends Node2D
 @export var projectile_speed: float = 720.0
 @export var projectile_style: StringName = &"bullet"
 
+var owner_player: Player
 var _cooldown: float = 0.0
 
 func _ready() -> void:
 	queue_redraw()
+
+func effective_range() -> float:
+	var bonus := owner_player.range_bonus if is_instance_valid(owner_player) else 0.0
+	return attack_range + bonus
+
+func effective_interval() -> float:
+	var mult := owner_player.attack_speed_mult if is_instance_valid(owner_player) else 1.0
+	return maxf(fire_interval / maxf(mult, 0.1), 0.05)
+
+func effective_damage() -> int:
+	var bonus := owner_player.damage_bonus if is_instance_valid(owner_player) else 0
+	return maxi(damage + bonus, 1)
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
@@ -27,11 +40,11 @@ func _physics_process(delta: float) -> void:
 	var target := _find_nearest_enemy()
 	if target:
 		fire(target)
-		_cooldown = fire_interval
+		_cooldown = effective_interval()
 
 func _find_nearest_enemy() -> Enemy:
 	var nearest: Enemy
-	var nearest_distance_squared := attack_range * attack_range
+	var nearest_distance_squared := effective_range() * effective_range()
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Enemy
 		if not is_instance_valid(enemy):
@@ -48,7 +61,7 @@ func fire(target: Enemy) -> void:
 	var bullet := projectile_scene.instantiate() as Bullet
 	bullet.global_position = global_position
 	bullet.direction = global_position.direction_to(target.global_position)
-	bullet.damage = damage
+	bullet.damage = effective_damage()
 	bullet.speed = projectile_speed
 	bullet.projectile_color = projectile_color
 	bullet.projectile_radius = projectile_radius

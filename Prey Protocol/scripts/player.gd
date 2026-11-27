@@ -18,6 +18,8 @@ var bot_direction: Vector2 = Vector2.ZERO
 @export var starting_max_health: int = 10
 @export var contact_invulnerability: float = 0.65
 @export var experience_base: int = 5
+@export var experience_growth: int = 5
+@export var wave_recovery_ratio: float = 0.15
 
 var max_health: int
 var health: int
@@ -25,14 +27,20 @@ var level: int = 1
 var experience: int = 0
 var materials: int = 0
 var pickup_range_multiplier: float = 1.0
+var character_name: String = "RECLUTA"
+var damage_bonus: int = 0
+var attack_speed_mult: float = 1.0
+var range_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
+var _base_move_speed: float = 300.0
 
 @onready var sprite: Sprite2D = $Sprite
 var _sprite_base_scale: Vector2
 
 func _ready() -> void:
 	_sprite_base_scale = sprite.scale
+	_base_move_speed = move_speed
 	max_health = starting_max_health
 	health = max_health
 	stats_changed.emit()
@@ -86,7 +94,14 @@ func collect_material(value: int) -> void:
 	stats_changed.emit()
 
 func experience_needed() -> int:
-	return experience_base * level
+	return experience_base + experience_growth * (level - 1)
+
+func recover_between_waves() -> void:
+	if health >= max_health:
+		return
+	var amount := maxi(1, ceili(max_health * wave_recovery_ratio))
+	health = mini(health + amount, max_health)
+	stats_changed.emit()
 
 func weapon_count() -> int:
 	return $Weapons.get_child_count()
@@ -102,9 +117,35 @@ func refresh_weapon_layout() -> void:
 	var weapons := $Weapons.get_children()
 	for index in weapons.size():
 		var angle := -PI * 0.5 + TAU * float(index) / float(maxi(weapons.size(), 1))
-		var weapon := weapons[index] as Node2D
+		var weapon := weapons[index] as AutoGun
+		weapon.owner_player = self
 		weapon.position = Vector2.from_angle(angle) * 31.0
 		weapon.rotation = angle
+
+func apply_character(data: Dictionary) -> void:
+	character_name = String(data["name"])
+	max_health = starting_max_health + int(data.get("health_bonus", 0))
+	health = max_health
+	move_speed = _base_move_speed * float(data.get("speed_mult", 1.0))
+	damage_bonus = int(data.get("damage_bonus", 0))
+	attack_speed_mult = float(data.get("attack_speed_mult", 1.0))
+	range_bonus = float(data.get("range_bonus", 0.0))
+	pickup_range_multiplier = float(data.get("pickup_mult", 1.0))
+	var texture: Texture2D = data.get("texture")
+	if texture:
+		sprite.texture = texture
+	var gun := primary_weapon()
+	if gun:
+		var weapon: Dictionary = data["weapon"]
+		gun.display_name = String(weapon["name"])
+		gun.damage = int(weapon["damage"])
+		gun.fire_interval = float(weapon["interval"])
+		gun.attack_range = float(weapon["range"])
+		gun.weapon_color = weapon["color"]
+		gun.projectile_color = weapon["color"]
+		gun.queue_redraw()
+	refresh_weapon_layout()
+	stats_changed.emit()
 
 func apply_found_item(item_id: StringName) -> void:
 	match item_id:

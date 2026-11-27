@@ -400,3 +400,39 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 70)
 theme_override_font_sizes/font_size = 24
 text = "REINICIAR PARTIDA"
+
+[node name="CharacterSelectPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 80.0
+offset_top = 30.0
+offset_right = 1200.0
+offset_bottom = 690.0
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="SelectLayout" type="VBoxContainer" parent="CharacterSelectPanel"]
+theme_override_constants/separation = 16
+
+[node name="SelectTitle" type="Label" parent="CharacterSelectPanel/SelectLayout"]
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "ELIGE TU COMBATIENTE"
+horizontal_alignment = 1
+
+[node name="SelectSubtitle" type="Label" parent="CharacterSelectPanel/SelectLayout"]
+theme_override_colors/font_color = Color(0.72, 0.78, 0.82, 1)
+theme_override_font_sizes/font_size = 16
+text = "Cada combatiente tiene vida, velocidad, cadencia y arma inicial propias"
+horizontal_alignment = 1
+
+[node name="CharacterCards" type="HBoxContainer" parent="CharacterSelectPanel/SelectLayout"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="SelectHint" type="Label" parent="CharacterSelectPanel/SelectLayout"]
+theme_override_colors/font_color = Color(0.65, 0.7, 0.74, 1)
+theme_override_font_sizes/font_size = 14
+text = "La partida comienza al elegir"
+horizontal_alignment = 1

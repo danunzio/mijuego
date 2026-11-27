@@ -34,6 +34,16 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 
 El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
 
+## Personajes
+
+Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modificadores propios y un arma inicial distinta; los modificadores de daño, cadencia y alcance se aplican también a las armas compradas después.
+
+| Personaje | Vida | Velocidad | Daño | Cadencia | Alcance | Recolección | Arma inicial |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Vanguardia | 14 | 270 | +1 | −15% | −20 px | — | Pistola de servicio |
+| Explorador | 9 | 375 | — | +30% | −30 px | +40% | Pistola ligera |
+| Tirador | 9 | 285 | +1 | −15% | +70 px | — | Rifle de precisión |
+
 ## Ciclo de juego previsto
 
 1. Entrar en la arena con un personaje y su arma inicial.
@@ -99,6 +109,16 @@ Se usa el renderizador Compatibility, sin dependencias externas.
 
 Jugador y enemigos usan un único PNG estático de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
+### Simulación de balance
+
+`tools/balance_sim.gd` juega solo en headless: esquiva enemigos, recoge materiales, elige mejoras y compra en la tienda. Imprime una línea por oleada con nivel, vida, armas, DPS estimado y tiempo hasta matar, y termina con el resultado de la partida.
+
+```powershell
+Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-fps 60 --script res://tools/balance_sim.gd -- --waves=20
+```
+
+Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--enemyhp=2`, `--hpwave=1`, `--enemydmg=1`, `--damagestep=4`, `--spawn=1.0`, `--minspawn=0.35`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=30`, `--wavegrowth=5`, `--maxwavedur=60`, `--speedwave=1.0`, `--maxspeed=60`, `--speed=1`.
+
 ### Organización técnica propuesta
 
 ```text
@@ -111,7 +131,10 @@ Prey Protocol/
 │   └── sprites/
 │       ├── player.png
 │       ├── enemy.png
-│       └── enemy_ranged.png
+│       ├── enemy_ranged.png
+│       ├── character_vanguard.png
+│       ├── character_scout.png
+│       └── character_marksman.png
 ├── shaders/
 │   └── flash.gdshader
 ├── scenes/
@@ -154,7 +177,7 @@ La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas
 | 0.0.3 | Selección de mejoras al finalizar la oleada |
 | 0.0.4 | Tienda y economía (en curso) |
 | 0.0.5 | Hasta seis armas simultáneas |
-| 0.0.6 | Personajes jugables con atributos propios |
+| 0.0.6 | Personajes jugables con atributos propios (en curso) |
 | 0.0.7 | Objetos pasivos, rarezas y bonificaciones (en curso) |
 | 0.0.8 | Diseño gráfico y sonido originales |
 | 0.0.9 | Balance y optimización |

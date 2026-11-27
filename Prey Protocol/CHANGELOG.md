@@ -6,6 +6,16 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Selección de personaje al iniciar cada partida, con tres combatientes de estadísticas y arma inicial propias.
+- Vanguardia: más vida y daño, menor velocidad, cadencia y alcance.
+- Explorador: más velocidad, cadencia y recolección, con menos vida y alcance.
+- Tirador: más daño y alcance, con menos vida, velocidad y cadencia.
+- Sprites PNG originales para los tres personajes.
+- Los modificadores de daño, cadencia y alcance del personaje se aplican también a las armas compradas.
+- Nombre del personaje visible en el panel de estadísticas y en el resumen final.
+- Recuperación del 15 % de la vida máxima al comenzar cada oleada.
+- Curva de XP configurable (base + crecimiento por nivel).
+- Vida, daño y velocidad base de los enemigos configurables; la velocidad escala por oleada.
 - Sprites PNG originales para jugador, enemigo y enemigo tirador, con contorno simple.
 - Animación por código: inclinación al moverse, estiramiento/aplanado, volteo horizontal y balanceo en enemigos.
 - Destello blanco por shader al recibir daño (jugador y enemigos).

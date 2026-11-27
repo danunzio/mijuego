@@ -71,7 +71,8 @@ def shade_inside(img: Image.Image, box, color, mask_box):
     img.alpha_composite(layer)
 
 
-def eyes(draw, left, right, look=(0, 0), size=(24, 28)):
+def eyes(draw, left, right, look=(0, 0), size=(24, 28), outline=None):
+    outline = outline or PLAYER_OUTLINE
     width, height = size
     for cx in (left, right):
         ellipse(
@@ -81,8 +82,18 @@ def eyes(draw, left, right, look=(0, 0), size=(24, 28)):
         )
         px = cx + look[0]
         py = 52 + look[1]
-        ellipse(draw, [px - 7, py - 9, px + 7, py + 9], fill=PLAYER_OUTLINE)
+        ellipse(draw, [px - 7, py - 9, px + 7, py + 9], fill=outline)
         ellipse(draw, [px - 2, py - 5, px + 2, py - 1], fill=(255, 255, 255, 210))
+
+
+def rrect(draw, box, radius, fill=None, outline=None, width=0):
+    draw.rounded_rectangle(
+        scaled(box),
+        radius=radius * SUPERSAMPLE,
+        fill=fill,
+        outline=outline,
+        width=int(width * SUPERSAMPLE),
+    )
 
 
 def make_player() -> Image.Image:
@@ -97,6 +108,42 @@ def make_player() -> Image.Image:
     # Cinturón/arnés simple
     line(draw, [(30, 96), (98, 96)], PLAYER_OUTLINE, 5)
     ellipse(draw, [58, 88, 72, 104], fill=(255, 227, 110, 255), outline=PLAYER_OUTLINE, width=4)
+    return img
+
+
+def make_character(
+    style: str,
+    body_color,
+    dark_color,
+    light_color,
+    outline_color,
+) -> Image.Image:
+    img = canvas()
+    draw = ImageDraw.Draw(img)
+    body = [12, 20, 116, 120]
+    ellipse(draw, body, fill=body_color)
+    shade_inside(img, [20, 84, 108, 124], dark_color, body)
+    shade_inside(img, [24, 24, 64, 60], light_color, body)
+    if style == "marksman":
+        rrect(draw, [24, 38, 104, 68], 12, fill=outline_color)
+        rrect(draw, [32, 48, 96, 58], 3, fill=(120, 255, 240, 255))
+    else:
+        eyes(draw, 46, 82, outline=outline_color)
+    if style == "vanguard":
+        rrect(draw, [26, 74, 102, 114], 9, fill=dark_color, outline=outline_color, width=4)
+        for x in (40, 64, 88):
+            ellipse(draw, [x - 4, 88, x + 4, 96], fill=light_color, outline=outline_color, width=2)
+    elif style == "scout":
+        polygon(
+            draw,
+            [(22, 94), (106, 86), (106, 108), (22, 116)],
+            fill=(240, 92, 62, 255),
+            outline=outline_color,
+            width=4,
+        )
+        line(draw, [(64, 20), (64, 8)], outline_color, 5)
+        ellipse(draw, [56, 0, 72, 16], fill=light_color, outline=outline_color, width=4)
+    ellipse(draw, body, outline=outline_color, width=7)
     return img
 
 
@@ -144,6 +191,15 @@ def main() -> None:
         "player.png": make_player(),
         "enemy.png": make_enemy(False),
         "enemy_ranged.png": make_enemy(True),
+        "character_vanguard.png": make_character(
+            "vanguard", (124, 224, 166, 255), (63, 160, 108, 255), (196, 255, 220, 255), (18, 48, 32, 255)
+        ),
+        "character_scout.png": make_character(
+            "scout", (255, 196, 107, 255), (214, 138, 43, 255), (255, 231, 186, 255), (58, 31, 8, 255)
+        ),
+        "character_marksman.png": make_character(
+            "marksman", (194, 168, 255, 255), (124, 92, 214, 255), (226, 214, 255, 255), (36, 20, 64, 255)
+        ),
     }
     for name, image in sprites.items():
         path = os.path.join(OUT_DIR, name)

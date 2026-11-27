@@ -19,8 +19,12 @@ extends Node2D
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
 @export_category("Difficulty Progression")
+@export var enemy_base_health: int = 2
+@export var enemy_base_damage: int = 1
 @export var enemy_health_per_wave: int = 1
-@export var enemy_damage_step_waves: int = 3
+@export var enemy_damage_step_waves: int = 4
+@export var enemy_speed_per_wave: float = 1.0
+@export var maximum_enemy_speed_bonus: float = 60.0
 @export var spawn_interval_reduction_per_wave: float = 0.05
 @export var minimum_spawn_interval: float = 0.35
 @export var maximum_enemies: int = 100
@@ -40,7 +44,7 @@ extends Node2D
 var _time_left: float
 var _spawn_cooldown: float = 0.0
 var _material_bag: int = 0
-enum Phase { COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
+enum Phase { CHARACTER_SELECT, COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
 
 const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"max_health", "title": "VIDA REFORZADA", "description": "+2 vida máxima"},
@@ -74,9 +78,54 @@ const ITEM_POOL: Array[Dictionary] = [
 	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20},
 	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6},
 ]
+const CHARACTERS: Array[Dictionary] = [
+	{
+		"id": &"vanguard",
+		"name": "VANGUARDIA",
+		"color": Color("7ce0a6"),
+		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−20 px de alcance",
+		"texture": preload("res://assets/sprites/character_vanguard.png"),
+		"health_bonus": 4,
+		"damage_bonus": 1,
+		"speed_mult": 0.9,
+		"attack_speed_mult": 0.85,
+		"range_bonus": -20.0,
+		"pickup_mult": 1.0,
+		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a")},
+	},
+	{
+		"id": &"scout",
+		"name": "EXPLORADOR",
+		"color": Color("ffc46b"),
+		"description": "−1 vida máxima\n+25% velocidad\n+30% cadencia\n−30 px de alcance\n+40% recolección",
+		"texture": preload("res://assets/sprites/character_scout.png"),
+		"health_bonus": -1,
+		"damage_bonus": 0,
+		"speed_mult": 1.25,
+		"attack_speed_mult": 1.3,
+		"range_bonus": -30.0,
+		"pickup_mult": 1.4,
+		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.3, "range": 210.0, "color": Color("ffc46b")},
+	},
+	{
+		"id": &"marksman",
+		"name": "TIRADOR",
+		"color": Color("c2a8ff"),
+		"description": "−1 vida máxima\n+1 daño\n+70 px de alcance\n−15% cadencia\n−5% velocidad",
+		"texture": preload("res://assets/sprites/character_marksman.png"),
+		"health_bonus": -1,
+		"damage_bonus": 1,
+		"speed_mult": 0.95,
+		"attack_speed_mult": 0.85,
+		"range_bonus": 70.0,
+		"pickup_mult": 1.0,
+		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff")},
+	},
+]
 
-var _phase: Phase = Phase.COMBAT
+var _phase: Phase = Phase.CHARACTER_SELECT
 var _endless_mode: bool = false
+var _active_character: StringName = &"vanguard"
 var _shop_purchased: Dictionary = {}
 var _shop_offers: Array[Dictionary] = []
 var _shop_reroll_cost: int = 2
@@ -99,8 +148,12 @@ func _ready() -> void:
 	hud.next_wave_requested.connect(_start_next_wave)
 	hud.victory_continue_requested.connect(_continue_after_victory)
 	hud.item_take_requested.connect(_on_item_take_requested)
+	hud.character_selected.connect(_on_character_selected)
 	_on_player_stats_changed()
 	hud.update_wave(wave_number, _time_left)
+	_phase = Phase.CHARACTER_SELECT
+	get_tree().paused = true
+	hud.show_character_select(CHARACTERS)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -130,9 +183,10 @@ func spawn_enemy() -> void:
 		return
 	var enemy := enemy_scene.instantiate() as Enemy
 	enemy.target = player
-	enemy.max_health += (wave_number - 1) * enemy_health_per_wave
-	enemy.contact_damage += floori(float(wave_number - 1) / float(maxi(enemy_damage_step_waves, 1)))
+	enemy.max_health = enemy_base_health + (wave_number - 1) * enemy_health_per_wave
+	enemy.contact_damage = enemy_base_damage + floori(float(wave_number - 1) / float(maxi(enemy_damage_step_waves, 1)))
 	enemy.projectile_damage = enemy.contact_damage
+	enemy.move_speed += minf(float(wave_number - 1) * enemy_speed_per_wave, maximum_enemy_speed_bonus)
 	if wave_number >= ranged_enemy_start_wave:
 		var ranged_chance := minf(ranged_enemy_base_chance + float(wave_number - ranged_enemy_start_wave) * 0.025, 0.5)
 		enemy.is_ranged = randf() <= ranged_chance
@@ -211,11 +265,33 @@ func _continue_after_victory() -> void:
 	_advance_after_wave()
 
 func _build_run_summary() -> String:
-	return "NIVEL   %d\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+	return "PERSONAJE   %s\n\nNIVEL   %d\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+		player.character_name,
 		player.level,
 		player.weapon_count(),
 		player.materials,
 	]
+
+func _find_character(character_id: StringName) -> Dictionary:
+	for character in CHARACTERS:
+		if character["id"] == character_id:
+			return character
+	return {}
+
+func _on_character_selected(character_id: StringName) -> void:
+	if _phase != Phase.CHARACTER_SELECT:
+		return
+	var data := _find_character(character_id)
+	if data.is_empty():
+		return
+	player.apply_character(data)
+	_active_character = character_id
+	hud.hide_transition()
+	_time_left = _wave_duration_for(wave_number)
+	_spawn_cooldown = 0.0
+	hud.update_wave(wave_number, _time_left)
+	_phase = Phase.COMBAT
+	get_tree().paused = false
 
 func _bag_uncollected_materials() -> void:
 	for node in get_tree().get_nodes_in_group("pickups"):
@@ -252,7 +328,7 @@ func collect_item_drop() -> void:
 func _prepare_pending_items() -> void:
 	_pending_items.clear()
 	for index in _pending_item_count:
-		var found_item: Dictionary = ITEM_POOL.pick_random()
+		var found_item: Dictionary = (ITEM_POOL.pick_random() as Dictionary).duplicate()
 		_pending_items.append(found_item)
 	_pending_item_count = 0
 
@@ -268,7 +344,7 @@ func _on_item_take_requested() -> void:
 	if _phase != Phase.ITEMS or _current_item.is_empty():
 		return
 	player.apply_found_item(StringName(_current_item["id"]))
-	_current_item.clear()
+	_current_item = {}
 	_show_next_item()
 
 func _begin_upgrades() -> void:
@@ -503,6 +579,7 @@ func _start_next_wave() -> void:
 	if _phase != Phase.SHOP:
 		return
 	wave_number += 1
+	player.recover_between_waves()
 	_time_left = _wave_duration_for(wave_number)
 	_spawn_cooldown = 0.0
 	player.position = arena_size * 0.5

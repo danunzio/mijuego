@@ -9,6 +9,7 @@ signal shop_reroll_requested
 signal next_wave_requested
 signal item_take_requested
 signal victory_continue_requested
+signal character_selected(character_id: StringName)
 
 @onready var health_bar: ProgressBar = %HealthBar
 @onready var experience_bar: ProgressBar = %ExperienceBar
@@ -30,6 +31,9 @@ signal victory_continue_requested
 @onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3, %ShopButton4]
 @onready var item_panel: PanelContainer = %ItemPanel
 @onready var victory_panel: PanelContainer = %VictoryPanel
+@onready var character_select_panel: PanelContainer = %CharacterSelectPanel
+
+var _character_ids: Array[StringName] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -81,10 +85,11 @@ func show_victory(summary: String, wave: int) -> void:
 func update_stats(player: Player) -> void:
 	var guns := player.get_node("Weapons").get_child_count()
 	var primary := player.primary_weapon()
-	var damage := primary.damage if primary else 0
-	var cadence := primary.fire_interval if primary else 0.0
-	var reach := roundi(primary.attack_range) if primary else 0
-	stats_text.text = "NIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+	var damage := primary.effective_damage() if primary else 0
+	var cadence := primary.effective_interval() if primary else 0.0
+	var reach := roundi(primary.effective_range()) if primary else 0
+	stats_text.text = "PERSONAJE   %s\n\nNIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+		player.character_name,
 		player.level,
 		player.health,
 		player.max_health,
@@ -121,6 +126,7 @@ func hide_transition() -> void:
 	item_panel.visible = false
 	pause_panel.visible = false
 	victory_panel.visible = false
+	character_select_panel.visible = false
 	end_panel.visible = false
 	stats_panel.visible = false
 	dimmer.visible = false
@@ -203,3 +209,60 @@ func show_found_item(item: Dictionary, remaining: int, player: Player) -> void:
 	%ItemsRemaining.text = "%d caja(s) restante(s)" % remaining
 	update_stats(player)
 	%TakeItemButton.grab_focus()
+
+func show_character_select(characters: Array[Dictionary]) -> void:
+	hide_transition()
+	_character_ids.clear()
+	for child in %CharacterCards.get_children():
+		child.queue_free()
+	for index in characters.size():
+		_character_ids.append(StringName(characters[index]["id"]))
+		%CharacterCards.add_child(_build_character_card(characters[index], index))
+	dimmer.visible = true
+	character_select_panel.visible = true
+	if %CharacterCards.get_child_count() > 0:
+		%CharacterCards.get_child(0).grab_focus()
+
+func _build_character_card(data: Dictionary, index: int) -> Button:
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(300, 470)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.pressed.connect(_on_character_pressed.bind(index))
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layout.offset_left = 16.0
+	layout.offset_top = 16.0
+	layout.offset_right = -16.0
+	layout.offset_bottom = -16.0
+	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_theme_constant_override("separation", 10)
+	var portrait := TextureRect.new()
+	portrait.texture = data["texture"]
+	portrait.custom_minimum_size = Vector2(0, 240)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(portrait)
+	var title := Label.new()
+	title.text = String(data["name"])
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", data["color"])
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(title)
+	var description := Label.new()
+	description.text = String(data["description"])
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.add_theme_font_size_override("font_size", 14)
+	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(description)
+	card.add_child(layout)
+	return card
+
+func _on_character_pressed(index: int) -> void:
+	if index < 0 or index >= _character_ids.size():
+		return
+	character_selected.emit(_character_ids[index])

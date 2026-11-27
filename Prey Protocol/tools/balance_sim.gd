@@ -15,6 +15,14 @@ var finished := false
 var last_phase := -99
 var wave_start := 0.0
 var max_waves := 20
+var overrides := {}
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if not arg.begins_with("--"):
+			continue
+		var parts := arg.substr(2).split("=", true, 1)
+		overrides[parts[0]] = parts[1] if parts.size() > 1 else "true"
 
 func _process(delta: float) -> bool:
 	elapsed += delta
@@ -31,14 +39,40 @@ func _process(delta: float) -> bool:
 func _start() -> void:
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	game = packed.instantiate()
+	var speed := float(overrides.get("speed", "1"))
+	if speed > 1.0:
+		Engine.time_scale = speed
+		Engine.physics_ticks_per_second = int(round(60.0 * speed))
+	max_waves = int(overrides.get("waves", max_waves))
 	game.total_waves = max_waves
+	game.enemy_base_health = int(overrides.get("enemyhp", game.enemy_base_health))
+	game.enemy_health_per_wave = int(overrides.get("hpwave", game.enemy_health_per_wave))
+	game.enemy_base_damage = int(overrides.get("enemydmg", game.enemy_base_damage))
+	game.enemy_damage_step_waves = int(overrides.get("damagestep", game.enemy_damage_step_waves))
+	game.enemy_spawn_interval = float(overrides.get("spawn", game.enemy_spawn_interval))
+	game.minimum_spawn_interval = float(overrides.get("minspawn", game.minimum_spawn_interval))
+	game.maximum_enemies = int(overrides.get("maxenemies", game.maximum_enemies))
+	game.wave_duration = float(overrides.get("wavedur", game.wave_duration))
+	game.wave_duration_growth = float(overrides.get("wavegrowth", game.wave_duration_growth))
+	game.maximum_wave_duration = float(overrides.get("maxwavedur", game.maximum_wave_duration))
+	game.enemy_speed_per_wave = float(overrides.get("speedwave", game.enemy_speed_per_wave))
+	game.maximum_enemy_speed_bonus = float(overrides.get("maxspeed", game.maximum_enemy_speed_bonus))
 	root.add_child(game)
 	current_scene = game
 	hud = game.get_node("HUD")
 	player = game.get_node("Player")
 	player.bot_controlled = true
-	print("SIM  inicio | vida %d | armas %d | oleadas %d" % [
-		player.max_health, player.weapon_count(), max_waves,
+	player.wave_recovery_ratio = float(overrides.get("recovery", player.wave_recovery_ratio))
+	player.experience_growth = int(overrides.get("xpgrowth", player.experience_growth))
+	player.experience_base = int(overrides.get("xpbase", player.experience_base))
+	game._on_character_selected(StringName(overrides.get("character", "vanguard")))
+	var gun := player.primary_weapon()
+	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f oleadas=%d" % [
+		overrides.get("name", "base"), player.character_name, player.max_health, roundi(player.move_speed),
+		gun.effective_damage() if gun else 0,
+		gun.effective_interval() if gun else 0.0,
+		roundi(gun.effective_range()) if gun else 0,
+		game.enemy_base_health, game.enemy_spawn_interval, player.wave_recovery_ratio, max_waves,
 	])
 
 func _drive_flow() -> void:
@@ -55,7 +89,6 @@ func _drive_flow() -> void:
 		_buy_greedy()
 		hud.next_wave_requested.emit()
 	elif phase == Game.Phase.VICTORY:
-		_log_wave()
 		_finish("VICTORIA")
 	elif phase == Game.Phase.DEFEAT:
 		_finish("DERROTA")
@@ -139,7 +172,7 @@ func _buy_greedy() -> void:
 			return
 
 func _log_wave() -> void:
-	var enemy_health: int = 3 + (game.wave_number - 1) * game.enemy_health_per_wave
+	var enemy_health: int = game.enemy_base_health + (game.wave_number - 1) * game.enemy_health_per_wave
 	var dps := 0.0
 	for node in player.get_node("Weapons").get_children():
 		var gun := node as AutoGun
