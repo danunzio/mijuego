@@ -2,7 +2,7 @@ class_name Game
 extends Node2D
 
 @export_category("Arena")
-@export var arena_size: Vector2 = Vector2(1280.0, 720.0)
+@export var arena_size: Vector2 = Vector2(1920.0, 1080.0)
 @export var spawn_margin: float = 32.0
 @export var minimum_spawn_distance: float = 220.0
 
@@ -20,7 +20,7 @@ extends Node2D
 @export var spawn_interval_reduction_per_wave: float = 0.045
 @export var minimum_spawn_interval: float = 0.40
 @export var maximum_enemies: int = 100
-@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.15
+@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.06
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
 
@@ -50,7 +50,7 @@ enum Phase { CHARACTER_SELECT, COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, S
 const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"max_health", "title": "VIDA REFORZADA", "description": "+2 vida máxima"},
 	{"id": &"move_speed", "title": "MOVILIDAD", "description": "+10% velocidad de movimiento"},
-	{"id": &"damage", "title": "MUNICIÓN PESADA", "description": "+1 daño de pistola"},
+	{"id": &"damage", "title": "MUNICIÓN PESADA", "description": "+15% daño"},
 	{"id": &"fire_rate", "title": "MECANISMO RÁPIDO", "description": "+10% velocidad de ataque"},
 	{"id": &"range", "title": "SENSORES", "description": "+25 px de alcance"},
 ]
@@ -119,8 +119,8 @@ const ITEM_POOL: Array[Dictionary] = [
 	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7, "icon_path": "items/adrenaline.png"},
 	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12, "icon_path": "items/coffee.png"},
 	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7, "icon_path": "items/scope.png"},
-	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "items/heavy_bullets.png"},
-	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "items/energy_bracelet.png"},
+	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+15% daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "items/heavy_bullets.png"},
+	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+15% daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "items/energy_bracelet.png"},
 	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "items/metal_detector.png"},
 ]
 const CHARACTERS: Array[Dictionary] = [
@@ -187,6 +187,8 @@ func _ready() -> void:
 	add_to_group("game")
 	_time_left = _wave_duration_for(wave_number)
 	player.arena_size = arena_size
+	_apply_arena_bounds()
+	_update_camera(1.0)
 	player.stats_changed.connect(_on_player_stats_changed)
 	player.damaged.connect(_on_player_damaged)
 	hud.upgrade_selected.connect(_on_upgrade_selected)
@@ -207,6 +209,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	_update_camera(delta)
 	if Input.is_action_just_pressed("ui_cancel"):
 		if _phase == Phase.COMBAT:
 			_pause_game()
@@ -312,6 +315,31 @@ func _wave_duration_for(wave: int) -> float:
 	if wave == total_waves:
 		return final_wave_duration
 	return minf(wave_duration + float(wave - 1) * wave_duration_growth, maximum_wave_duration)
+
+## Ajusta las paredes de la escena al tamaño de arena configurado, para que
+## arena_size sea la única fuente de verdad.
+func _apply_arena_bounds() -> void:
+	var walls := $ArenaWalls
+	var horizontal := walls.get_node("Top") as CollisionShape2D
+	var vertical := walls.get_node("Left") as CollisionShape2D
+	(horizontal.shape as RectangleShape2D).size = Vector2(arena_size.x + 20.0, 20.0)
+	(vertical.shape as RectangleShape2D).size = Vector2(20.0, arena_size.y + 20.0)
+	horizontal.position = Vector2(arena_size.x * 0.5, -10.0)
+	(walls.get_node("Bottom") as CollisionShape2D).position = Vector2(arena_size.x * 0.5, arena_size.y + 10.0)
+	vertical.position = Vector2(-10.0, arena_size.y * 0.5)
+	(walls.get_node("Right") as CollisionShape2D).position = Vector2(arena_size.x + 10.0, arena_size.y * 0.5)
+
+## La cámara sigue al jugador suavemente y queda limitada al interior de la arena,
+## de modo que nunca se vea el vacío fuera de los límites.
+func _update_camera(delta: float) -> void:
+	var half := get_viewport_rect().size * 0.5
+	var limit := arena_size - half
+	var target := player.global_position
+	var clamped := Vector2(
+		clampf(target.x, half.x, maxf(limit.x, half.x)),
+		clampf(target.y, half.y, maxf(limit.y, half.y))
+	)
+	camera_shake.position = camera_shake.position.lerp(clamped, minf(delta * 8.0, 1.0))
 
 func _random_spawn_position() -> Vector2:
 	var farthest := Vector2.ZERO
@@ -561,7 +589,7 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 			player.move_speed *= 1.1
 		&"damage":
 			if gun:
-				gun.damage += 1
+				gun.apply_damage_percent(0.15)
 		&"fire_rate":
 			if gun:
 				gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
@@ -645,7 +673,7 @@ func _make_upgrade_offer() -> Dictionary:
 	var offer := {
 		"kind": &"upgrade",
 		"title": "MEJORA · %s" % weapon.display_name,
-		"description": "+1 daño" if damage_route else "−10% de cadencia",
+		"description": "+15% daño" if damage_route else "−10% de cadencia",
 		"cost": weapon_upgrade_cost,
 		"weapon_path": weapon.get_path(),
 		"stat": &"damage" if damage_route else &"speed",
@@ -724,7 +752,7 @@ func _buy_weapon(weapon: Dictionary, cost: int) -> void:
 	player.materials -= cost
 	var gun := GUN_SCENE.instantiate() as AutoGun
 	gun.display_name = String(weapon["title"])
-	gun.damage = int(weapon["damage"])
+	gun.damage = float(weapon["damage"])
 	gun.fire_interval = float(weapon["interval"])
 	gun.attack_range = float(weapon["range"])
 	gun.sell_value = maxi(cost / 2, 1)
@@ -739,7 +767,7 @@ func _upgrade_weapon(weapon_path: NodePath, stat: StringName, cost: int) -> bool
 		return false
 	player.materials -= cost
 	if stat == &"damage":
-		gun.damage += 1
+		gun.apply_damage_percent(0.15)
 	else:
 		gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
 	return true

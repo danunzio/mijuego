@@ -1,8 +1,8 @@
 class_name ItemPickup
 extends Area2D
 
-@export var attraction_range: float = 85.0
-@export var attraction_speed: float = 280.0
+@export var attraction_range: float = 170.0
+@export var attraction_speed: float = 360.0
 
 var _player: Player
 

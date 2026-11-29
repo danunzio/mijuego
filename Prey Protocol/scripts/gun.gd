@@ -2,7 +2,7 @@ class_name AutoGun
 extends Node2D
 
 @export var projectile_scene: PackedScene
-@export var damage: int = 1
+@export var damage: float = 1.0
 @export var fire_interval: float = 0.4
 @export var attack_range: float = 250.0
 @export var display_name: String = "PISTOLA"
@@ -37,9 +37,14 @@ func effective_interval() -> float:
 	var mult := owner_player.attack_speed_mult if is_instance_valid(owner_player) else 1.0
 	return maxf(fire_interval / maxf(mult, 0.1), 0.05)
 
-func effective_damage() -> int:
-	var bonus := owner_player.damage_bonus if is_instance_valid(owner_player) else 0
-	return maxi(damage + bonus, 1)
+## Mejora proporcional con piso absoluto: sobre un arma de daño bajo, un 15 %
+## sería insignificante, y eso dejaba las primeras oleadas sin progresión.
+func apply_damage_percent(percent: float) -> void:
+	damage += maxf(damage * percent, 0.25)
+
+func effective_damage() -> float:
+	var bonus: float = owner_player.damage_bonus if is_instance_valid(owner_player) else 0.0
+	return maxf(damage + bonus, 1.0)
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta

@@ -18,7 +18,7 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 - **Jugabilidad primero:** validar la diversión antes de invertir en gráficos definitivos.
 - **Simplicidad:** durante el combate solo se controla el movimiento.
 - **Combate automático:** todas las armas apuntan y atacan automáticamente según su alcance y cadencia; no hay disparo, puntería ni recarga manual.
-- **Arenas simples:** superficies rectangulares, cámara fija, sin exploración ni obstáculos complejos.
+- **Arenas simples:** superficies rectangulares más grandes que la pantalla, con cámara que sigue al jugador, sin exploración ni obstáculos complejos.
 - **Progresión y rejugabilidad:** recursos, niveles, armas y mejoras que permitan construir configuraciones diferentes.
 - **Respuesta inmediata:** movimiento preciso, impactos legibles, recolección satisfactoria y reinicio rápido.
 
@@ -126,7 +126,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, personajes con modificadores propios, cinco roles enemigos con jefe final, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
-- [x] Arena rectangular de 1280 × 720 y cámara fija.
+- [x] Arena rectangular de 1920 × 1080 y cámara que sigue al jugador, limitada a los bordes.
 - [x] Jugador provisional con sprite PNG simple y movimiento mediante flechas.
 - [x] Límites de arena.
 - [x] Enemigos que aparecen progresivamente y persiguen al jugador.
@@ -143,12 +143,14 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 | Parámetro | Valor |
 |---|---:|
+| Tamaño de arena | 1920 × 1080 px (ventana 1280 × 720) |
 | Vida base del jugador | 10 HP |
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |
 | Aparición de enemigos | 1,15 s, −0,045 s por oleada, mínimo 0,40 s |
 | Duración de oleada | 20 s, +5 s por oleada, tope 60 s; oleada 20: 90 s |
 | Materiales por enemigo | 1 |
+| Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
 | Recuperación entre oleadas | 15 % de la vida máxima |
 | Crecimiento multiplicativo de vida enemiga | ×1,06 por oleada |

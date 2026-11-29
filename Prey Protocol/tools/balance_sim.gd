@@ -65,7 +65,7 @@ func _start() -> void:
 	game.enemy_health_growth = float(overrides.get("hpgrowth", game.enemy_health_growth))
 	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f hpgrowth=%.2f oleadas=%d" % [
 		overrides.get("name", "base"), player.character_name, player.max_health, roundi(player.move_speed),
-		gun.effective_damage() if gun else 0,
+		roundi(gun.effective_damage()) if gun else 0,
 		gun.effective_interval() if gun else 0.0,
 		roundi(gun.effective_range()) if gun else 0,
 		Game.scaled_enemy_health(chaser, 1, game.enemy_health_growth), game.enemy_spawn_interval,
@@ -129,7 +129,7 @@ func _update_bot() -> void:
 
 func _nearest_pickup() -> Node2D:
 	var nearest: Node2D
-	var best := 180.0 * 180.0
+	var best := 320.0 * 320.0
 	for node in get_nodes_in_group("pickups"):
 		var pickup := node as Node2D
 		if pickup == null:
@@ -153,24 +153,37 @@ func _choose_upgrade() -> void:
 	var chosen := StringName(hud.upgrade_buttons[best_index].get_meta("upgrade_id"))
 	hud.upgrade_selected.emit(chosen)
 
+## Compra por prioridad y no por orden de slot: con orden de slot el bot podía
+## gastar en objetos y quedarse sin comprar el arma, y moría con una sola arma.
 func _buy_greedy() -> void:
 	for attempt in 12:
-		var bought := false
-		for slot in game._shop_offers.size():
-			if game._shop_purchased.has(slot):
-				continue
-			var offer: Dictionary = game._shop_offers[slot]
-			if StringName(offer["kind"]) == &"sell":
-				continue
-			if player.materials < int(offer["cost"]):
-				continue
-			var materials_before := player.materials
-			hud.shop_purchase_requested.emit(slot)
-			if player.materials < materials_before or game._shop_purchased.has(slot):
-				bought = true
-				break
-		if not bought:
+		var slot := _best_affordable_slot()
+		if slot < 0:
 			return
+		var materials_before := player.materials
+		hud.shop_purchase_requested.emit(slot)
+		if player.materials >= materials_before and not game._shop_purchased.has(slot):
+			return
+
+func _best_affordable_slot() -> int:
+	var best := -1
+	var best_priority := -1
+	for slot in game._shop_offers.size():
+		if game._shop_purchased.has(slot):
+			continue
+		var offer: Dictionary = game._shop_offers[slot]
+		var kind := StringName(offer["kind"])
+		if kind == &"sell" or player.materials < int(offer["cost"]):
+			continue
+		var priority := 1
+		if kind == &"weapon":
+			priority = 3
+		elif kind == &"upgrade":
+			priority = 2
+		if priority > best_priority:
+			best_priority = priority
+			best = slot
+	return best
 
 func _log_wave() -> void:
 	var chaser: Dictionary = Game.ENEMY_TYPES[0]

@@ -2,8 +2,8 @@ class_name MaterialPickup
 extends Area2D
 
 @export var value: int = 1
-@export var attraction_range: float = 95.0
-@export var attraction_speed: float = 360.0
+@export var attraction_range: float = 260.0
+@export var attraction_speed: float = 460.0
 
 var _player: Player
 

@@ -16,11 +16,15 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Íconos visuales para objetos encontrados y ofertas compatibles de la tienda durante la comparación local.
 - Mejoras pendientes vinculadas a cada nivel ganado; se resuelven consecutivamente al terminar la oleada.
 - Parámetro `--hpgrowth` en el simulador de balance para barrer el crecimiento de vida enemiga.
+- El simulador compra por prioridad (armas, mejoras, objetos) en lugar de por orden de slot; antes podía gastar en objetos y terminar con una sola arma.
 - Probabilidades ponderadas para objetos comunes (70 %), raros (25 %) y épicos (5 %).
 - Números de daño causado a enemigos, con un límite simultáneo configurable para preservar legibilidad y rendimiento.
 
 ### Cambiado
 
+- Arena ampliada a 1920 × 1080 con cámara que sigue al jugador de forma suave, limitada al interior de los límites; las paredes de la escena se ajustan al tamaño configurado.
+- Las mejoras de daño pasan de +1 plano a +15 % proporcional, con un piso de +0,25: el daño plano hacía que las armas de alta cadencia escalaran muy por encima de las lentas, y sin piso las armas de daño bajo no progresaban en las primeras oleadas.
+- Alcance de atracción de materiales ampliado a 260 px y el de cajas a 170 px, para sostener la economía en la arena más grande.
 - La vida enemiga suma un factor multiplicativo por oleada (`enemy_health_growth`, 1,06) para frenar el colapso del tiempo hasta matar en las oleadas tardías; sin él, seis armas mejoradas bajaban el TTK de 0,74 s a 0,03 s.
 - La curva de vida enemiga se centraliza en `Game.scaled_enemy_health()` y el simulador la reutiliza en lugar de duplicar la fórmula.
 - Las texturas de referencia se identifican por el nombre original del archivo, compartido entre la biblioteca externa y el espejo interno; se eliminó el prefijo `res://` de los datos.
@@ -29,6 +33,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Corregido
 
+- `enemy_health_growth` quedaba en 1,15 por defecto mientras la documentación indicaba 1,06; corregido a 1,06.
 - Corregida la configuración del ancho de íconos de tienda para Godot 4.7 (`icon_max_width` como constante de tema).
 - Evitadas muertes y recompensas duplicadas cuando varios proyectiles impactan al mismo enemigo en un único frame.
 

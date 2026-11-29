@@ -5,7 +5,7 @@ signal died
 
 @export_category("Stats")
 @export var move_speed: float = 120.0
-@export var max_health: int = 3
+@export var max_health: float = 3.0
 @export var contact_damage: int = 1
 @export var behavior: StringName = &"chase"
 @export var body_texture: Texture2D
@@ -39,7 +39,7 @@ signal died
 @export var boss_volley_windup: float = 0.55
 @export var boss_projectile_count: int = 8
 
-var health: int
+var health: float
 var target: Player
 var _dead: bool = false
 
@@ -174,15 +174,15 @@ func _process(delta: float) -> void:
 		var flash := maxf(_flash_left / maxf(flash_time, 0.01), glow)
 		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	if _dead:
 		return
-	var applied_damage := mini(amount, maxi(health, 0))
+	var applied_damage := minf(amount, maxf(health, 0.0))
 	health -= amount
 	_flash_left = flash_time
 	_hit_pop = 1.0
 	if applied_damage > 0:
-		get_tree().call_group("game", "notify_enemy_damage", applied_damage, global_position, get_instance_id())
+		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id())
 		get_tree().call_group("sfx", "play_hit")
 	if health <= 0:
 		die()

@@ -5,7 +5,7 @@ extends Area2D
 @export var lifetime: float = 1.2
 
 var direction: Vector2 = Vector2.RIGHT
-var damage: int = 1
+var damage: float = 1.0
 var projectile_color: Color = Color("ffe36e")
 var projectile_radius: float = 5.0
 var projectile_style: StringName = &"bullet"

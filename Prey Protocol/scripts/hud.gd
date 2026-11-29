@@ -96,9 +96,9 @@ func show_boss(title: String, max_health: int) -> void:
 	boss_bar.value = max_health
 	boss_panel.visible = true
 
-func update_boss(health: int, max_health: int) -> void:
+func update_boss(health: float, max_health: float) -> void:
 	boss_bar.max_value = max_health
-	boss_bar.value = maxi(health, 0)
+	boss_bar.value = maxf(health, 0.0)
 
 func hide_boss() -> void:
 	boss_panel.visible = false
@@ -106,7 +106,7 @@ func hide_boss() -> void:
 func update_stats(player: Player) -> void:
 	var guns := player.get_node("Weapons").get_child_count()
 	var primary := player.primary_weapon()
-	var damage := primary.effective_damage() if primary else 0
+	var damage := roundi(primary.effective_damage()) if primary else 0
 	var cadence := primary.effective_interval() if primary else 0.0
 	var reach := roundi(primary.effective_range()) if primary else 0
 	stats_text.text = "PERSONAJE   %s\n\nNIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [

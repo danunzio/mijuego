@@ -6,7 +6,7 @@ signal damaged(amount: int, world_position: Vector2)
 
 @export_category("Movement")
 @export var move_speed: float = 300.0
-@export var arena_size: Vector2 = Vector2(1280.0, 720.0)
+@export var arena_size: Vector2 = Vector2(1920.0, 1080.0)
 @export var arena_margin: float = 22.0
 
 @export_category("Debug")
@@ -151,7 +151,7 @@ func apply_character(data: Dictionary) -> void:
 	if gun:
 		var weapon: Dictionary = data["weapon"]
 		gun.display_name = String(weapon["name"])
-		gun.damage = int(weapon["damage"])
+		gun.damage = float(weapon["damage"])
 		gun.fire_interval = float(weapon["interval"])
 		gun.attack_range = float(weapon["range"])
 		gun.weapon_color = weapon["color"]
@@ -190,17 +190,19 @@ func apply_found_item(item_id: StringName) -> void:
 		&"scope":
 			add_weapon_range(30.0)
 		&"experimental_ammo":
-			add_weapon_damage(1)
+			add_weapon_damage(0.15)
 		&"overcharger":
-			add_weapon_damage(1)
+			add_weapon_damage(0.15)
 			scale_fire_interval(0.9)
 		&"magnetizer":
 			pickup_range_multiplier = minf(pickup_range_multiplier + 0.4, 2.5)
 	stats_changed.emit()
 
-func add_weapon_damage(amount: int) -> void:
+## Aplica un aumento proporcional para que las mejoras escalen igual en todas
+## las armas; un +1 plano favorecía de forma desmedida a las de alta cadencia.
+func add_weapon_damage(percent: float) -> void:
 	for weapon in $Weapons.get_children():
-		(weapon as AutoGun).damage += amount
+		(weapon as AutoGun).apply_damage_percent(percent)
 
 func add_weapon_range(amount: float) -> void:
 	for weapon in $Weapons.get_children():
