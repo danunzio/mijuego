@@ -103,6 +103,8 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 - El **enjambre** aparece en tríos.
 - El **cargador** avisa con un anillo pulsante antes de embestir.
 - El **tirador** destella y crece ligeramente antes de disparar.
+La vida de cada rol combina el tramo lineal de la tabla con un factor multiplicativo común (`enemy_health_growth`, 1,06): `(vida base + crecimiento × (oleada − 1)) × 1,06^(oleada − 1)`. El tramo lineal sostiene las primeras oleadas y el factor multiplicativo persigue la escalada del jugador, que crece sobre todo al sumar armas y mejoras.
+
 - El **bruto** es lento, grande y resistente.
 - El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
 
@@ -149,6 +151,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Materiales por enemigo | 1 |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
 | Recuperación entre oleadas | 15 % de la vida máxima |
+| Crecimiento multiplicativo de vida enemiga | ×1,06 por oleada |
 | Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 
 Los valores siguen siendo ajustables desde el Inspector mediante propiedades exportadas. Las cifras por personaje y por rol están en las tablas de las secciones anteriores.
@@ -198,7 +201,9 @@ Como la ruta absoluta no existe en otras máquinas, **este modo es exclusivament
 Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-fps 60 --script res://tools/balance_sim.gd -- --waves=20
 ```
 
-Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--speed=1`.
+Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.06`, `--speed=1`.
+
+Para comparar dos configuraciones con las mismas tiradas, fijar la semilla antes de `--path` con `--seed=N`. Sin semilla, la tienda introduce variaciones grandes entre corridas.
 
 ### Organización técnica propuesta
 

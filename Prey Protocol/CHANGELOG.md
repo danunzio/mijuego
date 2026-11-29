@@ -15,11 +15,14 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Fallback automático a los sprites originales de Prey Protocol cuando los recursos de referencia no están disponibles.
 - Íconos visuales para objetos encontrados y ofertas compatibles de la tienda durante la comparación local.
 - Mejoras pendientes vinculadas a cada nivel ganado; se resuelven consecutivamente al terminar la oleada.
+- Parámetro `--hpgrowth` en el simulador de balance para barrer el crecimiento de vida enemiga.
 - Probabilidades ponderadas para objetos comunes (70 %), raros (25 %) y épicos (5 %).
 - Números de daño causado a enemigos, con un límite simultáneo configurable para preservar legibilidad y rendimiento.
 
 ### Cambiado
 
+- La vida enemiga suma un factor multiplicativo por oleada (`enemy_health_growth`, 1,06) para frenar el colapso del tiempo hasta matar en las oleadas tardías; sin él, seis armas mejoradas bajaban el TTK de 0,74 s a 0,03 s.
+- La curva de vida enemiga se centraliza en `Game.scaled_enemy_health()` y el simulador la reutiliza en lugar de duplicar la fórmula.
 - Las texturas de referencia se identifican por el nombre original del archivo, compartido entre la biblioteca externa y el espejo interno; se eliminó el prefijo `res://` de los datos.
 - Reducido el escalado de daño enemigo por oleada; la presión depende más de composición, vida y densidad.
 - El simulador de balance resuelve correctamente varias cajas y mejoras pendientes consecutivas.

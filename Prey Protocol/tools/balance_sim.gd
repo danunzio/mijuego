@@ -62,12 +62,14 @@ func _start() -> void:
 	game._on_character_selected(StringName(overrides.get("character", "vanguard")))
 	var gun := player.primary_weapon()
 	var chaser: Dictionary = Game.ENEMY_TYPES[0]
-	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f oleadas=%d" % [
+	game.enemy_health_growth = float(overrides.get("hpgrowth", game.enemy_health_growth))
+	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f hpgrowth=%.2f oleadas=%d" % [
 		overrides.get("name", "base"), player.character_name, player.max_health, roundi(player.move_speed),
 		gun.effective_damage() if gun else 0,
 		gun.effective_interval() if gun else 0.0,
 		roundi(gun.effective_range()) if gun else 0,
-		roundi(float(chaser["base_health"])), game.enemy_spawn_interval, player.wave_recovery_ratio, max_waves,
+		Game.scaled_enemy_health(chaser, 1, game.enemy_health_growth), game.enemy_spawn_interval,
+		player.wave_recovery_ratio, game.enemy_health_growth, max_waves,
 	])
 
 func _drive_flow() -> void:
@@ -172,7 +174,7 @@ func _buy_greedy() -> void:
 
 func _log_wave() -> void:
 	var chaser: Dictionary = Game.ENEMY_TYPES[0]
-	var enemy_health: int = roundi(float(chaser["base_health"]) + float(chaser["health_per_wave"]) * float(game.wave_number - 1))
+	var enemy_health := Game.scaled_enemy_health(chaser, game.wave_number, game.enemy_health_growth)
 	var dps := 0.0
 	for node in player.get_node("Weapons").get_children():
 		var gun := node as AutoGun

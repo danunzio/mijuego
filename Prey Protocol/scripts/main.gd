@@ -20,6 +20,7 @@ extends Node2D
 @export var spawn_interval_reduction_per_wave: float = 0.045
 @export var minimum_spawn_interval: float = 0.40
 @export var maximum_enemies: int = 100
+@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.15
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
 
@@ -275,7 +276,15 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	return enemy
 
 func _scaled_health(type: Dictionary) -> int:
-	return maxi(1, roundi(float(type["base_health"]) + float(type["health_per_wave"]) * float(wave_number - 1)))
+	return Game.scaled_enemy_health(type, wave_number, enemy_health_growth)
+
+## Vida enemiga para una oleada: componente lineal por rol, potenciada por un
+## crecimiento multiplicativo común. El tramo lineal sostiene las primeras
+## oleadas y el multiplicativo alcanza la escalada del jugador.
+static func scaled_enemy_health(type: Dictionary, wave: int, growth: float) -> int:
+	var steps := maxi(wave - 1, 0)
+	var linear := float(type.get("base_health", 1.0)) + float(type.get("health_per_wave", 0.0)) * float(steps)
+	return maxi(1, roundi(linear * pow(maxf(growth, 1.0), float(steps))))
 
 func _scaled_damage(type: Dictionary) -> int:
 	return maxi(1, roundi(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
