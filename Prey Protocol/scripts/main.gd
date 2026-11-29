@@ -31,6 +31,10 @@ extends Node2D
 @export_category("Feedback")
 @export var maximum_damage_numbers: int = 40
 
+@export_category("Reference art")
+@export_global_dir var reference_root: String = "C:/Users/Matias/Desktop/Juego/BrotatoAssetsOriginales"
+@export var use_reference_art: bool = true
+
 @onready var player: Player = $Player
 @onready var enemies: Node2D = $Enemies
 @onready var hud: GameHUD = $HUD
@@ -52,6 +56,7 @@ const UPGRADE_POOL: Array[Dictionary] = [
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/damage_number.tscn")
+const REFERENCE_MIRROR: String = "res://assets/reference_brotato/"
 
 const RARITIES: Array[Dictionary] = [
 	{"name": "COMÚN", "color": Color("9fe08a")},
@@ -64,58 +69,58 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"base_damage": 1, "damage_per_wave": 0.10, "speed": 112.0,
 		"size": 1.0, "behavior": &"chase", "first_wave": 1, "weight": 55,
 		"texture": preload("res://assets/sprites/enemy.png"),
-		"reference_path": "res://assets/reference_brotato/enemies/chaser.png",
+		"reference_path": "enemies/baby_alien.png",
 	},
 	{
 		"id": &"swarm", "base_health": 1, "health_per_wave": 1.0,
 		"base_damage": 1, "damage_per_wave": 0.06, "speed": 160.0,
 		"size": 0.72, "behavior": &"chase", "first_wave": 3, "weight": 25,
 		"group_size": 3, "texture": preload("res://assets/sprites/enemy_swarm.png"),
-		"reference_path": "res://assets/reference_brotato/enemies/swarm.png",
+		"reference_path": "enemies/fly.png",
 	},
 	{
 		"id": &"charger", "base_health": 6, "health_per_wave": 2.5,
 		"base_damage": 1, "damage_per_wave": 0.14, "speed": 125.0,
 		"size": 1.12, "behavior": &"charger", "first_wave": 4, "weight": 12,
 		"texture": preload("res://assets/sprites/enemy_charger.png"),
-		"reference_path": "res://assets/reference_brotato/enemies/charger.png",
+		"reference_path": "enemies/charger.png",
 	},
 	{
 		"id": &"shooter", "base_health": 8, "health_per_wave": 1.0,
 		"base_damage": 1, "damage_per_wave": 0.10, "speed": 100.0,
 		"size": 1.0, "behavior": &"shooter", "first_wave": 4, "weight": 15,
 		"texture": preload("res://assets/sprites/enemy_ranged.png"),
-		"reference_path": "res://assets/reference_brotato/enemies/shooter.png",
+		"reference_path": "enemies/spitter.png",
 	},
 	{
 		"id": &"brute", "base_health": 14, "health_per_wave": 5.0,
 		"base_damage": 2, "damage_per_wave": 0.20, "speed": 85.0,
 		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8,
 		"texture": preload("res://assets/sprites/enemy_brute.png"),
-		"reference_path": "res://assets/reference_brotato/enemies/brute.png",
+		"reference_path": "enemies/bruiser.png",
 	},
 ]
 const BOSS_TYPE: Dictionary = {
 	"id": &"boss", "base_health": 320, "health_per_wave": 0.0,
 	"base_damage": 4, "damage_per_wave": 0.0, "speed": 72.0,
 	"size": 2.4, "behavior": &"boss", "texture": preload("res://assets/sprites/boss.png"),
-	"reference_path": "res://assets/reference_brotato/enemies/boss.png",
+	"reference_path": "enemies/colossus.png",
 }
 const SHOP_SLOTS: int = 4
 const WEAPON_CATALOG: Array[Dictionary] = [
-	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0, "reference_path": "res://assets/reference_brotato/weapons/sidearm.png", "icon_path": "res://assets/reference_brotato/weapons/sidearm_icon.png"},
-	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0, "reference_path": "res://assets/reference_brotato/weapons/repeater.png", "icon_path": "res://assets/reference_brotato/weapons/repeater_icon.png"},
-	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0, "reference_path": "res://assets/reference_brotato/weapons/cannon.png", "icon_path": "res://assets/reference_brotato/weapons/cannon_icon.png"},
+	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0, "reference_path": "weapons/pistol.png", "icon_path": "weapons/pistol_icon.png"},
+	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0, "reference_path": "weapons/smg.png", "icon_path": "weapons/smg_icon.png"},
+	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0, "reference_path": "weapons/rocket_launcher.png", "icon_path": "weapons/rocket_launcher_icon.png"},
 ]
 const ITEM_POOL: Array[Dictionary] = [
-	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6, "icon_path": "res://assets/reference_brotato/items/bio_plate.png"},
-	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12, "icon_path": "res://assets/reference_brotato/items/armor_plate.png"},
-	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7, "icon_path": "res://assets/reference_brotato/items/stimulant.png"},
-	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12, "icon_path": "res://assets/reference_brotato/items/adrenal.png"},
-	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7, "icon_path": "res://assets/reference_brotato/items/scope.png"},
-	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "res://assets/reference_brotato/items/experimental_ammo.png"},
-	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "res://assets/reference_brotato/items/overcharger.png"},
-	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "res://assets/reference_brotato/items/magnetizer.png"},
+	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6, "icon_path": "items/metal_plate.png"},
+	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12, "icon_path": "items/helmet.png"},
+	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7, "icon_path": "items/adrenaline.png"},
+	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12, "icon_path": "items/coffee.png"},
+	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7, "icon_path": "items/scope.png"},
+	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "items/heavy_bullets.png"},
+	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "items/energy_bracelet.png"},
+	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "items/metal_detector.png"},
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -124,14 +129,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("7ce0a6"),
 		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−10 px de alcance",
 		"texture": preload("res://assets/sprites/character_vanguard.png"),
-		"reference_path": "res://assets/reference_brotato/characters/vanguard.png",
+		"reference_path": "characters/soldier.png",
 		"health_bonus": 4,
 		"damage_bonus": 1,
 		"speed_mult": 0.9,
 		"attack_speed_mult": 0.85,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.0,
-		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a"), "style": &"sidearm", "reference_path": "res://assets/reference_brotato/weapons/sidearm.png"},
+		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a"), "style": &"sidearm", "reference_path": "weapons/pistol.png"},
 	},
 	{
 		"id": &"scout",
@@ -139,14 +144,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("ffc46b"),
 		"description": "+25% velocidad\n+30% cadencia\n−10 px de alcance\n+40% recolección",
 		"texture": preload("res://assets/sprites/character_scout.png"),
-		"reference_path": "res://assets/reference_brotato/characters/scout.png",
+		"reference_path": "characters/speedy.png",
 		"health_bonus": 0,
 		"damage_bonus": 0,
 		"speed_mult": 1.25,
 		"attack_speed_mult": 1.3,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.4,
-		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b"), "style": &"repeater", "reference_path": "res://assets/reference_brotato/weapons/repeater.png"},
+		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b"), "style": &"repeater", "reference_path": "weapons/smg.png"},
 	},
 	{
 		"id": &"marksman",
@@ -154,14 +159,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("c2a8ff"),
 		"description": "−1 vida máxima\n+1 daño\n+70 px de alcance\n−15% cadencia\n−5% velocidad",
 		"texture": preload("res://assets/sprites/character_marksman.png"),
-		"reference_path": "res://assets/reference_brotato/characters/marksman.png",
+		"reference_path": "characters/hunter.png",
 		"health_bonus": -1,
 		"damage_bonus": 1,
 		"speed_mult": 0.95,
 		"attack_speed_mult": 0.85,
 		"range_bonus": 70.0,
 		"pickup_mult": 1.0,
-		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff"), "style": &"marksman", "reference_path": "res://assets/reference_brotato/weapons/marksman.png"},
+		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff"), "style": &"marksman", "reference_path": "weapons/sniper.png"},
 	},
 ]
 
@@ -174,6 +179,7 @@ var _shop_reroll_cost: int = 2
 var _pending_item_count: int = 0
 var _pending_items: Array[Dictionary] = []
 var _current_item: Dictionary = {}
+var _texture_cache: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -396,10 +402,33 @@ func _resolve_character(source: Dictionary) -> Dictionary:
 	character["weapon"] = weapon
 	return character
 
-func _reference_texture(path: String, fallback: Texture2D) -> Texture2D:
-	if not path.is_empty() and ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return fallback
+func _reference_texture(relative_path: String, fallback: Texture2D) -> Texture2D:
+	if relative_path.is_empty():
+		return fallback
+	var cached: Texture2D = _texture_cache.get(relative_path)
+	if cached:
+		return cached
+	var texture := _load_reference_texture(relative_path)
+	if texture == null:
+		return fallback
+	_texture_cache[relative_path] = texture
+	return texture
+
+## Resuelve una textura de referencia en tres niveles: biblioteca externa de
+## desarrollo, espejo interno del proyecto y, si no hay nada, el sprite original.
+## El resultado se cachea porque las armas consultan por cada aparición de enemigo.
+func _load_reference_texture(relative_path: String) -> Texture2D:
+	if use_reference_art and not reference_root.is_empty():
+		var absolute := reference_root.path_join(relative_path)
+		if FileAccess.file_exists(absolute):
+			var image := Image.load_from_file(absolute)
+			if image and not image.is_empty():
+				return ImageTexture.create_from_image(image)
+			push_warning("No se pudo decodificar la textura de referencia: %s" % absolute)
+	var mirror := REFERENCE_MIRROR + relative_path
+	if ResourceLoader.exists(mirror):
+		return load(mirror) as Texture2D
+	return null
 
 func _on_character_selected(character_id: StringName) -> void:
 	if _phase != Phase.CHARACTER_SELECT:

@@ -168,7 +168,27 @@ Se usa el renderizador Compatibility, sin dependencias externas.
 
 Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
-Para comparación visual local puede existir `assets/reference_brotato/`, ignorada por Git. Si contiene los recursos de referencia, el juego carga temporalmente algunos personajes, enemigos, armas e íconos desde esa carpeta; si no existe, utiliza automáticamente los sprites originales de Prey Protocol. Estos recursos de terceros no forman parte distribuible del proyecto y deberán sustituirse por arte original antes de publicar una build.
+### Arte de referencia local
+
+El proyecto puede cargar arte de referencia de Brotato desde una biblioteca externa, **fuera del repositorio**, para comparar proporciones, siluetas y legibilidad sin versionar recursos de terceros.
+
+Cada textura se resuelve en tres niveles, en este orden:
+
+1. **Biblioteca externa**: la ruta absoluta configurada en `reference_root`, propiedad exportada de `scenes/main.tscn`. Por defecto apunta a la carpeta local `BrotatoAssetsOriginales`.
+2. **Espejo interno**: `assets/reference_brotato/`, ignorada por Git, con los mismos archivos para equipos que no dispongan de la biblioteca maestra.
+3. **Arte original**: los sprites PNG de Prey Protocol.
+
+Los archivos externos se leen con `Image.load_from_file()` y `ImageTexture.create_from_image()`, y el resultado se cachea en memoria: las armas consultan la textura en cada aparición de enemigo, así que sin cache habría tirones en las oleadas densas.
+
+Para comprobar qué nivel se está resolviendo:
+
+```powershell
+Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --script res://tools/check_reference.gd
+```
+
+Imprime el tipo de textura de cada archivo: `ImageTexture` indica lectura desde la biblioteca externa y `CompressedTexture2D` el espejo interno.
+
+Como la ruta absoluta no existe en otras máquinas, **este modo es exclusivamente de desarrollo**. Antes de exportar una build hay que desactivar `use_reference_art`; el juego cae entonces al espejo interno o al arte original. Ningún recurso de terceros forma parte distribuible del proyecto y deberá sustituirse por arte original antes de publicar.
 
 ### Simulación de balance
 

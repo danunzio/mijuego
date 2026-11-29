@@ -6,6 +6,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Biblioteca externa de arte de referencia configurable por ruta absoluta (`reference_root`), con cache en memoria, espejo interno y fallback automático a los sprites originales.
 - Efectos sonoros sintéticos originales para armas, impactos, daño, materiales, cajas, niveles, oleadas y compras.
 - Contador de cajas recogidas y mejoras pendientes durante el combate.
 - Agrupación de impactos consecutivos sobre el mismo enemigo para reducir ruido visual.
@@ -19,6 +20,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Cambiado
 
+- Las texturas de referencia se identifican por el nombre original del archivo, compartido entre la biblioteca externa y el espejo interno; se eliminó el prefijo `res://` de los datos.
 - Reducido el escalado de daño enemigo por oleada; la presión depende más de composición, vida y densidad.
 - El simulador de balance resuelve correctamente varias cajas y mejoras pendientes consecutivas.
 

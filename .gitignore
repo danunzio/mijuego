@@ -3,5 +3,5 @@
 /.godot/
 
 # Recursos originales de terceros: solo referencia visual local, no distribuir.
+# La biblioteca maestra vive fuera del repositorio (ver README).
 /Prey Protocol/assets/reference_brotato/
-/BrotatoAssetsOriginales/
