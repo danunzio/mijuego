@@ -3,6 +3,9 @@ extends Node2D
 
 @export var projectile_scene: PackedScene
 @export var damage: float = 1.0
+## Bonificaciones aditivas propias de esta arma, sumadas a las del jugador.
+var damage_percent: float = 0.0
+var attack_speed_percent: float = 0.0
 @export var fire_interval: float = 0.4
 @export var attack_range: float = 250.0
 @export var display_name: String = "PISTOLA"
@@ -33,18 +36,22 @@ func effective_range() -> float:
 	var bonus := owner_player.range_bonus if is_instance_valid(owner_player) else 0.0
 	return attack_range + bonus
 
+## Todas las bonificaciones de velocidad se suman como porcentajes: aplicar
+## multiplicadores sobre el intervalo final hacía que el DPS creciera de forma
+## compuesta y rompía la curva de dificultad.
 func effective_interval() -> float:
-	var mult := owner_player.attack_speed_mult if is_instance_valid(owner_player) else 1.0
-	return maxf(fire_interval / maxf(mult, 0.1), 0.05)
+	var bonus := attack_speed_percent
+	if is_instance_valid(owner_player):
+		bonus += owner_player.attack_speed_percent
+	return maxf(fire_interval / maxf(1.0 + bonus, 0.1), 0.08)
 
-## Mejora proporcional con piso absoluto: sobre un arma de daño bajo, un 15 %
-## sería insignificante, y eso dejaba las primeras oleadas sin progresión.
 func apply_damage_percent(percent: float) -> void:
-	damage += maxf(damage * percent, 0.25)
+	damage_percent += percent
 
 func effective_damage() -> float:
-	var bonus: float = owner_player.damage_bonus if is_instance_valid(owner_player) else 0.0
-	return maxf(damage + bonus, 1.0)
+	if not is_instance_valid(owner_player):
+		return maxf(damage * (1.0 + damage_percent), 1.0)
+	return maxf(damage * (1.0 + owner_player.damage_percent + damage_percent) + owner_player.damage_bonus, 1.0)
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta

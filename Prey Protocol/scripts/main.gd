@@ -134,7 +134,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"health_bonus": 4,
 		"damage_bonus": 1,
 		"speed_mult": 0.9,
-		"attack_speed_mult": 0.85,
+		"attack_speed_bonus": -0.15,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.0,
 		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a"), "style": &"sidearm", "reference_path": "weapons/pistol.png"},
@@ -149,7 +149,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"health_bonus": 0,
 		"damage_bonus": 0,
 		"speed_mult": 1.25,
-		"attack_speed_mult": 1.3,
+		"attack_speed_bonus": 0.3,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.4,
 		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b"), "style": &"repeater", "reference_path": "weapons/smg.png"},
@@ -164,7 +164,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"health_bonus": -1,
 		"damage_bonus": 1,
 		"speed_mult": 0.95,
-		"attack_speed_mult": 0.85,
+		"attack_speed_bonus": -0.15,
 		"range_bonus": 70.0,
 		"pickup_mult": 1.0,
 		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff"), "style": &"marksman", "reference_path": "weapons/sniper.png"},
@@ -210,12 +210,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
-	if Input.is_action_just_pressed("ui_cancel"):
-		if _phase == Phase.COMBAT:
-			_pause_game()
-		elif _phase == Phase.PAUSED:
-			_resume_game()
-		return
 	if _phase == Phase.DEFEAT:
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
 			_restart_game()
@@ -580,7 +574,6 @@ func _build_upgrade_options() -> Array[Dictionary]:
 func _on_upgrade_selected(upgrade_id: StringName) -> void:
 	if _phase != Phase.UPGRADES:
 		return
-	var gun := player.primary_weapon()
 	match upgrade_id:
 		&"max_health":
 			player.max_health += 2
@@ -588,14 +581,11 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 		&"move_speed":
 			player.move_speed *= 1.1
 		&"damage":
-			if gun:
-				gun.apply_damage_percent(0.15)
+			player.damage_percent += 0.15
 		&"fire_rate":
-			if gun:
-				gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
+			player.attack_speed_percent += 0.10
 		&"range":
-			if gun:
-				gun.attack_range += 25.0
+			player.range_bonus += 25.0
 	player.pending_upgrades = maxi(player.pending_upgrades - 1, 0)
 	player.stats_changed.emit()
 	if player.pending_upgrades > 0:
@@ -769,7 +759,7 @@ func _upgrade_weapon(weapon_path: NodePath, stat: StringName, cost: int) -> bool
 	if stat == &"damage":
 		gun.apply_damage_percent(0.15)
 	else:
-		gun.fire_interval = maxf(gun.fire_interval * 0.9, 0.08)
+		gun.attack_speed_percent += 0.10
 	return true
 
 func _sell_weapon(weapon_path: NodePath, payout: int) -> bool:
@@ -821,6 +811,19 @@ func _start_next_wave() -> void:
 	get_tree().paused = false
 	if wave_number == total_waves:
 		_spawn_boss()
+
+## Se usa _input y no polling en _process: el evento llega aunque otro nodo
+## procese antes, y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if _phase == Phase.COMBAT:
+		_pause_game()
+	elif _phase == Phase.PAUSED:
+		_resume_game()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _pause_game() -> void:
 	if _phase != Phase.COMBAT:

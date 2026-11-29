@@ -22,6 +22,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Cambiado
 
+- Las bonificaciones de daño, cadencia y alcance pasan a ser aditivas: personaje, mejoras de nivel, objetos y mejoras de tienda se suman como porcentajes en lugar de multiplicar el intervalo o el daño final. El DPS deja de crecer de forma compuesta y el tiempo hasta matar se mantiene estable entre 0,18 y 0,39 s.
+- La mejora de alcance por nivel se aplica a todas las armas y no sólo a la principal.
+- La pausa se procesa desde `_input`, independiente del orden de frames, en lugar de consultar la acción en `_process`.
 - Arena ampliada a 1920 × 1080 con cámara que sigue al jugador de forma suave, limitada al interior de los límites; las paredes de la escena se ajustan al tamaño configurado.
 - Las mejoras de daño pasan de +1 plano a +15 % proporcional, con un piso de +0,25: el daño plano hacía que las armas de alta cadencia escalaran muy por encima de las lentas, y sin piso las armas de daño bajo no progresaban en las primeras oleadas.
 - Alcance de atracción de materiales ampliado a 260 px y el de cajas a 170 px, para sostener la economía en la arena más grande.

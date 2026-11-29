@@ -30,7 +30,8 @@ var pending_upgrades: int = 0
 var pickup_range_multiplier: float = 1.0
 var character_name: String = "RECLUTA"
 var damage_bonus: int = 0
-var attack_speed_mult: float = 1.0
+var damage_percent: float = 0.0
+var attack_speed_percent: float = 0.0
 var range_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
@@ -138,7 +139,8 @@ func apply_character(data: Dictionary) -> void:
 	health = max_health
 	move_speed = _base_move_speed * float(data.get("speed_mult", 1.0))
 	damage_bonus = int(data.get("damage_bonus", 0))
-	attack_speed_mult = float(data.get("attack_speed_mult", 1.0))
+	damage_percent = 0.0
+	attack_speed_percent = float(data.get("attack_speed_bonus", 0.0))
 	range_bonus = float(data.get("range_bonus", 0.0))
 	pickup_range_multiplier = float(data.get("pickup_mult", 1.0))
 	var texture: Texture2D = data.get("texture")
@@ -198,17 +200,13 @@ func apply_found_item(item_id: StringName) -> void:
 			pickup_range_multiplier = minf(pickup_range_multiplier + 0.4, 2.5)
 	stats_changed.emit()
 
-## Aplica un aumento proporcional para que las mejoras escalen igual en todas
-## las armas; un +1 plano favorecía de forma desmedida a las de alta cadencia.
 func add_weapon_damage(percent: float) -> void:
-	for weapon in $Weapons.get_children():
-		(weapon as AutoGun).apply_damage_percent(percent)
+	damage_percent += percent
 
 func add_weapon_range(amount: float) -> void:
-	for weapon in $Weapons.get_children():
-		(weapon as AutoGun).attack_range += amount
+	range_bonus += amount
 
+## Convierte un factor multiplicativo de intervalo en un porcentaje aditivo de
+## velocidad, para que ninguna fuente componga sobre otra.
 func scale_fire_interval(factor: float) -> void:
-	for weapon in $Weapons.get_children():
-		var gun := weapon as AutoGun
-		gun.fire_interval = maxf(gun.fire_interval * factor, 0.08)
+	attack_speed_percent += (1.0 / factor) - 1.0

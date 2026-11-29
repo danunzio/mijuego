@@ -73,7 +73,7 @@ Estas referencias son guías de diseño, no autorización para reproducir recurs
 | Ataque y puntería | Automáticos |
 | Recarga, si corresponde | Automática |
 | Selección de personaje | Click o flechas + Enter |
-| Pausa | Esc |
+| Pausa | Esc (solo durante el combate; también reanuda) |
 | Reinicio tras derrota | R o Enter |
 
 El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
@@ -81,6 +81,8 @@ El movimiento diagonal debe estar normalizado. No incorporar habilidades manuale
 ## Personajes
 
 Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modificadores propios y un arma inicial distinta; los modificadores de daño, cadencia y alcance se aplican también a las armas compradas después.
+
+Las bonificaciones porcentuales son **aditivas**: las del personaje, las mejoras de nivel, los objetos y las mejoras de tienda se suman entre sí antes de aplicarse. Ninguna fuente multiplica el intervalo ni el daño final, porque eso hacía crecer el DPS de forma compuesta y el tiempo hasta matar caía de 0,74 s a 0,03 s en la oleada 20. Las bonificaciones planas (daño del personaje, alcance en píxeles) se suman aparte.
 
 | Personaje | Vida | Velocidad | Daño | Cadencia | Alcance | Recolección | Arma inicial |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -154,6 +156,8 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
 | Recuperación entre oleadas | 15 % de la vida máxima |
 | Crecimiento multiplicativo de vida enemiga | ×1,06 por oleada |
+| Daño por mejora | +15 % aditivo sobre el daño base del arma |
+| Velocidad de ataque por mejora | +10 % aditivo |
 | Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 
 Los valores siguen siendo ajustables desde el Inspector mediante propiedades exportadas. Las cifras por personaje y por rol están en las tablas de las secciones anteriores.
