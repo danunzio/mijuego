@@ -90,13 +90,26 @@ max_value = 320.0
 value = 320.0
 show_percentage = false
 
-[node name="MaterialsLabel" type="Label" parent="."]unique_name_in_owner = true
+[node name="MaterialsLabel" type="Label" parent="."]
+unique_name_in_owner = true
 offset_left = 860.0
 offset_top = 24.0
 offset_right = 1256.0
 offset_bottom = 52.0
 theme_override_font_sizes/font_size = 18
 text = "MATERIALES  0"
+horizontal_alignment = 2
+
+[node name="CratesLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 1030.0
+offset_top = 55.0
+offset_right = 1250.0
+offset_bottom = 82.0
+theme_override_colors/font_color = Color(0.84, 0.55, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "CAJAS  0"
 horizontal_alignment = 2
 
 [node name="ItemNotification" type="Label" parent="."]
@@ -216,6 +229,13 @@ theme_override_font_sizes/font_size = 32
 text = "OBJETO ENCONTRADO"
 horizontal_alignment = 1
 
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel/ItemLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
 [node name="ItemName" type="Label" parent="ItemPanel/ItemLayout"]
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.95, 0.86, 1, 1)
@@ -256,6 +276,7 @@ theme_override_styles/panel = SubResource("StyleBox_panel")
 theme_override_constants/separation = 24
 
 [node name="UpgradeTitle" type="Label" parent="UpgradePanel/UpgradeLayout"]
+unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 32
 text = "ELIGE UNA MEJORA"

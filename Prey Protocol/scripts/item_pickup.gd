@@ -20,6 +20,7 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if body is Player:
 		get_tree().call_group("game", "collect_item_drop")
+		get_tree().call_group("sfx", "play_crate")
 		queue_free()
 
 func _draw() -> void:

@@ -1,2 +1,7 @@
 # Motor local (no versionar binarios descargados)
 /Godot_v*.exe
+/.godot/
+
+# Recursos originales de terceros: solo referencia visual local, no distribuir.
+/Prey Protocol/assets/reference_brotato/
+/BrotatoAssetsOriginales/

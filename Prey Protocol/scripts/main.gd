@@ -28,6 +28,9 @@ extends Node2D
 @export var shop_reroll_step: int = 2
 @export var weapon_upgrade_cost: int = 8
 
+@export_category("Feedback")
+@export var maximum_damage_numbers: int = 40
+
 @onready var player: Player = $Player
 @onready var enemies: Node2D = $Enemies
 @onready var hud: GameHUD = $HUD
@@ -58,55 +61,61 @@ const RARITIES: Array[Dictionary] = [
 const ENEMY_TYPES: Array[Dictionary] = [
 	{
 		"id": &"chaser", "base_health": 3, "health_per_wave": 1.5,
-		"base_damage": 1, "damage_per_wave": 0.4, "speed": 112.0,
+		"base_damage": 1, "damage_per_wave": 0.10, "speed": 112.0,
 		"size": 1.0, "behavior": &"chase", "first_wave": 1, "weight": 55,
 		"texture": preload("res://assets/sprites/enemy.png"),
+		"reference_path": "res://assets/reference_brotato/enemies/chaser.png",
 	},
 	{
 		"id": &"swarm", "base_health": 1, "health_per_wave": 1.0,
-		"base_damage": 1, "damage_per_wave": 0.3, "speed": 160.0,
+		"base_damage": 1, "damage_per_wave": 0.06, "speed": 160.0,
 		"size": 0.72, "behavior": &"chase", "first_wave": 3, "weight": 25,
 		"group_size": 3, "texture": preload("res://assets/sprites/enemy_swarm.png"),
+		"reference_path": "res://assets/reference_brotato/enemies/swarm.png",
 	},
 	{
 		"id": &"charger", "base_health": 6, "health_per_wave": 2.5,
-		"base_damage": 1, "damage_per_wave": 0.5, "speed": 125.0,
+		"base_damage": 1, "damage_per_wave": 0.14, "speed": 125.0,
 		"size": 1.12, "behavior": &"charger", "first_wave": 4, "weight": 12,
 		"texture": preload("res://assets/sprites/enemy_charger.png"),
+		"reference_path": "res://assets/reference_brotato/enemies/charger.png",
 	},
 	{
 		"id": &"shooter", "base_health": 8, "health_per_wave": 1.0,
-		"base_damage": 1, "damage_per_wave": 0.4, "speed": 100.0,
+		"base_damage": 1, "damage_per_wave": 0.10, "speed": 100.0,
 		"size": 1.0, "behavior": &"shooter", "first_wave": 4, "weight": 15,
 		"texture": preload("res://assets/sprites/enemy_ranged.png"),
+		"reference_path": "res://assets/reference_brotato/enemies/shooter.png",
 	},
 	{
 		"id": &"brute", "base_health": 14, "health_per_wave": 5.0,
-		"base_damage": 2, "damage_per_wave": 0.6, "speed": 85.0,
+		"base_damage": 2, "damage_per_wave": 0.20, "speed": 85.0,
 		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8,
 		"texture": preload("res://assets/sprites/enemy_brute.png"),
+		"reference_path": "res://assets/reference_brotato/enemies/brute.png",
 	},
 ]
 const BOSS_TYPE: Dictionary = {
 	"id": &"boss", "base_health": 320, "health_per_wave": 0.0,
 	"base_damage": 4, "damage_per_wave": 0.0, "speed": 72.0,
 	"size": 2.4, "behavior": &"boss", "texture": preload("res://assets/sprites/boss.png"),
+	"reference_path": "res://assets/reference_brotato/enemies/boss.png",
 }
 const SHOP_SLOTS: int = 4
 const WEAPON_CATALOG: Array[Dictionary] = [
-	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0},
-	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0},
-	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0},
+	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0, "reference_path": "res://assets/reference_brotato/weapons/sidearm.png", "icon_path": "res://assets/reference_brotato/weapons/sidearm_icon.png"},
+	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0, "reference_path": "res://assets/reference_brotato/weapons/repeater.png", "icon_path": "res://assets/reference_brotato/weapons/repeater_icon.png"},
+	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0, "reference_path": "res://assets/reference_brotato/weapons/cannon.png", "icon_path": "res://assets/reference_brotato/weapons/cannon_icon.png"},
 ]
 const ITEM_POOL: Array[Dictionary] = [
-	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6},
-	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12},
-	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7},
-	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12},
-	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7},
-	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13},
-	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20},
-	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6},
+	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6, "icon_path": "res://assets/reference_brotato/items/bio_plate.png"},
+	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12, "icon_path": "res://assets/reference_brotato/items/armor_plate.png"},
+	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7, "icon_path": "res://assets/reference_brotato/items/stimulant.png"},
+	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12, "icon_path": "res://assets/reference_brotato/items/adrenal.png"},
+	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7, "icon_path": "res://assets/reference_brotato/items/scope.png"},
+	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+1 daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "res://assets/reference_brotato/items/experimental_ammo.png"},
+	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+1 daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "res://assets/reference_brotato/items/overcharger.png"},
+	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "res://assets/reference_brotato/items/magnetizer.png"},
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -115,13 +124,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("7ce0a6"),
 		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−10 px de alcance",
 		"texture": preload("res://assets/sprites/character_vanguard.png"),
+		"reference_path": "res://assets/reference_brotato/characters/vanguard.png",
 		"health_bonus": 4,
 		"damage_bonus": 1,
 		"speed_mult": 0.9,
 		"attack_speed_mult": 0.85,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.0,
-		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a")},
+		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a"), "style": &"sidearm", "reference_path": "res://assets/reference_brotato/weapons/sidearm.png"},
 	},
 	{
 		"id": &"scout",
@@ -129,13 +139,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("ffc46b"),
 		"description": "+25% velocidad\n+30% cadencia\n−10 px de alcance\n+40% recolección",
 		"texture": preload("res://assets/sprites/character_scout.png"),
+		"reference_path": "res://assets/reference_brotato/characters/scout.png",
 		"health_bonus": 0,
 		"damage_bonus": 0,
 		"speed_mult": 1.25,
 		"attack_speed_mult": 1.3,
 		"range_bonus": -10.0,
 		"pickup_mult": 1.4,
-		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b")},
+		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b"), "style": &"repeater", "reference_path": "res://assets/reference_brotato/weapons/repeater.png"},
 	},
 	{
 		"id": &"marksman",
@@ -143,13 +154,14 @@ const CHARACTERS: Array[Dictionary] = [
 		"color": Color("c2a8ff"),
 		"description": "−1 vida máxima\n+1 daño\n+70 px de alcance\n−15% cadencia\n−5% velocidad",
 		"texture": preload("res://assets/sprites/character_marksman.png"),
+		"reference_path": "res://assets/reference_brotato/characters/marksman.png",
 		"health_bonus": -1,
 		"damage_bonus": 1,
 		"speed_mult": 0.95,
 		"attack_speed_mult": 0.85,
 		"range_bonus": 70.0,
 		"pickup_mult": 1.0,
-		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff")},
+		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff"), "style": &"marksman", "reference_path": "res://assets/reference_brotato/weapons/marksman.png"},
 	},
 ]
 
@@ -180,10 +192,11 @@ func _ready() -> void:
 	hud.item_take_requested.connect(_on_item_take_requested)
 	hud.character_selected.connect(_on_character_selected)
 	_on_player_stats_changed()
+	hud.update_crates(_pending_item_count)
 	hud.update_wave(wave_number, _time_left)
 	_phase = Phase.CHARACTER_SELECT
 	get_tree().paused = true
-	hud.show_character_select(CHARACTERS)
+	hud.show_character_select(_resolved_characters())
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -247,7 +260,7 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	var enemy := enemy_scene.instantiate() as Enemy
 	enemy.target = player
 	enemy.behavior = type["behavior"]
-	enemy.body_texture = type["texture"]
+	enemy.body_texture = _reference_texture(String(type.get("reference_path", "")), type["texture"] as Texture2D)
 	enemy.size_scale = float(type["size"])
 	enemy.max_health = _scaled_health(type)
 	enemy.contact_damage = _scaled_damage(type)
@@ -321,6 +334,7 @@ func complete_wave() -> void:
 	if _phase != Phase.COMBAT:
 		return
 	_phase = Phase.WAVE_COMPLETE
+	get_tree().call_group("sfx", "play_wave")
 	get_tree().paused = true
 	_boss = null
 	hud.hide_boss()
@@ -365,8 +379,27 @@ func _build_run_summary() -> String:
 func _find_character(character_id: StringName) -> Dictionary:
 	for character in CHARACTERS:
 		if character["id"] == character_id:
-			return character
+			return _resolve_character(character)
 	return {}
+
+func _resolved_characters() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for character in CHARACTERS:
+		result.append(_resolve_character(character))
+	return result
+
+func _resolve_character(source: Dictionary) -> Dictionary:
+	var character: Dictionary = source.duplicate(true)
+	character["texture"] = _reference_texture(String(character.get("reference_path", "")), character["texture"] as Texture2D)
+	var weapon: Dictionary = character["weapon"]
+	weapon["texture"] = _reference_texture(String(weapon.get("reference_path", "")), null)
+	character["weapon"] = weapon
+	return character
+
+func _reference_texture(path: String, fallback: Texture2D) -> Texture2D:
+	if not path.is_empty() and ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return fallback
 
 func _on_character_selected(character_id: StringName) -> void:
 	if _phase != Phase.CHARACTER_SELECT:
@@ -414,13 +447,38 @@ func register_material_drop(drop: MaterialPickup, at: Vector2) -> void:
 func collect_item_drop() -> void:
 	if _phase == Phase.COMBAT:
 		_pending_item_count += 1
+		hud.update_crates(_pending_item_count)
 
 func _prepare_pending_items() -> void:
 	_pending_items.clear()
 	for index in _pending_item_count:
-		var found_item: Dictionary = (ITEM_POOL.pick_random() as Dictionary).duplicate()
+		var found_item := _roll_weighted_item()
 		_pending_items.append(found_item)
 	_pending_item_count = 0
+	hud.update_crates(0)
+
+func _roll_weighted_item(excluded_ids: Array[StringName] = []) -> Dictionary:
+	var rarity_roll := randf()
+	var target_rarity := 0
+	if rarity_roll >= 0.95:
+		target_rarity = 2
+	elif rarity_roll >= 0.70:
+		target_rarity = 1
+	var candidates: Array[Dictionary] = []
+	for item in ITEM_POOL:
+		if int(item["rarity"]) == target_rarity and not excluded_ids.has(StringName(item["id"])):
+			candidates.append(item)
+	if candidates.is_empty():
+		for item in ITEM_POOL:
+			if not excluded_ids.has(StringName(item["id"])):
+				candidates.append(item)
+	var result: Dictionary
+	if candidates.is_empty():
+		result = (ITEM_POOL[0] as Dictionary).duplicate()
+	else:
+		result = (candidates.pick_random() as Dictionary).duplicate()
+	result["icon"] = _reference_texture(String(result.get("icon_path", "")), null)
+	return result
 
 func _show_next_item() -> void:
 	if _pending_items.is_empty():
@@ -438,9 +496,12 @@ func _on_item_take_requested() -> void:
 	_show_next_item()
 
 func _begin_upgrades() -> void:
+	if player.pending_upgrades <= 0:
+		_open_shop()
+		return
 	_phase = Phase.UPGRADES
 	hud.update_stats(player)
-	hud.show_upgrades(_build_upgrade_options())
+	hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades)
 
 func _build_upgrade_options() -> Array[Dictionary]:
 	var pool := UPGRADE_POOL.duplicate()
@@ -469,8 +530,13 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 		&"range":
 			if gun:
 				gun.attack_range += 25.0
+	player.pending_upgrades = maxi(player.pending_upgrades - 1, 0)
 	player.stats_changed.emit()
-	_open_shop()
+	if player.pending_upgrades > 0:
+		hud.update_stats(player)
+		hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades)
+	else:
+		_open_shop()
 
 func _open_shop() -> void:
 	_phase = Phase.SHOP
@@ -486,10 +552,11 @@ func _roll_shop_offers() -> Array[Dictionary]:
 	var offers: Array[Dictionary] = []
 	if player.weapon_count() < 6:
 		offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
-	var passives := ITEM_POOL.duplicate()
-	passives.shuffle()
-	for index in mini(2, passives.size()):
-		offers.append(_make_item_offer(passives[index]))
+	var used_item_ids: Array[StringName] = []
+	for index in 2:
+		var passive := _roll_weighted_item(used_item_ids)
+		used_item_ids.append(StringName(passive["id"]))
+		offers.append(_make_item_offer(passive))
 	while offers.size() < SHOP_SLOTS:
 		var roll := randf()
 		if player.weapon_count() < 6 and roll < 0.4:
@@ -498,8 +565,10 @@ func _roll_shop_offers() -> Array[Dictionary]:
 			offers.append(_make_sell_offer())
 		elif player.weapon_count() > 0:
 			offers.append(_make_upgrade_offer())
-		elif not passives.is_empty():
-			offers.append(_make_item_offer(passives.pop_back()))
+		elif used_item_ids.size() < ITEM_POOL.size():
+			var passive := _roll_weighted_item(used_item_ids)
+			used_item_ids.append(StringName(passive["id"]))
+			offers.append(_make_item_offer(passive))
 		else:
 			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
 	offers.shuffle()
@@ -514,16 +583,19 @@ func _make_weapon_offer(weapon: Dictionary) -> Dictionary:
 		],
 		"cost": int(weapon["cost"]),
 		"weapon": weapon,
+		"icon": _reference_texture(String(weapon.get("icon_path", "")), null),
 	}
 	return _with_rarity(offer, 0)
 
 func _make_item_offer(item: Dictionary) -> Dictionary:
+	var fallback_icon := item.get("icon") as Texture2D
 	var offer := {
 		"kind": &"item",
 		"title": item["title"],
 		"description": item["description"],
 		"cost": int(item["cost"]),
 		"item_id": item["id"],
+		"icon": _reference_texture(String(item.get("icon_path", "")), fallback_icon),
 	}
 	return _with_rarity(offer, int(item["rarity"]))
 
@@ -577,6 +649,7 @@ func _on_shop_purchase_requested(slot: int) -> void:
 	if kind == &"sell":
 		if _sell_weapon(offer["weapon_path"], int(offer["payout"])):
 			_shop_purchased[slot] = true
+			get_tree().call_group("sfx", "play_purchase")
 			_refresh_shop()
 		return
 	var cost := int(offer["cost"])
@@ -594,6 +667,7 @@ func _on_shop_purchase_requested(slot: int) -> void:
 			if not _upgrade_weapon(offer["weapon_path"], StringName(offer["stat"]), cost):
 				return
 	_shop_purchased[slot] = true
+	get_tree().call_group("sfx", "play_purchase")
 	player.stats_changed.emit()
 	_refresh_shop()
 
@@ -601,6 +675,7 @@ func _on_shop_reroll_requested() -> void:
 	if _phase != Phase.SHOP or player.materials < _shop_reroll_cost:
 		return
 	player.materials -= _shop_reroll_cost
+	get_tree().call_group("sfx", "play_purchase")
 	_shop_reroll_cost += shop_reroll_step
 	_shop_purchased.clear()
 	_shop_offers = _roll_shop_offers()
@@ -615,6 +690,7 @@ func _buy_weapon(weapon: Dictionary, cost: int) -> void:
 	gun.fire_interval = float(weapon["interval"])
 	gun.attack_range = float(weapon["range"])
 	gun.sell_value = maxi(cost / 2, 1)
+	gun.weapon_texture = _reference_texture(String(weapon.get("reference_path", "")), null)
 	_configure_weapon_presentation(gun, StringName(weapon["id"]))
 	player.get_node("Weapons").add_child(gun)
 	player.refresh_weapon_layout()
@@ -708,9 +784,23 @@ func _on_player_stats_changed() -> void:
 
 func _on_player_damaged(amount: int, world_position: Vector2) -> void:
 	camera_shake.shake(7.0, 0.2)
+	if get_tree().get_nodes_in_group("damage_numbers").size() >= maximum_damage_numbers:
+		return
 	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	add_child(number)
-	number.setup(amount, world_position)
+	number.setup(amount, world_position, true)
+
+func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int) -> void:
+	for node in get_tree().get_nodes_in_group("damage_numbers"):
+		var existing := node as DamageNumber
+		if existing and not existing.received_by_player and existing.target_instance_id == target_id:
+			existing.add_damage(amount, world_position)
+			return
+	if get_tree().get_nodes_in_group("damage_numbers").size() >= maximum_damage_numbers:
+		return
+	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
+	add_child(number)
+	number.setup(amount, world_position, false, target_id)
 
 
 func _draw() -> void:

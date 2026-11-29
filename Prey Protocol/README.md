@@ -61,6 +61,8 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Feedback | Flash, onda de muerte, números flotantes, sacudida y avisos de ataque | — |
 | Interfaz | Texto claro y paneles sobrios | Iconos de estadísticas |
 
+El prototipo incluye además efectos sonoros sintéticos originales generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo.
+
 Estas referencias son guías de diseño, no autorización para reproducir recursos protegidos.
 
 ## Controles
@@ -92,11 +94,11 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 
 | Rol | Desde | Vida base | +Vida/oleada | Daño base | +Daño/oleada | Velocidad | Tamaño |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Perseguidor | 1 | 3 | 1,5 | 1 | 0,4 | 112 | 1,0× |
-| Enjambre | 3 | 1 | 1,0 | 1 | 0,3 | 160 | 0,72× |
-| Cargador | 4 | 6 | 2,5 | 1 | 0,5 | 125 | 1,12× |
-| Tirador | 4 | 8 | 1,0 | 1 | 0,4 | 100 | 1,0× |
-| Bruto | 7 | 14 | 5,0 | 2 | 0,6 | 85 | 1,4× |
+| Perseguidor | 1 | 3 | 1,5 | 1 | 0,10 | 112 | 1,0× |
+| Enjambre | 3 | 1 | 1,0 | 1 | 0,06 | 160 | 0,72× |
+| Cargador | 4 | 6 | 2,5 | 1 | 0,14 | 125 | 1,12× |
+| Tirador | 4 | 8 | 1,0 | 1 | 0,10 | 100 | 1,0× |
+| Bruto | 7 | 14 | 5,0 | 2 | 0,20 | 85 | 1,4× |
 
 - El **enjambre** aparece en tríos.
 - El **cargador** avisa con un anillo pulsante antes de embestir.
@@ -109,9 +111,9 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 1. Entrar en la arena con un personaje y su arma inicial.
 2. Esquivar enemigos mientras las armas atacan automáticamente.
 3. Eliminar enemigos y recoger materiales, que otorgan moneda y experiencia.
-4. Subir de nivel durante la oleada: +1 punto de vida máxima automáticamente, sin interrumpir el combate.
+4. Subir de nivel durante la oleada: +1 punto de vida máxima automáticamente y una mejora pendiente, sin interrumpir el combate.
 5. Sobrevivir hasta que termine el temporizador; en la oleada 20, derrotar al jefe o agotar los 90 s.
-6. Elegir mejoras pendientes y comprar equipamiento entre oleadas.
+6. Elegir una mejora por cada nivel ganado y comprar equipamiento entre oleadas.
 7. Repetir hasta completar la partida o morir.
 
 En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cuatro niveles de rareza, combinación de armas y diferentes personajes. Las mejoras de nivel se eligen entre tres opciones al finalizar la oleada. Gastar moneda no reduce la experiencia. Los materiales sin recoger al terminar una oleada pasan a una bolsa y se entregan con los drops de oleadas posteriores; recogerlos durante el combate los acredita al instante.
@@ -165,6 +167,8 @@ Se usa el renderizador Compatibility, sin dependencias externas.
 ### Arte provisional
 
 Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+
+Para comparación visual local puede existir `assets/reference_brotato/`, ignorada por Git. Si contiene los recursos de referencia, el juego carga temporalmente algunos personajes, enemigos, armas e íconos desde esa carpeta; si no existe, utiliza automáticamente los sprites originales de Prey Protocol. Estos recursos de terceros no forman parte distribuible del proyecto y deberán sustituirse por arte original antes de publicar una build.
 
 ### Simulación de balance
 

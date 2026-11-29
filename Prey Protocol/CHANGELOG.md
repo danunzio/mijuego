@@ -6,6 +6,29 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Efectos sonoros sintéticos originales para armas, impactos, daño, materiales, cajas, niveles, oleadas y compras.
+- Contador de cajas recogidas y mejoras pendientes durante el combate.
+- Agrupación de impactos consecutivos sobre el mismo enemigo para reducir ruido visual.
+- Orientación automática de cada arma hacia su objetivo actual.
+- Modo de referencia visual local con carga opcional de un subconjunto de personajes, enemigos, armas e íconos de objetos de Brotato.
+- Fallback automático a los sprites originales de Prey Protocol cuando los recursos de referencia no están disponibles.
+- Íconos visuales para objetos encontrados y ofertas compatibles de la tienda durante la comparación local.
+- Mejoras pendientes vinculadas a cada nivel ganado; se resuelven consecutivamente al terminar la oleada.
+- Probabilidades ponderadas para objetos comunes (70 %), raros (25 %) y épicos (5 %).
+- Números de daño causado a enemigos, con un límite simultáneo configurable para preservar legibilidad y rendimiento.
+
+### Cambiado
+
+- Reducido el escalado de daño enemigo por oleada; la presión depende más de composición, vida y densidad.
+- El simulador de balance resuelve correctamente varias cajas y mejoras pendientes consecutivas.
+
+### Corregido
+
+- Corregida la configuración del ancho de íconos de tienda para Godot 4.7 (`icon_max_width` como constante de tema).
+- Evitadas muertes y recompensas duplicadas cuando varios proyectiles impactan al mismo enemigo en un único frame.
+
+### Añadido anteriormente
+
 - Cinco roles enemigos con desbloqueo y escalado por tipo: perseguidor, enjambre, cargador, tirador y bruto.
 - Enjambre en tríos, cargador con embestida telegrafiada, tirador con aviso previo y bruto grande y resistente.
 - Retroceso de arma y destello de boca al disparar.

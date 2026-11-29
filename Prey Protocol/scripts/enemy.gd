@@ -41,6 +41,7 @@ signal died
 
 var health: int
 var target: Player
+var _dead: bool = false
 
 var _flash_left: float = 0.0
 var _hit_pop: float = 0.0
@@ -63,6 +64,8 @@ func _ready() -> void:
 	add_to_group("enemies")
 	if body_texture:
 		sprite.texture = body_texture
+		var longest_side := maxf(float(body_texture.get_width()), float(body_texture.get_height()))
+		sprite.scale = Vector2.ONE * (82.0 / maxf(longest_side, 1.0))
 	_sprite_base_scale = sprite.scale
 	scale = Vector2.ONE * maxf(size_scale, 0.1)
 	_wobble_phase = randf() * TAU
@@ -172,13 +175,22 @@ func _process(delta: float) -> void:
 		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
 func take_damage(amount: int) -> void:
+	if _dead:
+		return
+	var applied_damage := mini(amount, maxi(health, 0))
 	health -= amount
 	_flash_left = flash_time
 	_hit_pop = 1.0
+	if applied_damage > 0:
+		get_tree().call_group("game", "notify_enemy_damage", applied_damage, global_position, get_instance_id())
+		get_tree().call_group("sfx", "play_hit")
 	if health <= 0:
 		die()
 
 func die() -> void:
+	if _dead:
+		return
+	_dead = true
 	died.emit()
 	var game := get_tree().get_first_node_in_group("game") as Game
 	for index in material_amount:

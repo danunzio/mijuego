@@ -26,6 +26,7 @@ var health: int
 var level: int = 1
 var experience: int = 0
 var materials: int = 0
+var pending_upgrades: int = 0
 var pickup_range_multiplier: float = 1.0
 var character_name: String = "RECLUTA"
 var damage_bonus: int = 0
@@ -81,6 +82,7 @@ func take_contact_damage(amount: int) -> void:
 	_invulnerability_left = contact_invulnerability
 	_flash_left = 0.12
 	_hit_pop = 1.0
+	get_tree().call_group("sfx", "play_hurt")
 	damaged.emit(amount, global_position)
 	stats_changed.emit()
 	if health == 0:
@@ -89,11 +91,16 @@ func take_contact_damage(amount: int) -> void:
 func collect_material(value: int) -> void:
 	materials += value
 	experience += value
+	var leveled_up := false
 	while experience >= experience_needed():
 		experience -= experience_needed()
 		level += 1
+		pending_upgrades += 1
 		max_health += 1
 		health += 1
+		leveled_up = true
+	if leveled_up:
+		get_tree().call_group("sfx", "play_level")
 	stats_changed.emit()
 
 func experience_needed() -> int:
@@ -137,6 +144,9 @@ func apply_character(data: Dictionary) -> void:
 	var texture: Texture2D = data.get("texture")
 	if texture:
 		sprite.texture = texture
+		var longest_side := maxf(float(texture.get_width()), float(texture.get_height()))
+		sprite.scale = Vector2.ONE * (96.0 / maxf(longest_side, 1.0))
+		_sprite_base_scale = sprite.scale
 	var gun := primary_weapon()
 	if gun:
 		var weapon: Dictionary = data["weapon"]
@@ -146,6 +156,21 @@ func apply_character(data: Dictionary) -> void:
 		gun.attack_range = float(weapon["range"])
 		gun.weapon_color = weapon["color"]
 		gun.projectile_color = weapon["color"]
+		gun.weapon_texture = weapon.get("texture") as Texture2D
+		gun.weapon_style = StringName(weapon.get("style", &"sidearm"))
+		match gun.weapon_style:
+			&"repeater":
+				gun.projectile_style = &"rapid"
+				gun.projectile_speed = 920.0
+				gun.projectile_radius = 3.0
+			&"marksman":
+				gun.projectile_style = &"heavy"
+				gun.projectile_speed = 760.0
+				gun.projectile_radius = 6.0
+			_:
+				gun.projectile_style = &"bullet"
+				gun.projectile_speed = 720.0
+				gun.projectile_radius = 5.0
 		gun.queue_redraw()
 	refresh_weapon_layout()
 	stats_changed.emit()

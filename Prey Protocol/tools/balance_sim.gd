@@ -72,14 +72,18 @@ func _start() -> void:
 
 func _drive_flow() -> void:
 	var phase: int = int(game._phase)
+	if phase == Game.Phase.ITEMS:
+		hud.item_take_requested.emit()
+		last_phase = phase
+		return
+	if phase == Game.Phase.UPGRADES:
+		_choose_upgrade()
+		last_phase = phase
+		return
 	if phase == last_phase:
 		return
 	if phase == Game.Phase.WAVE_COMPLETE:
 		_log_wave()
-	elif phase == Game.Phase.ITEMS:
-		hud.item_take_requested.emit()
-	elif phase == Game.Phase.UPGRADES:
-		_choose_upgrade()
 	elif phase == Game.Phase.SHOP:
 		_buy_greedy()
 		hud.next_wave_requested.emit()

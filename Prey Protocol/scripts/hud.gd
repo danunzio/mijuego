@@ -58,9 +58,15 @@ func update_player(player: Player, bag: int = 0) -> void:
 	experience_bar.max_value = player.experience_needed()
 	experience_bar.value = player.experience
 	level_label.text = "NIVEL %d" % player.level
+	if player.pending_upgrades > 0:
+		level_label.text += "  ·  %d MEJORA(S)" % player.pending_upgrades
 	materials_label.text = "MATERIALES  %d" % player.materials
 	if bag > 0:
 		materials_label.text += "  ·  BOLSA %d" % bag
+
+func update_crates(count: int) -> void:
+	%CratesLabel.text = "CAJAS  %d" % count
+	%CratesLabel.visible = count > 0
 
 func update_wave(wave: int, time_left: float) -> void:
 	wave_label.text = "OLEADA %d" % wave
@@ -122,11 +128,12 @@ func show_wave_completed(wave: int) -> void:
 	stats_panel.visible = true
 	%CompletionLabel.text = "¡OLEADA %d COMPLETADA!" % wave
 
-func show_upgrades(options: Array[Dictionary]) -> void:
+func show_upgrades(options: Array[Dictionary], pending: int = 1) -> void:
 	completion_panel.visible = false
 	item_panel.visible = false
 	upgrade_panel.visible = true
 	stats_panel.visible = true
+	%UpgradeTitle.text = "ELIGE UNA MEJORA · %d PENDIENTE(S)" % pending
 	for index in upgrade_buttons.size():
 		var option: Dictionary = options[index]
 		var button := upgrade_buttons[index]
@@ -171,6 +178,9 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 		var was_purchased: bool = purchased.has(index)
 		button.text = _shop_button_text(offer, was_purchased)
 		button.disabled = _shop_offer_disabled(offer, was_purchased, player)
+		button.icon = offer.get("icon") as Texture2D
+		button.add_theme_constant_override("icon_max_width", 52)
+		button.expand_icon = true
 		button.add_theme_color_override("font_color", offer["rarity_color"])
 		button.set_meta("slot", index)
 	%ShopRerollButton.text = "REROLL · %d M" % reroll_cost
@@ -222,6 +232,7 @@ func show_found_item(item: Dictionary, remaining: int, player: Player) -> void:
 	dimmer.visible = true
 	%ItemName.text = String(item["title"])
 	%ItemDescription.text = String(item["description"])
+	%ItemIcon.texture = item.get("icon") as Texture2D
 	%ItemsRemaining.text = "%d caja(s) restante(s)" % remaining
 	update_stats(player)
 	%TakeItemButton.grab_focus()

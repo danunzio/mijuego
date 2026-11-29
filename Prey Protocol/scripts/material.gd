@@ -21,6 +21,7 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if body is Player:
 		(body as Player).collect_material(value)
+		get_tree().call_group("sfx", "play_material")
 		queue_free()
 
 func _draw() -> void:

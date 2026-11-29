@@ -14,6 +14,7 @@ extends Node2D
 @export var projectile_radius: float = 5.0
 @export var projectile_speed: float = 720.0
 @export var projectile_style: StringName = &"bullet"
+@export var weapon_texture: Texture2D
 
 var owner_player: Player
 var _cooldown: float = 0.0
@@ -46,6 +47,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var target := _find_nearest_enemy()
 	if target:
+		global_rotation = global_position.direction_to(target.global_position).angle()
 		fire(target)
 		_cooldown = effective_interval()
 
@@ -75,20 +77,24 @@ func fire(target: Enemy) -> void:
 	bullet.projectile_style = projectile_style
 	bullet.rotation = bullet.direction.angle()
 	get_tree().current_scene.add_child(bullet)
+	get_tree().call_group("sfx", "play_weapon", weapon_style)
 	_recoil = 1.0
 
 func _draw() -> void:
 	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))
-	match weapon_style:
-		&"repeater":
-			draw_rect(Rect2(-10, -5, 20, 10), weapon_color)
-			draw_rect(Rect2(5, -2, 12, 4), weapon_color.lightened(0.25))
-		&"cannon":
-			draw_circle(Vector2.ZERO, 10.0, weapon_color.darkened(0.35))
-			draw_rect(Rect2(0, -5, 18, 10), weapon_color)
-		_:
-			draw_rect(Rect2(-7, -5, 16, 10), weapon_color)
-			draw_rect(Rect2(5, -2, 10, 4), weapon_color.lightened(0.3))
-	draw_circle(Vector2.ZERO, 3.0, Color("eaf8ff"))
+	if weapon_texture:
+		draw_texture_rect(weapon_texture, Rect2(-22, -22, 44, 44), false)
+	else:
+		match weapon_style:
+			&"repeater":
+				draw_rect(Rect2(-10, -5, 20, 10), weapon_color)
+				draw_rect(Rect2(5, -2, 12, 4), weapon_color.lightened(0.25))
+			&"cannon":
+				draw_circle(Vector2.ZERO, 10.0, weapon_color.darkened(0.35))
+				draw_rect(Rect2(0, -5, 18, 10), weapon_color)
+			_:
+				draw_rect(Rect2(-7, -5, 16, 10), weapon_color)
+				draw_rect(Rect2(5, -2, 10, 4), weapon_color.lightened(0.3))
+		draw_circle(Vector2.ZERO, 3.0, Color("eaf8ff"))
 	if _recoil > 0.2:
 		draw_circle(Vector2(15.0, 0.0), 3.5 + 2.0 * _recoil, Color(projectile_color.r, projectile_color.g, projectile_color.b, _recoil * 0.9))
