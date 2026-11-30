@@ -750,6 +750,14 @@ func _try_weapon_offer() -> Dictionary:
 			if player.find_mergeable(weapon.id, 1) != null:
 				return _make_weapon_offer(weapon)
 		return {}
+	# Con espacio libre conviene sumar armas, no fusionarlas: ofrecer un duplicado
+	# tienta a fusionar y deja slots vacíos. Se prefieren armas que no tengas.
+	var fresh: Array[WeaponData] = []
+	for weapon in weapon_catalog:
+		if player.find_mergeable(weapon.id, 1) == null:
+			fresh.append(weapon)
+	if not fresh.is_empty():
+		return _make_weapon_offer(fresh.pick_random())
 	return _make_weapon_offer(weapon_catalog.pick_random())
 
 func _roll_shop_offers() -> Array[Dictionary]:
