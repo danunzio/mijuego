@@ -188,6 +188,8 @@ var _pending_item_count: int = 0
 var _pending_items: Array[Dictionary] = []
 var _current_item: Dictionary = {}
 var _texture_cache: Dictionary = {}
+var _arena_props: Array[Dictionary] = []
+var _arena_patches: Array[Dictionary] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -195,7 +197,12 @@ func _ready() -> void:
 	_time_left = _wave_duration_for(wave_number)
 	player.arena_size = arena_size
 	_apply_arena_bounds()
+	_build_arena_decor()
 	_update_camera(1.0)
+	# Orden por profundidad: el jugador y los enemigos se dibujan según su Y,
+	# así una silueta grande no tapa al jugador cuando está detrás.
+	y_sort_enabled = true
+	enemies.y_sort_enabled = true
 	player.stats_changed.connect(_on_player_stats_changed)
 	player.damaged.connect(_on_player_damaged)
 	hud.upgrade_selected.connect(_on_upgrade_selected)
@@ -919,10 +926,54 @@ func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int) -
 	number.setup(amount, world_position, false, target_id)
 
 
+## Genera una sola vez las manchas de terreno y los escombros del piso. Usa
+## semilla fija para que la arena se vea igual en cada partida.
+func _build_arena_decor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77123
+	_arena_patches.clear()
+	_arena_props.clear()
+	for index in int(arena_size.x * arena_size.y / 90000.0):
+		_arena_patches.append({
+			"pos": Vector2(rng.randf_range(0.0, arena_size.x), rng.randf_range(0.0, arena_size.y)),
+			"radius": rng.randf_range(80.0, 210.0),
+			"color": Color(0.11, 0.13, 0.16, rng.randf_range(0.12, 0.22)),
+		})
+	for index in int(arena_size.x * arena_size.y / 9000.0):
+		_arena_props.append({
+			"pos": Vector2(rng.randf_range(26.0, arena_size.x - 26.0), rng.randf_range(26.0, arena_size.y - 26.0)),
+			"size": rng.randf_range(1.5, 4.5),
+			"kind": rng.randi_range(0, 2),
+			"color": Color(0.16, 0.19, 0.22, rng.randf_range(0.45, 0.75)),
+		})
+
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, arena_size), Color("111820"))
+	draw_rect(Rect2(Vector2.ZERO, arena_size), Color("2b343d"))
+	for patch in _arena_patches:
+		draw_circle(patch["pos"], float(patch["radius"]), patch["color"])
 	for x in range(0, int(arena_size.x), 64):
-		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(0.12, 0.17, 0.21, 0.45), 1.0)
+		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(0.36, 0.42, 0.48, 0.22), 1.0)
 	for y in range(0, int(arena_size.y), 64):
-		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(0.12, 0.17, 0.21, 0.45), 1.0)
-	draw_rect(Rect2(Vector2(2, 2), arena_size - Vector2(4, 4)), Color("52606d"), false, 4.0)
+		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(0.36, 0.42, 0.48, 0.22), 1.0)
+	for prop in _arena_props:
+		var pos: Vector2 = prop["pos"]
+		var prop_size: float = prop["size"]
+		var prop_color: Color = prop["color"]
+		match int(prop["kind"]):
+			0:
+				draw_circle(pos, prop_size, prop_color)
+			1:
+				draw_rect(Rect2(pos - Vector2(prop_size, prop_size * 0.5), Vector2(prop_size * 2.0, prop_size)), prop_color)
+			_:
+				draw_line(pos - Vector2(prop_size, 0.0), pos + Vector2(prop_size, -prop_size * 0.6), prop_color, 1.5)
+	# Marco de la arena: relleno oscuro, filo claro y sombra interior en escalones.
+	draw_rect(Rect2(Vector2.ZERO, arena_size), Color("070b0f"), false, 16.0)
+	draw_rect(Rect2(Vector2(8.0, 8.0), arena_size - Vector2(16.0, 16.0)), Color(0.33, 0.42, 0.5, 0.5), false, 2.0)
+	for step in 3:
+		var inset := 16.0 + float(step) * 10.0
+		draw_rect(
+			Rect2(Vector2(inset, inset), arena_size - Vector2(inset * 2.0, inset * 2.0)),
+			Color(0.0, 0.0, 0.0, 0.16 - float(step) * 0.045),
+			false,
+			10.0
+		)

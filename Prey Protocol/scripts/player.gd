@@ -120,6 +120,11 @@ func _update_visual(delta: float, input_direction: Vector2) -> void:
 	if sprite.material:
 		sprite.material.set_shader_parameter("flash", clampf(_flash_left / 0.12, 0.0, 1.0))
 
+func _draw() -> void:
+	# Sombra de contacto: sin ella el sprite parece flotar sobre el piso.
+	draw_set_transform(Vector2(0.0, 19.0), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 25.0, Color(0.0, 0.0, 0.0, 0.42))
+
 func take_contact_damage(amount: int) -> void:
 	if _invulnerability_left > 0.0 or health <= 0:
 		return

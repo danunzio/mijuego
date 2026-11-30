@@ -174,6 +174,11 @@ func _process(delta: float) -> void:
 		var flash := maxf(_flash_left / maxf(flash_time, 0.01), glow)
 		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
+func _draw() -> void:
+	# Sombra de contacto; se escala con el tamaño del rol por la escala del nodo.
+	draw_set_transform(Vector2(0.0, 11.0), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.45))
+
 func take_damage(amount: float) -> void:
 	if _dead:
 		return

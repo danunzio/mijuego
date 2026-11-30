@@ -37,6 +37,10 @@ func _process(delta: float) -> bool:
 	return false
 
 func _start() -> void:
+	# --seed de Godot no siembra el RNG global: sin esto, dos corridas con la
+	# misma semilla dan resultados distintos e invalidan cualquier comparación.
+	if overrides.has("seed"):
+		seed(int(overrides["seed"]))
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	game = packed.instantiate()
 	var speed := float(overrides.get("speed", "1"))

@@ -55,11 +55,12 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Pilar | Implementado | Pendiente |
 |---|---|---|
 | Contornos y colores planos | Sprites de 128 × 128 con borde oscuro | — |
-| Fondos sobrios | Arena oscura de bajo contraste | Variantes por arena |
+| Fondos sobrios | Arena de tono medio con escombros y manchas de terreno; las siluetas destacan por contraste | Variantes por arena |
 | Armas modulares | Armas independientes que apuntan solas, con retroceso y destello | — |
 | Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
-| Feedback | Flash, onda de muerte, números flotantes, sacudida y avisos de ataque | — |
-| Interfaz | Texto claro y paneles sobrios | Iconos de estadísticas |
+| Feedback | Flash, onda de muerte, números flotantes con contorno, sacudida, sombras de contacto y avisos de ataque | — |
+| Profundidad | Orden por Y entre jugador y enemigos; viñeteado de pantalla | — |
+| Interfaz | Texto claro con contorno, paneles sobrios y banda superior de contraste | Iconos de estadísticas |
 
 El prototipo incluye además efectos sonoros sintéticos originales generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo.
 
@@ -217,7 +218,15 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-
 
 Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--opening=1.65`, `--closing=0.8`, `--slotcost=0.75`, `--wavecost=0.08`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.06`, `--speed=1`, `--debugshop=1`.
 
-Para comparar dos configuraciones con las mismas tiradas, fijar la semilla antes de `--path` con `--seed=N`. Sin semilla, la tienda introduce variaciones grandes entre corridas.
+Para comparar dos configuraciones con las mismas tiradas, pasar `--seed=N` **después** de `--`: la opción `--seed` de Godot no siembra el RNG global que usa el juego. Sin semilla, la tienda introduce variaciones grandes entre corridas.
+
+### Capturas para revisión visual
+
+`tools/screenshot.gd` instancia la partida, la puebla con enemigos y materiales, y guarda un PNG con el estado de juego. Sirve para revisar cambios visuales sin abrir el editor.
+
+```powershell
+Godot_v4.7.2-stable_win64_console.exe --path "Prey Protocol" --script res://tools/screenshot.gd -- --out=captura.png
+```
 
 ### Organización técnica propuesta
 
@@ -240,7 +249,8 @@ Prey Protocol/
 │       ├── character_scout.png
 │       └── character_marksman.png
 ├── shaders/
-│   └── flash.gdshader
+│   ├── flash.gdshader
+│   └── vignette.gdshader
 ├── scenes/
 │   ├── main.tscn
 │   ├── player.tscn
@@ -257,6 +267,9 @@ Prey Protocol/
 ├── scripts/
 └── tools/
     ├── balance_sim.gd
+    ├── check_reference.gd
+    ├── pause_regression.gd
+    ├── screenshot.gd
     └── make_sprites.py
 ```
 

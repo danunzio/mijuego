@@ -11,6 +11,8 @@ var total_damage: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("damage_numbers")
+	add_theme_constant_override("outline_size", 6)
+	add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 
 func setup(amount: int, world_position: Vector2, player_damage: bool = true, target_id: int = 0) -> void:
 	received_by_player = player_damage

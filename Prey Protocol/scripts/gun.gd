@@ -95,7 +95,7 @@ func fire(target: Enemy) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))
 	if weapon_texture:
-		draw_texture_rect(weapon_texture, Rect2(-22, -22, 44, 44), false)
+		draw_texture_rect(weapon_texture, Rect2(-27, -27, 54, 54), false)
 	else:
 		match weapon_style:
 			&"repeater":

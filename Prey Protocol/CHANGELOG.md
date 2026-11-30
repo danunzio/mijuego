@@ -16,6 +16,13 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Piso de arena con manchas de terreno y escombros generados por procedimiento con semilla fija, más un marco con sombra interior en escalones.
+- Viñeteado de pantalla mediante shader para concentrar la lectura en el centro.
+- Banda de oscurecimiento detrás del HUD superior, para separar interfaz y mundo.
+- Sombras de contacto en jugador y enemigos: sin ellas los sprites parecían flotar.
+- Orden por profundidad (Y-sort) entre jugador y enemigos, para que una silueta grande no tape al jugador cuando está detrás.
+- Contorno oscuro en los números de daño y en todos los textos del HUD.
+- `tools/screenshot.gd` para capturas de revisión visual desde la línea de comandos.
 - Estelas, núcleo luminoso y resplandor pulsante diferenciados para proyectiles de pistola, repetidora y cañón.
 - Saldo e inventario de armas visibles en la tienda.
 - Animación procedural del jugador con respiración y balanceo en reposo, rebote y compresión al moverse, transiciones suaves y seguimiento parcial de las armas.
@@ -57,6 +64,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Corregido
 
+- El simulador usaba la opción `--seed` de Godot, que **no siembra el RNG global**: dos corridas con la misma semilla daban resultados distintos. Ahora siembra con su propio `--seed` y las comparaciones son reproducibles.
 - La tienda no ofrece ventas como relleno cuando el jugador ya ocupa las seis armas: sin una oferta de reemplazo en la misma visita, vender era una trampa que sólo quitaba DPS.
 - `enemy_health_growth` quedaba en 1,15 por defecto mientras la documentación indicaba 1,06; corregido a 1,06.
 - Corregida la configuración del ancho de íconos de tienda para Godot 4.7 (`icon_max_width` como constante de tema).

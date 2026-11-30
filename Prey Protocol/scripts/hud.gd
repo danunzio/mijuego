@@ -50,6 +50,18 @@ func _ready() -> void:
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
 	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
 	%ShopRerollButton.pressed.connect(func() -> void: shop_reroll_requested.emit())
+	_apply_text_outlines(self)
+
+## El texto por defecto se pierde sobre el piso y sobre los paneles claros.
+## Un contorno oscuro en todos los controles resuelve la legibilidad sin
+## depender de una tipografía externa.
+func _apply_text_outlines(node: Node) -> void:
+	if node is Label or node is RichTextLabel or node is Button:
+		var control := node as Control
+		control.add_theme_constant_override("outline_size", 4)
+		control.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	for child in node.get_children():
+		_apply_text_outlines(child)
 
 func update_player(player: Player, bag: int = 0) -> void:
 	health_bar.max_value = player.max_health
