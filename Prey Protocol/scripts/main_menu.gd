@@ -20,8 +20,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
-		_start_run()
+		# Marcar el evento primero: _start_run cambia de escena y deja al menú
+		# fuera del árbol, con lo que get_viewport() pasaría a ser null.
 		get_viewport().set_input_as_handled()
+		_start_run()
 
 func _build_ui() -> void:
 	var backdrop := ColorRect.new()
