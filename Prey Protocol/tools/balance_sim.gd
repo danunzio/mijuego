@@ -43,6 +43,13 @@ func _start() -> void:
 		seed(int(overrides["seed"]))
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	game = packed.instantiate()
+	# Si main.gd no compila, la escena se instancia como Node2D pelado y el flujo
+	# entra en un bucle infinito de errores. Mejor fallar rápido y con un mensaje.
+	if not game.has_method("_on_character_selected"):
+		printerr("La escena principal no compiló: revisá los errores de script antes de simular.")
+		finished = true
+		quit()
+		return
 	var speed := float(overrides.get("speed", "1"))
 	if speed > 1.0:
 		Engine.time_scale = speed
