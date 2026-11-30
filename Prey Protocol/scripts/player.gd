@@ -49,6 +49,7 @@ var crit_chance: float = 0.0
 var crit_multiplier: float = 2.0
 var armor: float = 0.0
 var luck: float = 0.0
+var wave_regen_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
 var _hit_pop: float = 0.0
@@ -171,7 +172,7 @@ func experience_needed() -> int:
 func recover_between_waves() -> void:
 	if health >= max_health:
 		return
-	var amount := maxi(1, ceili(max_health * wave_recovery_ratio))
+	var amount := maxi(1, ceili(max_health * wave_recovery_ratio) + roundi(wave_regen_bonus))
 	health = mini(health + amount, max_health)
 	stats_changed.emit()
 
@@ -284,6 +285,22 @@ func apply_found_item(item_id: StringName) -> void:
 			armor += 3.0
 		&"clover":
 			luck += 8.0
+		&"regen_core":
+			wave_regen_bonus += 1.0
+		&"combat_boots":
+			move_speed *= 1.12
+		&"incendiary_ammo":
+			add_weapon_damage(0.25)
+		&"tactical_vest":
+			armor += 2.0
+			max_health += 3
+			health += 3
+		&"iron_heart":
+			max_health += 6
+			health += 6
+			wave_regen_bonus += 1.0
+		&"quick_hands":
+			attack_speed_percent += 0.08
 	stats_changed.emit()
 
 func add_weapon_damage(percent: float) -> void:

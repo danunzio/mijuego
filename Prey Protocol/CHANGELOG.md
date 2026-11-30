@@ -18,6 +18,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
+- Dos armas nuevas: AMETRALLADORA PESADA (cadencia muy alta, alcance medio) y LANZACAÑONES (daño masivo, cadencia lentísima), con presentación propia de arma y proyectil.
+- Nueva bonificación de regeneración por oleada (`wave_regen_bonus`), que se suma a la recuperación del 15 %.
 - Estadística de **suerte**: corre las probabilidades de rareza de los objetos de tienda y de caja. Con 0 puntos queda el 70/25/5 original; con 50 puntos pasa a 10 % común, 54 % raro y 36 % épico.
 - Fuentes de suerte: mejora OLFATO (+10) y objeto TRÉBOL DE CAMPO (+8).
 - Oleada de élite cada cuatro: aparece un bruto potenciado (doble vida, +1 daño, 25 % más grande) con aura dorada, barra dorada y caja garantizada al morir. El HUD anuncia la oleada en naranja.

@@ -143,6 +143,8 @@ const WEAPON_PATHS: Array[String] = [
 	"res://resources/weapons/repeater.tres",
 	"res://resources/weapons/cannon.tres",
 	"res://resources/weapons/marksman.tres",
+	"res://resources/weapons/machinegun.tres",
+	"res://resources/weapons/heavy_launcher.tres",
 ]
 const ITEM_PATHS: Array[String] = [
 	"res://resources/items/bio_plate.tres",
@@ -156,6 +158,12 @@ const ITEM_PATHS: Array[String] = [
 	"res://resources/items/crit_lens.tres",
 	"res://resources/items/ceramic_armor.tres",
 	"res://resources/items/clover.tres",
+	"res://resources/items/regen_core.tres",
+	"res://resources/items/combat_boots.tres",
+	"res://resources/items/incendiary_ammo.tres",
+	"res://resources/items/tactical_vest.tres",
+	"res://resources/items/iron_heart.tres",
+	"res://resources/items/quick_hands.tres",
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -955,6 +963,20 @@ func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
 			gun.projectile_style = &"heavy"
 			gun.projectile_speed = 520.0
 			gun.projectile_radius = 7.0
+		&"machinegun":
+			gun.weapon_style = &"repeater"
+			gun.weapon_color = Color("9ef0ff")
+			gun.projectile_color = Color("b8f6ff")
+			gun.projectile_style = &"rapid"
+			gun.projectile_speed = 980.0
+			gun.projectile_radius = 2.5
+		&"heavy_launcher":
+			gun.weapon_style = &"cannon"
+			gun.weapon_color = Color("ff8a5c")
+			gun.projectile_color = Color("ffc26b")
+			gun.projectile_style = &"heavy"
+			gun.projectile_speed = 460.0
+			gun.projectile_radius = 9.0
 		_:
 			gun.weapon_style = &"sidearm"
 			gun.weapon_color = Color("ffe36e")

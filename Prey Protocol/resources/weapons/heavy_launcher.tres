@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heavy_launcher"
+title = "LANZACAÑONES"
+description = "Devastador y lentísimo"
+cost = 20
+damage = 5
+interval = 1.2
+attack_range = 330
+tier = 1
+reference_path = "weapons/nuclear_launcher.png"
+icon_path = "weapons/nuclear_launcher_icon.png"

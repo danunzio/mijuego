@@ -170,7 +170,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Materiales por enemigo | 1 |
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
-| Recuperación entre oleadas | 15 % de la vida máxima |
+| Recuperación entre oleadas | 15 % de la vida máxima, más la regeneración extra de objetos |
 | Crecimiento multiplicativo de vida enemiga | ×1,10 por oleada |
 | Daño por mejora | +15 % aditivo sobre el daño base del arma |
 | Crítico | 0 % base y ×2 de daño; +10 % por mejora, +12 % por objeto |

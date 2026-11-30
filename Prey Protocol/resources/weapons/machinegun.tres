@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"machinegun"
+title = "AMETRALLADORA PESADA"
+description = "Cadencia brutal, alcance medio"
+cost = 18
+damage = 1
+interval = 0.14
+attack_range = 240
+tier = 1
+reference_path = "weapons/minigun.png"
+icon_path = "weapons/minigun_icon.png"
