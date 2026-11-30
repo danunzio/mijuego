@@ -6,7 +6,7 @@ signal damaged(amount: int, world_position: Vector2)
 
 @export_category("Movement")
 @export var move_speed: float = 300.0
-@export var arena_size: Vector2 = Vector2(1920.0, 1080.0)
+@export var arena_size: Vector2 = Vector2(1344.0, 1024.0)
 @export var arena_margin: float = 22.0
 
 @export_category("Procedural Animation")

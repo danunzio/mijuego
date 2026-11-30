@@ -1,7 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/hud_icon.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/upgrade_card.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/wave_timeline.gd" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 14.0
@@ -92,6 +94,13 @@ corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_upgrade_surface"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.015, 0.018, 0.021, 0.88)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -388,36 +397,37 @@ text = "TOMAR"
 [node name="UpgradePanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 25.0
-offset_top = 125.0
-offset_right = 930.0
-offset_bottom = 625.0
-theme_override_styles/panel = SubResource("StyleBox_panel")
+offset_left = 18.0
+offset_top = 100.0
+offset_right = 995.0
+offset_bottom = 620.0
+theme_override_styles/panel = SubResource("StyleBox_upgrade_surface")
 
 [node name="UpgradeLayout" type="VBoxContainer" parent="UpgradePanel"]
-theme_override_constants/separation = 24
+theme_override_constants/separation = 13
 
 [node name="UpgradeTitle" type="Label" parent="UpgradePanel/UpgradeLayout"]
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 32
-text = "ELIGE UNA MEJORA"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 36
+text = "¡SUBIDA DE NIVEL!"
 horizontal_alignment = 1
 
 [node name="UpgradeSubtitle" type="Label" parent="UpgradePanel/UpgradeLayout"]
+unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.72, 0.78, 0.82, 1)
-theme_override_font_sizes/font_size = 17
-text = "La mejora se aplicará durante el resto de la partida"
+theme_override_font_sizes/font_size = 16
+text = "ELIGE UNA MEJORA PERMANENTE"
 horizontal_alignment = 1
 
 [node name="UpgradeButtons" type="HBoxContainer" parent="UpgradePanel/UpgradeLayout"]
 size_flags_vertical = 3
-theme_override_constants/separation = 18
+theme_override_constants/separation = 9
 alignment = 1
 
 [node name="UpgradeButton1" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 290)
+custom_minimum_size = Vector2(220, 330)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("StyleBox_shop_card")
@@ -426,11 +436,11 @@ theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
 theme_override_styles/focus = SubResource("StyleBox_shop_hover")
 alignment = 0
 clip_text = true
-text = "VIDA REFORZADA\n\n+2 vida máxima\n\nELEGIR"
+script = ExtResource("3")
 
 [node name="UpgradeButton2" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 290)
+custom_minimum_size = Vector2(220, 330)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("StyleBox_shop_card")
@@ -439,11 +449,11 @@ theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
 theme_override_styles/focus = SubResource("StyleBox_shop_hover")
 alignment = 0
 clip_text = true
-text = "MOVILIDAD\n\n+10% velocidad\n\nELEGIR"
+script = ExtResource("3")
 
 [node name="UpgradeButton3" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 290)
+custom_minimum_size = Vector2(220, 330)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("StyleBox_shop_card")
@@ -452,7 +462,26 @@ theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
 theme_override_styles/focus = SubResource("StyleBox_shop_hover")
 alignment = 0
 clip_text = true
-text = "MUNICIÓN PESADA\n\n+1 daño\n\nELEGIR"
+script = ExtResource("3")
+
+[node name="UpgradeButton4" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 330)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+alignment = 0
+clip_text = true
+script = ExtResource("3")
+
+[node name="UpgradeRerollButton" type="Button" parent="UpgradePanel/UpgradeLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+theme_override_font_sizes/font_size = 22
+text = "REROLL · 1 M"
 
 [node name="ShopPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -572,9 +601,9 @@ text = "COMENZAR OLEADA 2"
 [node name="StatsPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 950.0
+offset_left = 1010.0
 offset_top = 25.0
-offset_right = 1255.0
+offset_right = 1265.0
 offset_bottom = 695.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
@@ -583,7 +612,7 @@ theme_override_constants/separation = 12
 
 [node name="StatsTitle" type="Label" parent="StatsPanel/StatsLayout"]
 theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "ESTADÍSTICAS"
 horizontal_alignment = 1
 
@@ -594,8 +623,18 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 13
 text = "[table=2][cell]NIVEL[/cell][cell][right]1[/right][/cell][cell]VIDA[/cell][cell][right]10 / 10[/right][/cell][cell]VELOCIDAD[/cell][cell][right]300 px/s[/right][/cell][cell]DAÑO[/cell][cell][right]1[/right][/cell][cell]CADENCIA[/cell][cell][right]0.40 s[/right][/cell][cell]ALCANCE[/cell][cell][right]250 px[/right][/cell][cell]ARMAS[/cell][cell][right]1 / 6[/right][/cell][cell]MATERIALES[/cell][cell][right]0[/right][/cell][/table]"
+
+[node name="WaveTimeline" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 18.0
+offset_top = 625.0
+offset_right = 995.0
+offset_bottom = 715.0
+mouse_filter = 2
+script = ExtResource("4")
 
 [node name="PausePanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

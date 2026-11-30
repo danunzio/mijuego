@@ -2,6 +2,7 @@ class_name GameHUD
 extends CanvasLayer
 
 signal upgrade_selected(upgrade_id: StringName)
+signal upgrade_reroll_requested
 signal resume_requested
 signal restart_requested
 signal menu_requested
@@ -24,7 +25,7 @@ signal character_selected(character_id: StringName)
 @onready var dimmer: ColorRect = %Dimmer
 @onready var completion_panel: PanelContainer = %CompletionPanel
 @onready var upgrade_panel: PanelContainer = %UpgradePanel
-@onready var upgrade_buttons: Array[Button] = [%UpgradeButton1, %UpgradeButton2, %UpgradeButton3]
+@onready var upgrade_buttons: Array[Button] = [%UpgradeButton1, %UpgradeButton2, %UpgradeButton3, %UpgradeButton4]
 @onready var stats_panel: PanelContainer = %StatsPanel
 @onready var stats_text: RichTextLabel = %StatsText
 @onready var pause_panel: PanelContainer = %PausePanel
@@ -35,6 +36,7 @@ signal character_selected(character_id: StringName)
 @onready var character_select_panel: PanelContainer = %CharacterSelectPanel
 @onready var boss_panel: PanelContainer = %BossPanel
 @onready var boss_bar: ProgressBar = %BossBar
+@onready var wave_timeline: Control = %WaveTimeline
 
 var _character_ids: Array[StringName] = []
 
@@ -42,6 +44,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for index in upgrade_buttons.size():
 		upgrade_buttons[index].pressed.connect(_on_upgrade_pressed.bind(index))
+	%UpgradeRerollButton.pressed.connect(func() -> void: upgrade_reroll_requested.emit())
 	for index in shop_buttons.size():
 		shop_buttons[index].pressed.connect(_on_shop_pressed.bind(index))
 	%ResumeButton.pressed.connect(func() -> void: resume_requested.emit())
@@ -92,6 +95,7 @@ func update_wave(wave: int, time_left: float, biome: String = "", elite: bool = 
 	else:
 		wave_label.remove_theme_color_override("font_color")
 	time_label.text = "TIEMPO  %02d" % ceili(maxf(time_left, 0.0))
+	wave_timeline.call("configure", wave, 20)
 
 func show_result(victory: bool, summary: String) -> void:
 	var title := "¡OLEADA SUPERADA!" if victory else "HAS SIDO DERROTADO"
@@ -163,17 +167,20 @@ func show_wave_completed(wave: int) -> void:
 	stats_panel.visible = true
 	%CompletionLabel.text = "¡OLEADA %d COMPLETADA!" % wave
 
-func show_upgrades(options: Array[Dictionary], pending: int = 1) -> void:
+func show_upgrades(options: Array[Dictionary], pending: int = 1, materials: int = 0, reroll_cost: int = 1) -> void:
 	completion_panel.visible = false
 	item_panel.visible = false
 	upgrade_panel.visible = true
 	stats_panel.visible = true
-	%UpgradeTitle.text = "ELIGE UNA MEJORA · %d PENDIENTE(S)" % pending
+	wave_timeline.visible = true
+	%UpgradeTitle.text = "¡SUBIDA DE NIVEL!"
+	%UpgradeSubtitle.text = "ELIGE UNA MEJORA PERMANENTE · %d PENDIENTE(S)" % pending
 	for index in upgrade_buttons.size():
 		var option: Dictionary = options[index]
 		var button := upgrade_buttons[index]
-		button.text = "%s\n\n%s\n\nELEGIR" % [option["title"], option["description"]]
-		button.set_meta("upgrade_id", option["id"])
+		button.call("configure", option)
+	%UpgradeRerollButton.text = "REROLL · %d M" % reroll_cost
+	%UpgradeRerollButton.disabled = materials < reroll_cost
 	upgrade_buttons[0].grab_focus()
 
 func hide_transition() -> void:
@@ -187,6 +194,7 @@ func hide_transition() -> void:
 	end_panel.visible = false
 	boss_panel.visible = false
 	stats_panel.visible = false
+	wave_timeline.visible = false
 	dimmer.visible = false
 
 func show_pause(player: Player) -> void:
@@ -194,6 +202,7 @@ func show_pause(player: Player) -> void:
 	dimmer.visible = true
 	pause_panel.visible = true
 	stats_panel.visible = true
+	wave_timeline.visible = true
 	%ResumeButton.grab_focus()
 
 func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: Dictionary, reroll_cost: int) -> void:
@@ -201,6 +210,7 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 	shop_panel.visible = true
 	stats_panel.visible = true
 	dimmer.visible = true
+	wave_timeline.visible = false
 	%ShopTitle.text = "TIENDA · OLEADA %d" % wave
 	%ShopBalanceLabel.text = "◆  %d MATERIALES" % player.materials
 	%ShopWeaponsLabel.text = _weapon_inventory_text(player)

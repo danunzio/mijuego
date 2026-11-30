@@ -51,6 +51,10 @@ shape = SubResource("RectangleShape2D_vertical")
 [node name="BloodDecals" type="Node2D" parent="."]
 process_mode = 1
 
+[node name="SpawnWarnings" type="Node2D" parent="."]
+process_mode = 1
+z_index = 4
+
 [node name="Enemies" type="Node2D" parent="."]
 process_mode = 1
 

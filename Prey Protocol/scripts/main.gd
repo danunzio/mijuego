@@ -2,9 +2,10 @@ class_name Game
 extends Node2D
 
 @export_category("Arena")
-@export var arena_size: Vector2 = Vector2(1920.0, 1080.0)
+@export var arena_size: Vector2 = Vector2(1344.0, 1024.0)
 @export var spawn_margin: float = 32.0
 @export var minimum_spawn_distance: float = 220.0
+@export_range(0.2, 1.5, 0.05) var spawn_warning_time: float = 0.7
 
 @export_category("Materials")
 @export var maximum_ground_materials: int = 50
@@ -35,6 +36,7 @@ extends Node2D
 @export var shop_reroll_base_cost: int = 2
 @export var shop_reroll_step: int = 2
 @export var weapon_upgrade_cost: int = 8
+@export var upgrade_reroll_base_cost: int = 1
 @export_range(0.0, 1.5, 0.05) var weapon_slot_cost_growth: float = 0.55
 @export_range(0.0, 0.2, 0.01) var shop_wave_cost_growth: float = 0.08
 
@@ -51,6 +53,7 @@ extends Node2D
 @onready var enemies: Node2D = $Enemies
 @onready var blood_decals: Node2D = $BloodDecals
 @onready var combat_effects: Node2D = $CombatEffects
+@onready var spawn_warnings: Node2D = $SpawnWarnings
 @onready var hud: GameHUD = $HUD
 @onready var camera_shake: CameraShake = $Camera2D
 
@@ -74,6 +77,7 @@ const UPGRADE_POOL: Array[Dictionary] = [
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/damage_number.tscn")
 const BLOOD_SPLATTER_SCENE: PackedScene = preload("res://scenes/blood_splatter.tscn")
+const SPAWN_WARNING_SCENE: PackedScene = preload("res://scenes/spawn_warning.tscn")
 const REFERENCE_MIRROR: String = "res://assets/reference_brotato/"
 
 const RARITIES: Array[Dictionary] = [
@@ -231,6 +235,7 @@ var _active_character: StringName = &"vanguard"
 var _shop_purchased: Dictionary = {}
 var _shop_offers: Array[Dictionary] = []
 var _shop_reroll_cost: int = 2
+var _upgrade_reroll_cost: int = 1
 var _pending_item_count: int = 0
 var _pending_items: Array[Dictionary] = []
 var _current_item: Dictionary = {}
@@ -263,6 +268,7 @@ func _ready() -> void:
 	player.stats_changed.connect(_on_player_stats_changed)
 	player.damaged.connect(_on_player_damaged)
 	hud.upgrade_selected.connect(_on_upgrade_selected)
+	hud.upgrade_reroll_requested.connect(_on_upgrade_reroll_requested)
 	hud.resume_requested.connect(_resume_game)
 	hud.restart_requested.connect(_restart_game)
 	hud.menu_requested.connect(_on_menu_requested)
@@ -321,13 +327,30 @@ func spawn_enemy() -> void:
 	for index in count:
 		if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
 			return
-		var enemy := _build_enemy(type)
 		var offset := Vector2.ZERO
 		if count > 1:
 			offset = Vector2.from_angle(TAU * float(index) / float(count)) * spread
 		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
-		enemy.position = (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
-		enemies.add_child(enemy)
+		var spawn_position := (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
+		_queue_enemy_spawn(type, spawn_position)
+
+
+func _queue_enemy_spawn(type: Dictionary, spawn_position: Vector2) -> void:
+	var warning := SPAWN_WARNING_SCENE.instantiate()
+	warning.position = spawn_position
+	warning.set("warning_time", spawn_warning_time)
+	warning.connect("spawn_ready", _materialize_enemy.bind(type, spawn_position))
+	spawn_warnings.add_child(warning)
+
+
+func _materialize_enemy(type: Dictionary, spawn_position: Vector2) -> void:
+	if _phase != Phase.COMBAT:
+		return
+	if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
+		return
+	var enemy := _build_enemy(type)
+	enemy.position = spawn_position
+	enemies.add_child(enemy)
 
 ## Carga los catálogos desde recursos. Si un .tres falta o está roto, avisa y
 ## sigue: el juego no debe romperse por un archivo de datos.
@@ -731,16 +754,25 @@ func _begin_upgrades() -> void:
 		_open_shop()
 		return
 	_phase = Phase.UPGRADES
+	_upgrade_reroll_cost = upgrade_reroll_base_cost
 	hud.update_stats(player)
-	hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades)
+	hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades, player.materials, _upgrade_reroll_cost)
 
 func _build_upgrade_options() -> Array[Dictionary]:
 	var pool := UPGRADE_POOL.duplicate()
 	pool.shuffle()
 	var options: Array[Dictionary] = []
-	for index in 3:
+	for index in 4:
 		options.append(pool[index])
 	return options
+
+func _on_upgrade_reroll_requested() -> void:
+	if _phase != Phase.UPGRADES or player.materials < _upgrade_reroll_cost:
+		return
+	player.materials -= _upgrade_reroll_cost
+	_upgrade_reroll_cost += 1
+	player.stats_changed.emit()
+	hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades, player.materials, _upgrade_reroll_cost)
 
 func _on_upgrade_selected(upgrade_id: StringName) -> void:
 	if _phase != Phase.UPGRADES:
@@ -767,7 +799,7 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 	player.stats_changed.emit()
 	if player.pending_upgrades > 0:
 		hud.update_stats(player)
-		hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades)
+		hud.show_upgrades(_build_upgrade_options(), player.pending_upgrades, player.materials, _upgrade_reroll_cost)
 	else:
 		_open_shop()
 
@@ -1105,7 +1137,7 @@ func _record_run(victory: bool) -> void:
 		save.record_run(wave_number, victory)
 
 func _clear_combat_nodes() -> void:
-	for group_name in [&"enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals"]:
+	for group_name in [&"enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals", &"spawn_warnings"]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			node.queue_free()
 

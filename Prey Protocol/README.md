@@ -155,7 +155,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 | Parámetro | Valor |
 |---|---:|
-| Tamaño de arena | 1920 × 1080 px (ventana 1280 × 720) |
+| Tamaño de arena | 1344 × 1024 px (ventana 1280 × 720) |
 | Vida base del jugador | 10 HP |
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |

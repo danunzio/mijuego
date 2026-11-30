@@ -214,3 +214,16 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Se reemplazaron las acumulaciones de círculos por manchas poligonales irregulares.
 - Los impactos ahora combinan un núcleo dentado, chorros direccionales y microgotas dispersas.
 - Las manchas persistentes se aplanan sobre el suelo y conservan el color propio de cada enemigo.
+
+### Escala de arena y avisos de aparición
+
+- La arena base pasa de 1920 × 1080 a 1344 × 1024 para aproximar la proporción mapa/cámara observada en Brotato.
+- Las apariciones enemigas muestran una X roja durante 0,7 segundos antes de materializarse.
+- El tiempo de aviso puede modificarse desde el inspector.
+
+### Pantalla de subida de nivel
+
+- La selección de mejoras ahora presenta cuatro tarjetas con iconos, efecto destacado y acción inferior.
+- Se agregó reroll funcional con coste creciente en materiales.
+- Se compactó el panel lateral de estadísticas para aproximar la jerarquía visual de la referencia.
+- Se añadió una línea inferior con las 20 oleadas, progreso actual, hitos y jefe final.

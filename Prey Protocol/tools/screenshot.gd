@@ -50,6 +50,10 @@ func _process(_delta: float) -> bool:
 		_populate()
 		if OS.get_cmdline_user_args().has("--shop"):
 			game._open_shop()
+		elif OS.get_cmdline_user_args().has("--upgrade"):
+			game.player.pending_upgrades = 1
+			game.player.materials = 12
+			game._begin_upgrades()
 		return false
 	if frame == 45:
 		var image := root.get_texture().get_image()
