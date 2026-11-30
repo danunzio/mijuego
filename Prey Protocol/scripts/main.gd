@@ -202,6 +202,7 @@ var _arena_props: Array[Dictionary] = []
 var _arena_patches: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
+var _run_recorded: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -220,6 +221,7 @@ func _ready() -> void:
 	hud.upgrade_selected.connect(_on_upgrade_selected)
 	hud.resume_requested.connect(_resume_game)
 	hud.restart_requested.connect(_restart_game)
+	hud.menu_requested.connect(_on_menu_requested)
 	hud.shop_purchase_requested.connect(_on_shop_purchase_requested)
 	hud.shop_reroll_requested.connect(_on_shop_reroll_requested)
 	hud.next_wave_requested.connect(_start_next_wave)
@@ -416,6 +418,7 @@ func finish_game(victory: bool) -> void:
 	_phase = Phase.DEFEAT
 	_boss = null
 	hud.hide_boss()
+	_record_run(false)
 	hud.show_result(false, _build_run_summary())
 	get_tree().paused = true
 
@@ -448,6 +451,7 @@ func _advance_after_wave() -> void:
 
 func _show_victory() -> void:
 	_phase = Phase.VICTORY
+	_record_run(true)
 	hud.show_victory(_build_run_summary(), wave_number)
 
 func _continue_after_victory() -> void:
@@ -910,6 +914,20 @@ func _resume_game() -> void:
 func _restart_game() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _on_menu_requested() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+## Registra la partida una sola vez: en modo sin fin se gana y después se puede
+## perder, y no corresponde contarla dos veces.
+func _record_run(victory: bool) -> void:
+	if _run_recorded:
+		return
+	_run_recorded = true
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.record_run(wave_number, victory)
 
 func _clear_combat_nodes() -> void:
 	for group_name in [&"enemies", &"projectiles", &"pickups"]:

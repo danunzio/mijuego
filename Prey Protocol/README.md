@@ -75,6 +75,7 @@ Estas referencias son guías de diseño, no autorización para reproducir recurs
 | Recarga, si corresponde | Automática |
 | Selección de personaje | Click o flechas + Enter |
 | Pausa | Esc (solo durante el combate; también reanuda) |
+| Menú principal | `MENÚ PRINCIPAL` en el panel de pausa |
 | Reinicio tras derrota | R o Enter |
 
 El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
@@ -111,6 +112,10 @@ La vida de cada rol combina el tramo lineal de la tabla con un factor multiplica
 - Los **brutos** y el **jefe** muestran una barra de vida sobre el sprite, con color según el porcentaje restante (verde, amarillo, rojo). El rol se marca con `elite` en los datos.
 - El **bruto** es lento, grande y resistente.
 - El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
+
+## Menú y progreso
+
+La escena de arranque es `main_menu.tscn`. Desde ahí se inicia la partida o se sale del juego. El progreso se guarda en `user://progress.cfg` —fuera del repositorio— y registra la mejor oleada alcanzada, las partidas jugadas y las victorias. Una partida se cuenta una sola vez, tanto si se cierra al ganar como si se continúa en modo sin fin y después se pierde.
 
 ## Ciclo de juego previsto
 
@@ -253,6 +258,7 @@ Prey Protocol/
 │   ├── flash.gdshader
 │   └── vignette.gdshader
 ├── scenes/
+│   ├── main_menu.tscn
 │   ├── main.tscn
 │   ├── player.tscn
 │   ├── enemy.tscn

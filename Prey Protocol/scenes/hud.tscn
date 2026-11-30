@@ -632,6 +632,12 @@ custom_minimum_size = Vector2(420, 70)
 theme_override_font_sizes/font_size = 24
 text = "REINICIAR PARTIDA"
 
+[node name="MenuButton" type="Button" parent="PausePanel/PauseLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 70)
+theme_override_font_sizes/font_size = 24
+text = "MENÚ PRINCIPAL"
+
 [node name="CharacterSelectPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false

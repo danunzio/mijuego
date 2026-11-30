@@ -9,6 +9,7 @@ var game: Node
 var frame := 0
 var output := "res://_shot.png"
 var target_wave := 1
+var scene_path := "res://scenes/main.tscn"
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -16,18 +17,21 @@ func _initialize() -> void:
 			output = "res://" + arg.substr(6)
 		elif arg.begins_with("--wave="):
 			target_wave = int(arg.substr(7))
+		elif arg.begins_with("--scene="):
+			scene_path = "res://" + arg.substr(8)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame == 2:
-		game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		game = (load(scene_path) as PackedScene).instantiate()
 		root.add_child(game)
 		current_scene = game
-		game._on_character_selected(&"vanguard")
+		if scene_path.ends_with("main.tscn"):
+			game._on_character_selected(&"vanguard")
 		return false
-	if frame == 3:
+	if frame == 3 and scene_path.ends_with("main.tscn"):
 		game.wave_number = target_wave
 		game._refresh_arena_theme()
 		_populate()

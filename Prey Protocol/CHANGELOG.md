@@ -18,6 +18,10 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Menú principal con `JUGAR` y `SALIR`, construido por código y consistente con la paleta del juego.
+- Progreso persistente en `user://progress.cfg`: mejor oleada, partidas jugadas y victorias. La partida se registra una sola vez, incluso si se gana y después se pierde en modo sin fin.
+- Botón `MENÚ PRINCIPAL` en el panel de pausa.
+- La escena de arranque pasa a ser el menú; el juego se inicia desde ahí.
 - Barra de vida sobre enemigos de élite —brutos y jefe— con color por porcentaje restante; el rol se marca con `elite` en los datos del enemigo.
 - La arena cambia de bioma cada cinco oleadas —Hangar, Óxido, Vegetación y Crio—: piso, grilla, marco y escombros se recolorean y se regeneran con otra semilla, y el nombre del bioma aparece junto a la oleada.
 - Iconos vectoriales en el HUD —corazón de vida, estrella de nivel y diamante de materiales— dibujados por código en `scripts/hud_icon.gd`, sin depender de assets externos.

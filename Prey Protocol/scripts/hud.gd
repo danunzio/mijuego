@@ -4,6 +4,7 @@ extends CanvasLayer
 signal upgrade_selected(upgrade_id: StringName)
 signal resume_requested
 signal restart_requested
+signal menu_requested
 signal shop_purchase_requested(slot: int)
 signal shop_reroll_requested
 signal next_wave_requested
@@ -45,6 +46,7 @@ func _ready() -> void:
 		shop_buttons[index].pressed.connect(_on_shop_pressed.bind(index))
 	%ResumeButton.pressed.connect(func() -> void: resume_requested.emit())
 	%RestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%MenuButton.pressed.connect(func() -> void: menu_requested.emit())
 	%NextWaveButton.pressed.connect(func() -> void: next_wave_requested.emit())
 	%TakeItemButton.pressed.connect(func() -> void: item_take_requested.emit())
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
