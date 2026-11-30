@@ -26,6 +26,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
 - Dos armas nuevas: AMETRALLADORA PESADA (cadencia muy alta, alcance medio) y LANZACAÑONES (daño masivo, cadencia lentísima), con presentación propia de arma y proyectil.
 - Nueva bonificación de regeneración por oleada (`wave_regen_bonus`), que se suma a la recuperación del 15 %.
+- Las oleadas de élite ya no aparecen cada cuatro: el calendario se sortea al iniciar la partida entre 11 o 12, 14 o 15 y 17 o 18, como en la referencia. Ninguna antes de la oleada 11.
+- El spawn de enemigos es por tandas: doble en las oleadas 1 a 7 e individual desde la 8. El arranque vacío era lo que dejaba al jugador sin materiales ni armas.
+- Nuevas perillas exportadas `batch_scale` y `enemy_damage_growth_scale`, con overrides `--batch` y `--dmgscale` en el simulador.
 - Estadística de **suerte**: corre las probabilidades de rareza de los objetos de tienda y de caja. Con 0 puntos queda el 70/25/5 original; con 50 puntos pasa a 10 % común, 54 % raro y 36 % épico.
 - Fuentes de suerte: mejora OLFATO (+10) y objeto TRÉBOL DE CAMPO (+8).
 - Oleada de élite cada cuatro: aparece un bruto potenciado (doble vida, +1 daño, 25 % más grande) con aura dorada, barra dorada y caja garantizada al morir. El HUD anuncia la oleada en naranja.
