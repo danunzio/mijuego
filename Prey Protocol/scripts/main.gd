@@ -20,12 +20,14 @@ extends Node2D
 @export var spawn_interval_reduction_per_wave: float = 0.045
 @export var minimum_spawn_interval: float = 0.40
 @export var maximum_enemies: int = 100
+@export_range(0.2, 1.5, 0.05) var batch_scale: float = 1.0
 @export_range(1.0, 3.0, 0.05) var opening_spawn_interval_multiplier: float = 1.65
 @export_range(0.5, 1.0, 0.05) var closing_spawn_interval_multiplier: float = 0.80
 @export_range(0.5, 3.0, 0.1) var wave_pressure_curve: float = 1.35
 @export var maximum_ranged_enemies: int = 6
 @export var maximum_charging_enemies: int = 5
-@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.10
+@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.11
+@export_range(0.5, 8.0, 0.5) var enemy_damage_growth_scale: float = 1.0
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
 
@@ -47,6 +49,8 @@ extends Node2D
 
 @onready var player: Player = $Player
 @onready var enemies: Node2D = $Enemies
+@onready var blood_decals: Node2D = $BloodDecals
+@onready var combat_effects: Node2D = $CombatEffects
 @onready var hud: GameHUD = $HUD
 @onready var camera_shake: CameraShake = $Camera2D
 
@@ -82,10 +86,10 @@ const RARITIES: Array[Dictionary] = [
 ## progresión visual además de progresión mecánica. Todos los pisos mantienen
 ## un valor medio: si se oscurecen, las siluetas dejan de leerse.
 const ARENA_THEMES: Array[Dictionary] = [
-	{"name": "HANGAR", "floor": Color("2b343d"), "patch": Color(0.11, 0.13, 0.16), "prop": Color(0.16, 0.19, 0.22), "grid": Color(0.36, 0.42, 0.48)},
-	{"name": "ÓXIDO", "floor": Color("3a2d28"), "patch": Color(0.20, 0.12, 0.09), "prop": Color(0.26, 0.17, 0.13), "grid": Color(0.52, 0.38, 0.31)},
-	{"name": "VEGETACIÓN", "floor": Color("2b3730"), "patch": Color(0.10, 0.17, 0.13), "prop": Color(0.15, 0.25, 0.19), "grid": Color(0.36, 0.50, 0.42)},
-	{"name": "CRIO", "floor": Color("2b3440"), "patch": Color(0.10, 0.15, 0.21), "prop": Color(0.19, 0.28, 0.36), "grid": Color(0.44, 0.58, 0.70)},
+	{"name": "COTO DE CAZA", "floor": Color("d8bd91"), "patch": Color("b98f70"), "prop": Color("745f4f"), "grid": Color("9d7d67"), "grid_alpha": 0.045, "border": Color("8f3f35")},
+	{"name": "ÓXIDO", "floor": Color("6b5145"), "patch": Color("3f2b25"), "prop": Color("2f2420"), "grid": Color("9c7865"), "grid_alpha": 0.07, "border": Color("b34f39")},
+	{"name": "VEGETACIÓN", "floor": Color("526354"), "patch": Color("304638"), "prop": Color("253b2d"), "grid": Color("7d967f"), "grid_alpha": 0.055, "border": Color("81513d")},
+	{"name": "CRIO", "floor": Color("69788a"), "patch": Color("42566c"), "prop": Color("34485b"), "grid": Color("a7c2d8"), "grid_alpha": 0.065, "border": Color("526f8a")},
 ]
 const ENEMY_TYPES: Array[Dictionary] = [
 	{
@@ -94,6 +98,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"size": 1.0, "behavior": &"chase", "first_wave": 1, "weight": 55,
 		"texture": preload("res://assets/sprites/enemy.png"),
 		"reference_path": "enemies/baby_alien.png",
+		"blood_color": Color("7658d6"),
 	},
 	{
 		"id": &"swarm", "base_health": 1, "health_per_wave": 1.0,
@@ -101,6 +106,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"size": 0.72, "behavior": &"chase", "first_wave": 3, "weight": 25,
 		"group_size": 3, "texture": preload("res://assets/sprites/enemy_swarm.png"),
 		"reference_path": "enemies/fly.png",
+		"blood_color": Color("43d4c5"),
 	},
 	{
 		"id": &"charger", "base_health": 6, "health_per_wave": 2.5,
@@ -108,6 +114,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"size": 1.12, "behavior": &"charger", "first_wave": 4, "weight": 12,
 		"texture": preload("res://assets/sprites/enemy_charger.png"),
 		"reference_path": "enemies/charger.png",
+		"blood_color": Color("d84f78"),
 	},
 	{
 		"id": &"shooter", "base_health": 8, "health_per_wave": 1.0,
@@ -115,6 +122,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"size": 1.0, "behavior": &"shooter", "first_wave": 4, "weight": 15,
 		"texture": preload("res://assets/sprites/enemy_ranged.png"),
 		"reference_path": "enemies/spitter.png",
+		"blood_color": Color("74d35b"),
 	},
 	{
 		"id": &"brute", "base_health": 14, "health_per_wave": 5.0,
@@ -122,6 +130,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8, "elite": true,
 		"texture": preload("res://assets/sprites/enemy_brute.png"),
 		"reference_path": "enemies/bruiser.png",
+		"blood_color": Color("a93f55"),
 	},
 ]
 const BOSS_TYPE: Dictionary = {
@@ -129,13 +138,13 @@ const BOSS_TYPE: Dictionary = {
 	"base_damage": 4, "damage_per_wave": 0.0, "speed": 72.0,
 	"size": 2.4, "behavior": &"boss", "elite": true, "texture": preload("res://assets/sprites/boss.png"),
 	"reference_path": "enemies/colossus.png",
+	"blood_color": Color("9c54d8"),
 }
 const SHOP_SLOTS: int = 4
 
 ## Combinación de armas: dos del mismo id y tier se fusionan en la siguiente.
 ## El daño se duplica por tier, así fusionar dos armas conserva el daño total y
 ## libera un espacio. La tienda sólo vende tier I: el resto se combina.
-const ELITE_WAVE_INTERVAL: int = 4
 const MAX_WEAPON_TIER: int = 4
 const TIER_NAMES: Array[String] = ["", "I", "II", "III", "IV"]
 const TIER_DAMAGE_FACTOR: Array[float] = [1.0, 2.0, 4.0, 8.0]
@@ -228,10 +237,12 @@ var _current_item: Dictionary = {}
 var _texture_cache: Dictionary = {}
 var _arena_props: Array[Dictionary] = []
 var _arena_patches: Array[Dictionary] = []
+var _arena_border_strokes: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
 var _run_recorded: bool = false
 var _elite_enemy: Enemy
+var _elite_waves: Array[int] = []
 var weapon_catalog: Array[WeaponData] = []
 var item_pool: Array[ItemData] = []
 
@@ -239,6 +250,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("game")
 	_load_catalogs()
+	_roll_elite_calendar()
 	_time_left = _wave_duration_for(wave_number)
 	player.arena_size = arena_size
 	_apply_arena_bounds()
@@ -287,21 +299,32 @@ func _process(delta: float) -> void:
 	if _time_left <= 0.0:
 		complete_wave()
 
+## Brotato no aparece de a uno: spawnear por tandas da oleadas pobladas y sube
+## el ingreso temprano, que era lo que dejaba al jugador sin armas.
+## El hueco estaba sólo al principio: las oleadas 1 a 7 eran demasiado vacías y
+## dejaban al jugador sin materiales ni armas. La segunda mitad ya tenía densidad
+## suficiente, así que vuelve a spawn individual para no inflar la experiencia.
+func _batch_size() -> int:
+	var base := 2 if wave_number <= 7 else 1
+	return maxi(1, roundi(float(base) * batch_scale))
+
 func spawn_enemy() -> void:
 	if not enemy_scene:
 		return
 	var type := _pick_enemy_type()
 	if not _enemy_type_has_capacity(type):
 		type = ENEMY_TYPES[0]
-	var count := int(type.get("group_size", 1))
+	var batch := _batch_size()
+	var count := batch + int(type.get("group_size", 1)) - 1
 	var origin := _random_spawn_position()
+	var spread := 12.0 + 3.0 * float(count)
 	for index in count:
 		if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
 			return
 		var enemy := _build_enemy(type)
 		var offset := Vector2.ZERO
 		if count > 1:
-			offset = Vector2.from_angle(TAU * float(index) / float(count)) * 15.0
+			offset = Vector2.from_angle(TAU * float(index) / float(count)) * spread
 		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
 		enemy.position = (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
 		enemies.add_child(enemy)
@@ -384,12 +407,24 @@ static func scaled_enemy_health(type: Dictionary, wave: int, growth: float) -> i
 func _scaled_damage(type: Dictionary) -> int:
 	# floor evita saltos prematuros de daño: la densidad y los nuevos roles
 	# aumentan primero la presión, y cada punto de daño llega en una oleada clara.
-	return maxi(1, floori(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
+	# La escala global permite llevar la curva al nivel de la referencia sin
+	# tocar los datos de cada rol.
+	return maxi(1, floori(
+		float(type["base_damage"])
+		+ float(type["damage_per_wave"]) * enemy_damage_growth_scale * float(wave_number - 1)
+	))
 
-## Cada cuatro oleadas aparece un bruto potenciado: más vida, más daño, aura
-## dorada y caja garantizada al morir. No reemplaza al jefe de la oleada final.
+## Calendario de élites al estilo de la referencia: la primera cae en la 11 o
+## 12, la segunda en la 14 o 15 y la tercera en la 17 o 18. Se sortea al iniciar
+## la partida para que cada run tenga un ritmo distinto.
+func _roll_elite_calendar() -> void:
+	_elite_waves.clear()
+	_elite_waves.append(11 if randi() % 2 == 0 else 12)
+	_elite_waves.append(14 if randi() % 2 == 0 else 15)
+	_elite_waves.append(17 if randi() % 2 == 0 else 18)
+
 func _is_elite_wave() -> bool:
-	return wave_number % ELITE_WAVE_INTERVAL == 0 and wave_number != total_waves
+	return _elite_waves.has(wave_number) and wave_number != total_waves
 
 func _spawn_elite() -> void:
 	if not enemy_scene:
@@ -1089,9 +1124,9 @@ func _on_player_damaged(amount: int, world_position: Vector2) -> void:
 func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, lethal: bool = false) -> void:
 	if get_tree().get_nodes_in_group("blood_effects").size() < maximum_blood_effects:
 		var burst: Variant = BLOOD_SPLATTER_SCENE.instantiate()
-		burst.setup(color, 0.55 + minf(amount * 0.12, 0.65), false)
-		burst.global_position = world_position
-		add_child(burst)
+		burst.setup(color, 0.8 + minf(amount * 0.14, 0.8), false)
+		burst.position = world_position
+		combat_effects.add_child(burst)
 	if not lethal:
 		return
 	var decals := get_tree().get_nodes_in_group("blood_decals")
@@ -1100,9 +1135,9 @@ func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, let
 		if is_instance_valid(oldest):
 			oldest.queue_free()
 	var decal: Variant = BLOOD_SPLATTER_SCENE.instantiate()
-	decal.setup(color.darkened(0.08), 0.9 + minf(amount * 0.05, 0.75), true)
-	decal.global_position = world_position
-	add_child(decal)
+	decal.setup(color.darkened(0.06), 1.15 + minf(amount * 0.06, 0.9), true)
+	decal.position = world_position
+	blood_decals.add_child(decal)
 
 func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false) -> void:
 	for node in get_tree().get_nodes_in_group("damage_numbers"):
@@ -1140,49 +1175,74 @@ func _build_arena_decor() -> void:
 	var prop_base: Color = _arena_theme.get("prop", Color(0.16, 0.19, 0.22))
 	_arena_patches.clear()
 	_arena_props.clear()
+	_arena_border_strokes.clear()
 	for index in int(arena_size.x * arena_size.y / 90000.0):
 		_arena_patches.append({
 			"pos": Vector2(rng.randf_range(0.0, arena_size.x), rng.randf_range(0.0, arena_size.y)),
 			"radius": rng.randf_range(80.0, 210.0),
+			"scale": Vector2(rng.randf_range(1.1, 2.4), rng.randf_range(0.35, 0.85)),
+			"rotation": rng.randf_range(0.0, TAU),
 			"color": Color(patch_base.r, patch_base.g, patch_base.b, rng.randf_range(0.12, 0.22)),
 		})
 	for index in int(arena_size.x * arena_size.y / 9000.0):
 		_arena_props.append({
 			"pos": Vector2(rng.randf_range(26.0, arena_size.x - 26.0), rng.randf_range(26.0, arena_size.y - 26.0)),
 			"size": rng.randf_range(1.5, 4.5),
-			"kind": rng.randi_range(0, 2),
+			"kind": rng.randi_range(0, 3),
 			"color": Color(prop_base.r, prop_base.g, prop_base.b, rng.randf_range(0.45, 0.75)),
 		})
+	# Trazos irregulares alrededor del rectángulo: comunican el límite físico sin
+	# convertir la arena en un círculo ni usar una textura gigante.
+	for pass_index in 3:
+		var inset := 8.0 + float(pass_index) * 5.0
+		var width := 3.5 - float(pass_index) * 0.7
+		var alpha := 0.78 - float(pass_index) * 0.2
+		for side in 4:
+			var points := PackedVector2Array()
+			var length := arena_size.x if side < 2 else arena_size.y
+			var steps := ceili(length / 52.0)
+			for step in steps + 1:
+				var along := minf(float(step) * length / float(steps), length)
+				var jitter := rng.randf_range(-5.0, 5.0)
+				match side:
+					0: points.append(Vector2(along, inset + jitter))
+					1: points.append(Vector2(along, arena_size.y - inset + jitter))
+					2: points.append(Vector2(inset + jitter, along))
+					_: points.append(Vector2(arena_size.x - inset + jitter, along))
+			_arena_border_strokes.append({"points": points, "width": width, "alpha": alpha})
 
 func _draw() -> void:
 	var floor_color: Color = _arena_theme.get("floor", Color("2b343d"))
 	var grid_color: Color = _arena_theme.get("grid", Color(0.36, 0.42, 0.48))
 	draw_rect(Rect2(Vector2.ZERO, arena_size), floor_color)
 	for patch in _arena_patches:
-		draw_circle(patch["pos"], float(patch["radius"]), patch["color"])
+		draw_set_transform(patch["pos"], float(patch["rotation"]), patch["scale"])
+		draw_circle(Vector2.ZERO, float(patch["radius"]), patch["color"])
+		draw_set_transform(Vector2.ZERO)
+	var grid_alpha := float(_arena_theme.get("grid_alpha", 0.08))
 	for x in range(0, int(arena_size.x), 64):
-		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(grid_color.r, grid_color.g, grid_color.b, 0.22), 1.0)
+		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha), 1.0)
 	for y in range(0, int(arena_size.y), 64):
-		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(grid_color.r, grid_color.g, grid_color.b, 0.22), 1.0)
+		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha), 1.0)
 	for prop in _arena_props:
 		var pos: Vector2 = prop["pos"]
 		var prop_size: float = prop["size"]
 		var prop_color: Color = prop["color"]
 		match int(prop["kind"]):
 			0:
+				draw_circle(pos + Vector2(1.0, 1.5), prop_size + 1.2, Color(0.0, 0.0, 0.0, 0.18))
 				draw_circle(pos, prop_size, prop_color)
+				draw_circle(pos - Vector2(prop_size * 0.25, prop_size * 0.25), prop_size * 0.32, prop_color.lightened(0.18))
 			1:
-				draw_rect(Rect2(pos - Vector2(prop_size, prop_size * 0.5), Vector2(prop_size * 2.0, prop_size)), prop_color)
+				draw_line(pos - Vector2(prop_size * 1.8, 0.0), pos + Vector2(prop_size * 1.8, -prop_size * 0.5), prop_color, 1.4, true)
+			2:
+				for dot in 3:
+					draw_circle(pos + Vector2(float(dot - 1) * prop_size, sin(float(dot)) * prop_size), prop_size * 0.45, prop_color)
 			_:
-				draw_line(pos - Vector2(prop_size, 0.0), pos + Vector2(prop_size, -prop_size * 0.6), prop_color, 1.5)
-	# Marco de la arena: relleno oscuro, filo claro y sombra interior en escalones.
-	draw_rect(Rect2(Vector2.ZERO, arena_size), floor_color.darkened(0.78), false, 16.0)
-	draw_rect(Rect2(Vector2(8.0, 8.0), arena_size - Vector2(16.0, 16.0)), Color(grid_color.r, grid_color.g, grid_color.b, 0.5), false, 2.0)
-	for step in 3:
-		var inset := 16.0 + float(step) * 10.0
-		draw_rect(
-			Rect2(Vector2(inset, inset), arena_size - Vector2(inset * 2.0, inset * 2.0)),
-			Color(0.0, 0.0, 0.0, 0.16 - float(step) * 0.045),
-			false,
-			10.0
-		)
+				draw_line(pos - Vector2(prop_size, prop_size), pos + Vector2(prop_size, prop_size), prop_color, 1.3, true)
+				draw_line(pos + Vector2(-prop_size, prop_size), pos + Vector2(prop_size, -prop_size), prop_color, 1.3, true)
+	var border_color: Color = _arena_theme.get("border", floor_color.darkened(0.45))
+	for stroke in _arena_border_strokes:
+		draw_polyline(stroke["points"], Color(border_color.r, border_color.g, border_color.b, float(stroke["alpha"])), float(stroke["width"]), true)
+	# Sombra interior tenue: refuerza el límite sin tapar los trazos pintados.
+	draw_rect(Rect2(Vector2.ZERO, arena_size), Color(0.0, 0.0, 0.0, 0.28), false, 10.0)

@@ -59,6 +59,8 @@ func _start() -> void:
 	game.enemy_spawn_interval = float(overrides.get("spawn", game.enemy_spawn_interval))
 	game.minimum_spawn_interval = float(overrides.get("minspawn", game.minimum_spawn_interval))
 	game.maximum_enemies = int(overrides.get("maxenemies", game.maximum_enemies))
+	game.batch_scale = float(overrides.get("batch", game.batch_scale))
+	game.enemy_damage_growth_scale = float(overrides.get("dmgscale", game.enemy_damage_growth_scale))
 	game.opening_spawn_interval_multiplier = float(overrides.get("opening", game.opening_spawn_interval_multiplier))
 	game.closing_spawn_interval_multiplier = float(overrides.get("closing", game.closing_spawn_interval_multiplier))
 	game.weapon_slot_cost_growth = float(overrides.get("slotcost", game.weapon_slot_cost_growth))

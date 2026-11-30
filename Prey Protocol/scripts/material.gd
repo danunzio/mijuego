@@ -25,6 +25,9 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 
 func _draw() -> void:
+	draw_set_transform(Vector2(0.0, 8.0), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, 8.0, Color(0.0, 0.0, 0.0, 0.34))
+	draw_set_transform(Vector2.ZERO)
 	draw_circle(Vector2.ZERO, 13.0, Color(0.45, 0.94, 0.54, 0.15))
 	var points := PackedVector2Array([Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)])
 	draw_colored_polygon(points, Color("74f08a"))

@@ -16,8 +16,11 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Superficie procedural tipo coto de caza: base clara pintada, manchas acuareladas, piedras, arañazos, restos pequeños y perímetro irregular de múltiples trazos sin cambiar la arena rectangular.
+- Sombras de contacto para materiales y cajas, coherentes con las sombras existentes de jugador y enemigos.
 - Sistema procedural de sangre: ráfagas breves en impactos, manchas alienígenas persistentes al eliminar enemigos y salpicadura roja al recibir daño el jugador.
 - Límites configurables de manchas y efectos activos, reciclaje de las manchas más antiguas y limpieza automática entre oleadas.
+- Sangre diferenciada por rol enemigo: violeta, turquesa, rosa, verde, carmesí y púrpura de jefe; las manchas usan capas dedicadas para quedar visibles sobre el suelo y debajo de los combatientes.
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
 - Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
@@ -203,3 +206,8 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Incorporada la filosofía visual y de interfaz basada en el enfoque minimalista de Blobfish Games, con el estado de cada pilar en el prototipo.
 - Documentada la política de control de versiones: publicar solo con autorización explícita.
 - Incorporado este changelog para documentar cambios relevantes en adelante.
+### Salpicaduras orgánicas
+
+- Se reemplazaron las acumulaciones de círculos por manchas poligonales irregulares.
+- Los impactos ahora combinan un núcleo dentado, chorros direccionales y microgotas dispersas.
+- Las manchas persistentes se aplanan sobre el suelo y conservan el color propio de cada enemigo.

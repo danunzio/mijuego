@@ -24,6 +24,9 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 
 func _draw() -> void:
+	draw_set_transform(Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, 11.0, Color(0.0, 0.0, 0.0, 0.38))
+	draw_set_transform(Vector2.ZERO)
 	draw_circle(Vector2.ZERO, 16.0, Color(0.71, 0.43, 1.0, 0.16))
 	draw_rect(Rect2(-9, -8, 18, 16), Color("b56dff"))
 	draw_rect(Rect2(-7, -6, 14, 12), Color("42255f"))
