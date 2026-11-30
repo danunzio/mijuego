@@ -127,22 +127,24 @@ const BOSS_TYPE: Dictionary = {
 	"reference_path": "enemies/colossus.png",
 }
 const SHOP_SLOTS: int = 4
-const WEAPON_CATALOG: Array[Dictionary] = [
-	{"id": &"sidearm", "title": "PISTOLA AUXILIAR", "description": "Equilibrada y fiable", "cost": 6, "damage": 1, "interval": 0.4, "range": 250.0, "reference_path": "weapons/pistol.png", "icon_path": "weapons/pistol_icon.png"},
-	{"id": &"repeater", "title": "REPETIDORA", "description": "Dispara rápido a corta distancia", "cost": 10, "damage": 1, "interval": 0.24, "range": 210.0, "reference_path": "weapons/smg.png", "icon_path": "weapons/smg_icon.png"},
-	{"id": &"cannon", "title": "CAÑÓN DE MANO", "description": "Lento, potente y de largo alcance", "cost": 14, "damage": 3, "interval": 0.9, "range": 310.0, "reference_path": "weapons/rocket_launcher.png", "icon_path": "weapons/rocket_launcher_icon.png"},
+## Los catálogos viven en recursos tipados: agregar un arma u objeto es crear un
+## .tres, sin tocar este archivo.
+const WEAPON_PATHS: Array[String] = [
+	"res://resources/weapons/sidearm.tres",
+	"res://resources/weapons/repeater.tres",
+	"res://resources/weapons/cannon.tres",
 ]
-const ITEM_POOL: Array[Dictionary] = [
-	{"id": &"bio_plate", "title": "PLACA BIOLÓGICA", "description": "+1 vida máxima y recuperas 1 HP", "rarity": 0, "cost": 6, "icon_path": "items/metal_plate.png"},
-	{"id": &"armor_plate", "title": "PLACA COMPUESTA", "description": "+3 vida máxima y recuperas 3 HP", "rarity": 1, "cost": 12, "icon_path": "items/helmet.png"},
-	{"id": &"stimulant", "title": "ESTIMULANTE", "description": "+8% velocidad de movimiento", "rarity": 0, "cost": 7, "icon_path": "items/adrenaline.png"},
-	{"id": &"adrenal", "title": "ADRENALINA", "description": "+10% velocidad de ataque", "rarity": 1, "cost": 12, "icon_path": "items/coffee.png"},
-	{"id": &"scope", "title": "MIRA TÁCTICA", "description": "+30 px de alcance a todas las armas", "rarity": 0, "cost": 7, "icon_path": "items/scope.png"},
-	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+15% daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "items/heavy_bullets.png"},
-	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+15% daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "items/energy_bracelet.png"},
-	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "items/metal_detector.png"},
-	{"id": &"crit_lens", "title": "MIRA DE PRECISIÓN", "description": "+12% probabilidad de crítico", "rarity": 1, "cost": 13, "icon_path": "items/night_goggles.png"},
-	{"id": &"ceramic_armor", "title": "PLACA DE CERÁMICA", "description": "+3 armadura: reduce el daño recibido", "rarity": 1, "cost": 12, "icon_path": "items/warrior_helmet.png"},
+const ITEM_PATHS: Array[String] = [
+	"res://resources/items/bio_plate.tres",
+	"res://resources/items/armor_plate.tres",
+	"res://resources/items/stimulant.tres",
+	"res://resources/items/adrenal.tres",
+	"res://resources/items/scope.tres",
+	"res://resources/items/experimental_ammo.tres",
+	"res://resources/items/overcharger.tres",
+	"res://resources/items/magnetizer.tres",
+	"res://resources/items/crit_lens.tres",
+	"res://resources/items/ceramic_armor.tres",
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -207,10 +209,13 @@ var _arena_patches: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
 var _run_recorded: bool = false
+var weapon_catalog: Array[WeaponData] = []
+var item_pool: Array[ItemData] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("game")
+	_load_catalogs()
 	_time_left = _wave_duration_for(wave_number)
 	player.arena_size = arena_size
 	_apply_arena_bounds()
@@ -277,6 +282,24 @@ func spawn_enemy() -> void:
 		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
 		enemy.position = (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
 		enemies.add_child(enemy)
+
+## Carga los catálogos desde recursos. Si un .tres falta o está roto, avisa y
+## sigue: el juego no debe romperse por un archivo de datos.
+func _load_catalogs() -> void:
+	weapon_catalog.clear()
+	item_pool.clear()
+	for path in WEAPON_PATHS:
+		var weapon := load(path) as WeaponData
+		if weapon:
+			weapon_catalog.append(weapon)
+		else:
+			push_warning("No se pudo cargar el arma: %s" % path)
+	for path in ITEM_PATHS:
+		var item := load(path) as ItemData
+		if item:
+			item_pool.append(item)
+		else:
+			push_warning("No se pudo cargar el objeto: %s" % path)
 
 func _pick_enemy_type() -> Dictionary:
 	var candidates: Array[Dictionary] = []
@@ -584,21 +607,23 @@ func _roll_weighted_item(excluded_ids: Array[StringName] = []) -> Dictionary:
 		target_rarity = 2
 	elif rarity_roll >= 0.70:
 		target_rarity = 1
-	var candidates: Array[Dictionary] = []
-	for item in ITEM_POOL:
-		if int(item["rarity"]) == target_rarity and not excluded_ids.has(StringName(item["id"])):
+	var candidates: Array[ItemData] = []
+	for item in item_pool:
+		if item.rarity == target_rarity and not excluded_ids.has(item.id):
 			candidates.append(item)
 	if candidates.is_empty():
-		for item in ITEM_POOL:
-			if not excluded_ids.has(StringName(item["id"])):
+		for item in item_pool:
+			if not excluded_ids.has(item.id):
 				candidates.append(item)
-	var result: Dictionary
-	if candidates.is_empty():
-		result = (ITEM_POOL[0] as Dictionary).duplicate()
-	else:
-		result = (candidates.pick_random() as Dictionary).duplicate()
-	result["icon"] = _reference_texture(String(result.get("icon_path", "")), null)
-	return result
+	var chosen: ItemData = item_pool[0] if candidates.is_empty() else candidates.pick_random()
+	return {
+		"id": chosen.id,
+		"title": chosen.title,
+		"description": chosen.description,
+		"rarity": chosen.rarity,
+		"cost": chosen.cost,
+		"icon": _reference_texture(chosen.icon_path, null),
+	}
 
 func _show_next_item() -> void:
 	if _pending_items.is_empty():
@@ -671,7 +696,7 @@ func _refresh_shop() -> void:
 func _roll_shop_offers() -> Array[Dictionary]:
 	var offers: Array[Dictionary] = []
 	if player.weapon_count() < 6:
-		offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+		offers.append(_make_weapon_offer(weapon_catalog.pick_random()))
 	var used_item_ids: Array[StringName] = []
 	for index in 2:
 		var passive := _roll_weighted_item(used_item_ids)
@@ -680,33 +705,33 @@ func _roll_shop_offers() -> Array[Dictionary]:
 	while offers.size() < SHOP_SLOTS:
 		var roll := randf()
 		if player.weapon_count() < 6 and roll < 0.4:
-			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+			offers.append(_make_weapon_offer(weapon_catalog.pick_random()))
 		elif player.weapon_count() >= 2 and player.weapon_count() < 6 and roll < 0.6:
 			offers.append(_make_sell_offer())
 		elif player.weapon_count() > 0:
 			offers.append(_make_upgrade_offer())
-		elif used_item_ids.size() < ITEM_POOL.size():
+		elif used_item_ids.size() < item_pool.size():
 			var passive := _roll_weighted_item(used_item_ids)
 			used_item_ids.append(StringName(passive["id"]))
 			offers.append(_make_item_offer(passive))
 		else:
-			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
+			offers.append(_make_weapon_offer(weapon_catalog.pick_random()))
 	offers.shuffle()
 	return offers
 
-func _make_weapon_offer(weapon: Dictionary) -> Dictionary:
+func _make_weapon_offer(weapon: WeaponData) -> Dictionary:
 	var occupied_slots := maxi(player.weapon_count() - 1, 0)
 	var slot_multiplier := 1.0 + float(occupied_slots) * weapon_slot_cost_growth
 	var wave_multiplier := 1.0 + float(maxi(wave_number - 1, 0)) * shop_wave_cost_growth
 	var offer := {
 		"kind": &"weapon",
-		"title": weapon["title"],
+		"title": weapon.title,
 		"description": "%s\nDAÑO %d · CAD %.2f s\nALCANCE %d px" % [
-			weapon["description"], weapon["damage"], weapon["interval"], roundi(weapon["range"]),
+			weapon.description, roundi(weapon.damage), weapon.interval, roundi(weapon.attack_range),
 		],
-		"cost": maxi(1, ceili(float(weapon["cost"]) * slot_multiplier * wave_multiplier)),
+		"cost": maxi(1, ceili(float(weapon.cost) * slot_multiplier * wave_multiplier)),
 		"weapon": weapon,
-		"icon": _reference_texture(String(weapon.get("icon_path", "")), null),
+		"icon": _reference_texture(weapon.icon_path, null),
 	}
 	return _with_rarity(offer, 0)
 
@@ -725,7 +750,7 @@ func _make_item_offer(item: Dictionary) -> Dictionary:
 func _make_upgrade_offer() -> Dictionary:
 	var weapon := _random_weapon()
 	if weapon == null:
-		return _make_item_offer(ITEM_POOL.pick_random())
+		return _make_item_offer(_roll_weighted_item())
 	var damage_route := randf() < 0.5
 	var offer := {
 		"kind": &"upgrade",
@@ -744,7 +769,7 @@ func _scaled_shop_cost(base_cost: int) -> int:
 func _make_sell_offer() -> Dictionary:
 	var weapon := _random_weapon()
 	if weapon == null:
-		return _make_item_offer(ITEM_POOL.pick_random())
+		return _make_item_offer(_roll_weighted_item())
 	var offer := {
 		"kind": &"sell",
 		"title": "VENDER · %s" % weapon.display_name,
@@ -809,16 +834,16 @@ func _on_shop_reroll_requested() -> void:
 	player.stats_changed.emit()
 	_refresh_shop()
 
-func _buy_weapon(weapon: Dictionary, cost: int) -> void:
+func _buy_weapon(weapon: WeaponData, cost: int) -> void:
 	player.materials -= cost
 	var gun := GUN_SCENE.instantiate() as AutoGun
-	gun.display_name = String(weapon["title"])
-	gun.damage = float(weapon["damage"])
-	gun.fire_interval = float(weapon["interval"])
-	gun.attack_range = float(weapon["range"])
+	gun.display_name = weapon.title
+	gun.damage = weapon.damage
+	gun.fire_interval = weapon.interval
+	gun.attack_range = weapon.attack_range
 	gun.sell_value = maxi(cost / 2, 1)
-	gun.weapon_texture = _reference_texture(String(weapon.get("reference_path", "")), null)
-	_configure_weapon_presentation(gun, StringName(weapon["id"]))
+	gun.weapon_texture = _reference_texture(weapon.reference_path, null)
+	_configure_weapon_presentation(gun, weapon.id)
 	player.get_node("Weapons").add_child(gun)
 	player.refresh_weapon_layout()
 

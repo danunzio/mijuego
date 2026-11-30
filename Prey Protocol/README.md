@@ -259,6 +259,9 @@ Prey Protocol/
 ├── shaders/
 │   ├── flash.gdshader
 │   └── vignette.gdshader
+├── resources/
+│   ├── weapons/
+│   └── items/
 ├── scenes/
 │   ├── main_menu.tscn
 │   ├── main.tscn
@@ -282,7 +285,7 @@ Prey Protocol/
     └── make_sprites.py
 ```
 
-La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
+Las armas y los objetos viven en `resources/` como recursos tipados (`WeaponData`, `ItemData`): agregar contenido es crear un `.tres` y sumarlo a la lista de rutas. La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
 
 ## Control de versiones
 

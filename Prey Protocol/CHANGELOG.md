@@ -18,6 +18,8 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Los catálogos de armas y objetos pasan de `const Array[Dictionary]` a recursos tipados (`WeaponData`, `ItemData`) guardados en `resources/`. Agregar contenido nuevo es crear un `.tres`, sin tocar `main.gd`.
+- Cada arma declara su `tier` en el recurso, listo para la combinación.
 - Estadística de **crítico**: probabilidad acumulable (máximo 100%) y multiplicador ×2. Cada disparo hace su propia tirada.
 - Estadística de **armadura** con reducción decreciente: 15 puntos equivalen a la mitad del daño recibido y nunca se alcanza la inmunidad.
 - Los críticos se muestran en naranja, con signo de exclamación y tamaño mayor que el daño normal.

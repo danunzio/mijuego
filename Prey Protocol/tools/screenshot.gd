@@ -38,6 +38,8 @@ func _process(_delta: float) -> bool:
 		game.wave_number = target_wave
 		game._refresh_arena_theme()
 		_populate()
+		if OS.get_cmdline_user_args().has("--shop"):
+			game._open_shop()
 		return false
 	if frame == 45:
 		var image := root.get_texture().get_image()

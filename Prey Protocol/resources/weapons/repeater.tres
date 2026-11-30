@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"repeater"
+title = "REPETIDORA"
+description = "Dispara rápido a corta distancia"
+cost = 10
+damage = 1
+interval = 0.24
+attack_range = 210
+tier = 1
+reference_path = "weapons/smg.png"
+icon_path = "weapons/smg_icon.png"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sidearm"
+title = "PISTOLA AUXILIAR"
+description = "Equilibrada y fiable"
+cost = 6
+damage = 1
+interval = 0.4
+attack_range = 250
+tier = 1
+reference_path = "weapons/pistol.png"
+icon_path = "weapons/pistol_icon.png"
