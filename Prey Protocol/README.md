@@ -60,7 +60,7 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
 | Feedback | Flash, onda de muerte, números flotantes con contorno, sacudida, sombras de contacto y avisos de ataque | — |
 | Profundidad | Orden por Y entre jugador y enemigos; viñeteado de pantalla | — |
-| Interfaz | Texto claro con contorno, paneles sobrios y banda superior de contraste | Iconos de estadísticas |
+| Interfaz | Texto claro con contorno, iconos vectoriales de vida, nivel y materiales, y banda superior de contraste | — |
 
 El prototipo incluye además efectos sonoros sintéticos originales generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo.
 

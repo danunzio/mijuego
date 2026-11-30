@@ -16,6 +16,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Iconos vectoriales en el HUD —corazón de vida, estrella de nivel y diamante de materiales— dibujados por código en `scripts/hud_icon.gd`, sin depender de assets externos.
 - Piso de arena con manchas de terreno y escombros generados por procedimiento con semilla fija, más un marco con sombra interior en escalones.
 - Viñeteado de pantalla mediante shader para concentrar la lectura en el centro.
 - Banda de oscurecimiento detrás del HUD superior, para separar interfaz y mundo.

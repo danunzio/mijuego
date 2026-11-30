@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/hud_icon.gd" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 14.0
@@ -104,9 +105,9 @@ mouse_filter = 2
 color = Color(0.02, 0.03, 0.045, 0.5)
 
 [node name="TopLeft" type="VBoxContainer" parent="."]
-offset_left = 24.0
+offset_left = 48.0
 offset_top = 20.0
-offset_right = 354.0
+offset_right = 378.0
 offset_bottom = 136.0
 theme_override_constants/separation = 4
 
@@ -124,6 +125,16 @@ show_percentage = false
 theme_override_styles/background = SubResource("StyleBox_health_bg")
 theme_override_styles/fill = SubResource("StyleBox_health_fill")
 
+[node name="HeartIcon" type="Control" parent="TopLeft/HealthBar"]
+custom_minimum_size = Vector2(20, 20)
+offset_left = -26.0
+offset_top = 1.0
+offset_right = -6.0
+offset_bottom = 21.0
+script = ExtResource("2")
+icon = "heart"
+color = Color(1, 0.36, 0.43, 1)
+
 [node name="LevelLabel" type="Label" parent="TopLeft"]
 unique_name_in_owner = true
 text = "NIVEL 1"
@@ -135,6 +146,16 @@ max_value = 5.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBox_health_bg")
 theme_override_styles/fill = SubResource("StyleBox_xp_fill")
+
+[node name="StarIcon" type="Control" parent="TopLeft/ExperienceBar"]
+custom_minimum_size = Vector2(18, 18)
+offset_left = -24.0
+offset_top = -1.0
+offset_right = -6.0
+offset_bottom = 17.0
+script = ExtResource("2")
+icon = "star"
+color = Color(0.49, 0.9, 1, 1)
 
 [node name="TopCenter" type="VBoxContainer" parent="."]
 offset_left = 565.0
@@ -181,15 +202,25 @@ max_value = 320.0
 value = 320.0
 show_percentage = false
 
-[node name="MaterialsLabel" type="Label" parent="."]
-unique_name_in_owner = true
-offset_left = 860.0
-offset_top = 24.0
+[node name="MaterialsRow" type="HBoxContainer" parent="."]
+offset_left = 850.0
+offset_top = 22.0
 offset_right = 1256.0
-offset_bottom = 52.0
+offset_bottom = 54.0
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="MaterialIcon" type="Control" parent="MaterialsRow"]
+custom_minimum_size = Vector2(20, 20)
+size_flags_vertical = 4
+script = ExtResource("2")
+icon = "diamond"
+color = Color(0.45, 0.94, 0.54, 1)
+
+[node name="MaterialsLabel" type="Label" parent="MaterialsRow"]
+unique_name_in_owner = true
 theme_override_font_sizes/font_size = 18
 text = "MATERIALES  0"
-horizontal_alignment = 2
 
 [node name="CratesLabel" type="Label" parent="."]
 unique_name_in_owner = true
