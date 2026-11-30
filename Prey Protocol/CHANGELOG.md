@@ -4,8 +4,29 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La pausa reconoce directamente la tecla física `Esc`, incluso cuando `ui_cancel` no está serializada o un control de la interfaz tiene el foco.
+- Jugador, armas, enemigos, proyectiles, pickups y efectos de combate usan procesamiento pausable explícito; el menú ya no deja la partida ejecutándose detrás.
+- Se añadió una prueba headless de regresión que verifica que el jugador se congele al pausar y vuelva a moverse al reanudar.
+- La aparición de enemigos ahora comienza con una apertura más tranquila y acelera progresivamente hacia el final de cada oleada.
+- Se limitaron a seis los tiradores y a cinco los cargadores simultáneos para evitar combinaciones injustas; ambos límites son configurables desde el Inspector.
+- El precio de las armas escala con los espacios ocupados; armas, objetos y servicios también escalan con la oleada para que la economía conserve decisiones durante toda la partida.
+- El daño enemigo usa escalones enteros conservadores: la densidad y los nuevos roles aumentan primero la presión antes de sumar otro punto por impacto.
+
 ### Añadido
 
+- Estelas, núcleo luminoso y resplandor pulsante diferenciados para proyectiles de pistola, repetidora y cañón.
+- Saldo e inventario de armas visibles en la tienda.
+- Animación procedural del jugador con respiración y balanceo en reposo, rebote y compresión al moverse, transiciones suaves y seguimiento parcial de las armas.
+
+### Mejorado
+
+- Se retiraron las piernas procedurales superpuestas porque los PNG actuales ya incluyen sus propias extremidades; el movimiento vuelve a depender de la deformación del sprite completo.
+- Las ofertas de tienda ahora se renderizan como tarjetas compuestas con icono, encabezado, rareza, descripción adaptable y precio independiente, evitando desbordes bajo el panel lateral.
+- El panel de estadísticas usa una tabla compacta de dos columnas con colores funcionales para vida, daño, armas y materiales.
+- Tarjetas de tienda con mayor contraste, separación visual, iconos más grandes y estado de selección destacado.
+- Barras de vida y experiencia con colores y bordes más legibles durante el combate.
 - Biblioteca externa de arte de referencia configurable por ruta absoluta (`reference_root`), con cache en memoria, espejo interno y fallback automático a los sprites originales.
 - Efectos sonoros sintéticos originales para armas, impactos, daño, materiales, cajas, niveles, oleadas y compras.
 - Contador de cajas recogidas y mejoras pendientes durante el combate.
@@ -36,6 +57,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Corregido
 
+- La tienda no ofrece ventas como relleno cuando el jugador ya ocupa las seis armas: sin una oferta de reemplazo en la misma visita, vender era una trampa que sólo quitaba DPS.
 - `enemy_health_growth` quedaba en 1,15 por defecto mientras la documentación indicaba 1,06; corregido a 1,06.
 - Corregida la configuración del ancho de íconos de tienda para Godot 4.7 (`icon_max_width` como constante de tema).
 - Evitadas muertes y recompensas duplicadas cuando varios proyectiles impactan al mismo enemigo en un único frame.

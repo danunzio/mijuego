@@ -25,7 +25,7 @@ signal character_selected(character_id: StringName)
 @onready var upgrade_panel: PanelContainer = %UpgradePanel
 @onready var upgrade_buttons: Array[Button] = [%UpgradeButton1, %UpgradeButton2, %UpgradeButton3]
 @onready var stats_panel: PanelContainer = %StatsPanel
-@onready var stats_text: Label = %StatsText
+@onready var stats_text: RichTextLabel = %StatsText
 @onready var pause_panel: PanelContainer = %PausePanel
 @onready var shop_panel: PanelContainer = %ShopPanel
 @onready var shop_buttons: Array[Button] = [%ShopButton1, %ShopButton2, %ShopButton3, %ShopButton4]
@@ -109,7 +109,16 @@ func update_stats(player: Player) -> void:
 	var damage := roundi(primary.effective_damage()) if primary else 0
 	var cadence := primary.effective_interval() if primary else 0.0
 	var reach := roundi(primary.effective_range()) if primary else 0
-	stats_text.text = "PERSONAJE   %s\n\nNIVEL   %d\n\nVIDA   %d / %d\n\nVELOCIDAD   %d px/s\n\nDAÑO PRINCIPAL   %d\n\nCADENCIA   %.2f s\n\nALCANCE   %d px\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+	stats_text.text = "[table=2][cell][color=#8d9aa5]PERSONAJE[/color][/cell][cell][right][color=#f1f6fa]%s[/color][/right][/cell]" % player.character_name
+	stats_text.text += "[cell][color=#8d9aa5]NIVEL[/color][/cell][cell][right][color=#55e6ff]%d[/color][/right][/cell]" % player.level
+	stats_text.text += "[cell][color=#8d9aa5]VIDA[/color][/cell][cell][right][color=#ff6b72]%d / %d[/color][/right][/cell]" % [player.health, player.max_health]
+	stats_text.text += "[cell][color=#8d9aa5]VELOCIDAD[/color][/cell][cell][right]%d px/s[/right][/cell]" % roundi(player.move_speed)
+	stats_text.text += "[cell][color=#8d9aa5]DAÑO PRINCIPAL[/color][/cell][cell][right][color=#ffe36e]%d[/color][/right][/cell]" % damage
+	stats_text.text += "[cell][color=#8d9aa5]CADENCIA[/color][/cell][cell][right]%.2f s[/right][/cell]" % cadence
+	stats_text.text += "[cell][color=#8d9aa5]ALCANCE[/color][/cell][cell][right]%d px[/right][/cell]" % reach
+	stats_text.text += "[cell][color=#8d9aa5]ARMAS[/color][/cell][cell][right][color=#55e6ff]%d / 6[/color][/right][/cell]" % guns
+	stats_text.text += "[cell][color=#8d9aa5]MATERIALES[/color][/cell][cell][right][color=#66ff8a]%d[/color][/right][/cell][/table]" % player.materials
+	stats_text.tooltip_text = "Personaje: %s | Nivel: %d | Vida: %d/%d | Velocidad: %d | Daño: %d | Cadencia: %.2f | Alcance: %d | Armas: %d/6 | Materiales: %d" % [
 		player.character_name,
 		player.level,
 		player.health,
@@ -167,6 +176,8 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 	stats_panel.visible = true
 	dimmer.visible = true
 	%ShopTitle.text = "TIENDA · OLEADA %d" % wave
+	%ShopBalanceLabel.text = "◆  %d MATERIALES" % player.materials
+	%ShopWeaponsLabel.text = _weapon_inventory_text(player)
 	%NextWaveButton.text = "COMENZAR OLEADA %d" % (wave + 1)
 	for index in shop_buttons.size():
 		var button := shop_buttons[index]
@@ -176,17 +187,105 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 		button.visible = true
 		var offer: Dictionary = offers[index]
 		var was_purchased: bool = purchased.has(index)
-		button.text = _shop_button_text(offer, was_purchased)
+		button.text = ""
 		button.disabled = _shop_offer_disabled(offer, was_purchased, player)
-		button.icon = offer.get("icon") as Texture2D
-		button.add_theme_constant_override("icon_max_width", 52)
-		button.expand_icon = true
-		button.add_theme_color_override("font_color", offer["rarity_color"])
+		button.icon = null
+		button.tooltip_text = _shop_button_text(offer, was_purchased)
+		_render_shop_card(button, offer, was_purchased)
 		button.set_meta("slot", index)
 	%ShopRerollButton.text = "REROLL · %d M" % reroll_cost
 	%ShopRerollButton.disabled = player.materials < reroll_cost
 	update_stats(player)
 	%NextWaveButton.grab_focus()
+
+func _weapon_inventory_text(player: Player) -> String:
+	var names: PackedStringArray = []
+	for child in player.get_node("Weapons").get_children():
+		var gun := child as AutoGun
+		if gun:
+			names.append(gun.display_name)
+	return "ARMAS  %d / 6\n%s" % [player.weapon_count(), "  ·  ".join(names)]
+
+func _render_shop_card(button: Button, offer: Dictionary, was_purchased: bool) -> void:
+	for child in button.get_children():
+		button.remove_child(child)
+		child.queue_free()
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(column)
+	var header := HBoxContainer.new()
+	header.custom_minimum_size = Vector2(0, 72)
+	header.add_theme_constant_override("separation", 10)
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(header)
+	var icon := TextureRect.new()
+	icon.texture = offer.get("icon") as Texture2D
+	icon.custom_minimum_size = Vector2(64, 64)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(icon)
+	var heading := VBoxContainer.new()
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(heading)
+	var title := Label.new()
+	title.text = String(offer["title"])
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color("f1f6fa"))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_child(title)
+	var category := Label.new()
+	category.text = "%s · %s" % [offer["rarity_name"], _shop_kind_name(StringName(offer["kind"]))]
+	category.add_theme_font_size_override("font_size", 13)
+	category.add_theme_color_override("font_color", offer["rarity_color"])
+	category.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_child(category)
+	var separator := HSeparator.new()
+	separator.modulate = offer["rarity_color"]
+	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(separator)
+	var description := Label.new()
+	description.text = String(offer["description"])
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	description.add_theme_font_size_override("font_size", 14)
+	description.add_theme_color_override("font_color", Color("d3dce3"))
+	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(description)
+	var action := Label.new()
+	action.custom_minimum_size = Vector2(0, 42)
+	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	action.add_theme_font_size_override("font_size", 18)
+	action.add_theme_color_override("font_color", Color("66ff8a"))
+	action.text = _shop_action_text(offer, was_purchased)
+	action.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(action)
+	button.add_child(margin)
+
+func _shop_kind_name(kind: StringName) -> String:
+	match kind:
+		&"item": return "OBJETO"
+		&"upgrade": return "SERVICIO"
+		&"sell": return "VENTA"
+		_: return "ARMA"
+
+func _shop_action_text(offer: Dictionary, was_purchased: bool) -> String:
+	if was_purchased:
+		return "COMPRADA"
+	if StringName(offer["kind"]) == &"sell":
+		return "VENDER  ·  +%d M" % int(offer["payout"])
+	return "COMPRAR  ·  %d M" % int(offer["cost"])
 
 func _shop_button_text(offer: Dictionary, was_purchased: bool) -> String:
 	var kind_name := "ARMA"
@@ -202,7 +301,7 @@ func _shop_button_text(offer: Dictionary, was_purchased: bool) -> String:
 		action = "COMPRADA"
 	elif StringName(offer["kind"]) == &"sell":
 		action = "VENDER · +%d M" % int(offer["payout"])
-	return "%s\n%s · %s\n\n%s\n\n%s" % [
+	return "%s\n%s · %s\n────────────\n%s\n\n%s" % [
 		offer["title"], offer["rarity_name"], kind_name, offer["description"], action,
 	]
 

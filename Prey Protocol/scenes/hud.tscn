@@ -1,8 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
 bg_color = Color(0.035, 0.055, 0.075, 0.94)
 border_width_left = 2
 border_width_top = 2
@@ -13,6 +17,80 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_health_bg"]
+bg_color = Color(0.07, 0.075, 0.085, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.02, 0.025, 0.03, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_health_fill"]
+bg_color = Color(0.82, 0.08, 0.1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_xp_fill"]
+bg_color = Color(0.2, 0.85, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_shop_card"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.015, 0.02, 0.026, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.18, 0.22, 0.27, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_shop_hover"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.045, 0.075, 0.095, 0.99)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.35, 0.9, 1, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_shop_disabled"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.02, 0.025, 0.03, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.12, 0.14, 0.16, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -26,6 +104,7 @@ theme_override_constants/separation = 4
 
 [node name="HealthLabel" type="Label" parent="TopLeft"]
 unique_name_in_owner = true
+theme_override_constants/outline_size = 4
 text = "10 / 10 HP"
 
 [node name="HealthBar" type="ProgressBar" parent="TopLeft"]
@@ -34,6 +113,8 @@ custom_minimum_size = Vector2(330, 22)
 max_value = 10.0
 value = 10.0
 show_percentage = false
+theme_override_styles/background = SubResource("StyleBox_health_bg")
+theme_override_styles/fill = SubResource("StyleBox_health_fill")
 
 [node name="LevelLabel" type="Label" parent="TopLeft"]
 unique_name_in_owner = true
@@ -44,6 +125,8 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 16)
 max_value = 5.0
 show_percentage = false
+theme_override_styles/background = SubResource("StyleBox_health_bg")
+theme_override_styles/fill = SubResource("StyleBox_xp_fill")
 
 [node name="TopCenter" type="VBoxContainer" parent="."]
 offset_left = 565.0
@@ -298,6 +381,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 290)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+alignment = 0
+clip_text = true
 text = "VIDA REFORZADA\n\n+2 vida máxima\n\nELEGIR"
 
 [node name="UpgradeButton2" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
@@ -305,6 +394,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 290)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+alignment = 0
+clip_text = true
 text = "MOVILIDAD\n\n+10% velocidad\n\nELEGIR"
 
 [node name="UpgradeButton3" type="Button" parent="UpgradePanel/UpgradeLayout/UpgradeButtons"]
@@ -312,15 +407,21 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 290)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+alignment = 0
+clip_text = true
 text = "MUNICIÓN PESADA\n\n+1 daño\n\nELEGIR"
 
 [node name="ShopPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 offset_left = 25.0
-offset_top = 90.0
+offset_top = 25.0
 offset_right = 930.0
-offset_bottom = 650.0
+offset_bottom = 695.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="ShopLayout" type="VBoxContainer" parent="ShopPanel"]
@@ -339,6 +440,14 @@ theme_override_font_sizes/font_size = 17
 text = "Armas, objetos y servicios a cambio de materiales"
 horizontal_alignment = 1
 
+[node name="ShopBalanceLabel" type="Label" parent="ShopPanel/ShopLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.45, 1, 0.55, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "◆  0 MATERIALES"
+horizontal_alignment = 1
+
 [node name="ShopButtons" type="HBoxContainer" parent="ShopPanel/ShopLayout"]
 size_flags_vertical = 3
 theme_override_constants/separation = 12
@@ -346,30 +455,58 @@ alignment = 1
 
 [node name="ShopButton1" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 300)
+custom_minimum_size = Vector2(200, 315)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+theme_override_styles/disabled = SubResource("StyleBox_shop_disabled")
+alignment = 0
+clip_text = true
 text = "PISTOLA AUXILIAR\n\nEquilibrada y fiable\n\nDAÑO 1 · CADENCIA 0.40 s\nALCANCE 250 px\n\nCOMPRAR · 6 M"
 
 [node name="ShopButton2" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+theme_override_styles/disabled = SubResource("StyleBox_shop_disabled")
+alignment = 0
+clip_text = true
 text = "REPETIDORA\n\nDispara rápidamente\n\nDAÑO 1 · CADENCIA 0.24 s\nALCANCE 210 px\n\nCOMPRAR · 10 M"
 
 [node name="ShopButton3" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+theme_override_styles/disabled = SubResource("StyleBox_shop_disabled")
+alignment = 0
+clip_text = true
 text = "CAÑÓN DE MANO\n\nLento y potente\n\nDAÑO 3 · CADENCIA 0.90 s\nALCANCE 310 px\n\nCOMPRAR · 14 M"
 
 [node name="ShopButton4" type="Button" parent="ShopPanel/ShopLayout/ShopButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 300)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBox_shop_card")
+theme_override_styles/hover = SubResource("StyleBox_shop_hover")
+theme_override_styles/pressed = SubResource("StyleBox_shop_hover")
+theme_override_styles/focus = SubResource("StyleBox_shop_hover")
+theme_override_styles/disabled = SubResource("StyleBox_shop_disabled")
+alignment = 0
+clip_text = true
 text = "PLACA BIOLÓGICA\nCOMÚN · OBJETO\n\n+1 vida máxima\n\nCOMPRAR · 6 M"
 
 [node name="ShopRerollButton" type="Button" parent="ShopPanel/ShopLayout"]
@@ -377,6 +514,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 theme_override_font_sizes/font_size = 19
 text = "REROLL · 2 M"
+
+[node name="ShopWeaponsLabel" type="Label" parent="ShopPanel/ShopLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+theme_override_colors/font_color = Color(0.78, 0.84, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "ARMAS  1 / 6\nPISTOLA"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="NextWaveButton" type="Button" parent="ShopPanel/ShopLayout"]
 unique_name_in_owner = true
@@ -388,9 +534,9 @@ text = "COMENZAR OLEADA 2"
 unique_name_in_owner = true
 visible = false
 offset_left = 950.0
-offset_top = 90.0
+offset_top = 25.0
 offset_right = 1255.0
-offset_bottom = 650.0
+offset_bottom = 695.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="StatsLayout" type="VBoxContainer" parent="StatsPanel"]
@@ -402,14 +548,15 @@ theme_override_font_sizes/font_size = 28
 text = "ESTADÍSTICAS"
 horizontal_alignment = 1
 
-[node name="StatsText" type="Label" parent="StatsPanel/StatsLayout"]
+[node name="StatsText" type="RichTextLabel" parent="StatsPanel/StatsLayout"]
 unique_name_in_owner = true
 size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
 theme_override_font_sizes/font_size = 16
-text = "NIVEL   1\n\nVIDA   10 / 10\n\nVELOCIDAD   300 px/s\n\nDAÑO PRINCIPAL   1\n\nCADENCIA   0.40 s\n\nALCANCE   250 px\n\nARMAS   1 / 6\n\nMATERIALES   0"
-horizontal_alignment = 1
-vertical_alignment = 1
+text = "[table=2][cell]NIVEL[/cell][cell][right]1[/right][/cell][cell]VIDA[/cell][cell][right]10 / 10[/right][/cell][cell]VELOCIDAD[/cell][cell][right]300 px/s[/right][/cell][cell]DAÑO[/cell][cell][right]1[/right][/cell][cell]CADENCIA[/cell][cell][right]0.40 s[/right][/cell][cell]ALCANCE[/cell][cell][right]250 px[/right][/cell][cell]ARMAS[/cell][cell][right]1 / 6[/right][/cell][cell]MATERIALES[/cell][cell][right]0[/right][/cell][/table]"
 
 [node name="PausePanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

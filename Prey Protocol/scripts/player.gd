@@ -9,6 +9,18 @@ signal damaged(amount: int, world_position: Vector2)
 @export var arena_size: Vector2 = Vector2(1920.0, 1080.0)
 @export var arena_margin: float = 22.0
 
+@export_category("Procedural Animation")
+@export var idle_bob_height: float = 2.2
+@export var idle_bob_speed: float = 2.4
+@export var idle_sway: float = 0.025
+@export var idle_breath_amount: float = 0.018
+@export var move_bob_height: float = 5.0
+@export var move_bob_speed: float = 10.0
+@export var move_lean: float = 0.14
+@export var move_squash_amount: float = 0.07
+@export var animation_smoothing: float = 14.0
+@export_range(0.0, 1.0, 0.05) var weapon_bob_follow: float = 0.65
+
 @export_category("Debug")
 @export var bot_controlled: bool = false
 
@@ -39,10 +51,21 @@ var _hit_pop: float = 0.0
 var _base_move_speed: float = 300.0
 
 @onready var sprite: Sprite2D = $Sprite
+@onready var weapons_visual: Node2D = $Weapons
 var _sprite_base_scale: Vector2
+var _sprite_base_position: Vector2
+var _weapons_base_position: Vector2
+var _animation_time: float = 0.0
+var _move_cycle: float = 0.0
+var _movement_blend: float = 0.0
 
 func _ready() -> void:
+	# Main procesa siempre para recibir Esc; el jugador debe cortar física y
+	# animación cuando SceneTree está pausado en lugar de heredar ese modo.
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_sprite_base_scale = sprite.scale
+	_sprite_base_position = sprite.position
+	_weapons_base_position = weapons_visual.position
 	_base_move_speed = move_speed
 	max_health = starting_max_health
 	health = max_health
@@ -62,13 +85,34 @@ func _physics_process(delta: float) -> void:
 
 func _update_visual(delta: float, input_direction: Vector2) -> void:
 	var speed_ratio := clampf(velocity.length() / maxf(move_speed, 1.0), 0.0, 1.0)
-	var lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * 0.16
-	sprite.rotation = lerpf(sprite.rotation, lean, minf(delta * 12.0, 1.0))
-	var target_scale := Vector2(
-		_sprite_base_scale.x * (1.0 + 0.07 * speed_ratio + 0.1 * _hit_pop),
-		_sprite_base_scale.y * (1.0 - 0.07 * speed_ratio + 0.1 * _hit_pop),
+	_animation_time += delta
+	_move_cycle += delta * move_bob_speed * speed_ratio
+	var smoothing := 1.0 - exp(-animation_smoothing * delta)
+	_movement_blend = lerpf(_movement_blend, speed_ratio, smoothing)
+
+	var idle_wave := sin(_animation_time * idle_bob_speed)
+	var move_wave := sin(_move_cycle)
+	var footfall := absf(move_wave)
+	var idle_offset := idle_wave * idle_bob_height
+	var move_offset := -footfall * move_bob_height
+	var vertical_offset := lerpf(idle_offset, move_offset, _movement_blend)
+	sprite.position = sprite.position.lerp(_sprite_base_position + Vector2(0.0, vertical_offset), smoothing)
+	weapons_visual.position = weapons_visual.position.lerp(
+		_weapons_base_position + Vector2(0.0, vertical_offset * weapon_bob_follow), smoothing
 	)
-	sprite.scale = sprite.scale.lerp(target_scale, minf(delta * 12.0, 1.0))
+
+	var direction_lean := clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0) * move_lean
+	var idle_rotation := idle_wave * idle_sway
+	var target_rotation := lerpf(idle_rotation, direction_lean, _movement_blend)
+	sprite.rotation = lerp_angle(sprite.rotation, target_rotation, smoothing)
+
+	var idle_breath := idle_wave * idle_breath_amount * (1.0 - _movement_blend)
+	var move_squash := footfall * move_squash_amount * _movement_blend
+	var target_scale := Vector2(
+		_sprite_base_scale.x * (1.0 - idle_breath + move_squash + 0.1 * _hit_pop),
+		_sprite_base_scale.y * (1.0 + idle_breath - move_squash + 0.1 * _hit_pop),
+	)
+	sprite.scale = sprite.scale.lerp(target_scale, smoothing)
 	if absf(input_direction.x) > 0.05:
 		sprite.flip_h = input_direction.x < 0.0
 	var flicker := _invulnerability_left > 0.0 and int(_invulnerability_left * 12.0) % 2 == 0

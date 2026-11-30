@@ -9,6 +9,7 @@ var received_by_player: bool = true
 var total_damage: int = 0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("damage_numbers")
 
 func setup(amount: int, world_position: Vector2, player_damage: bool = true, target_id: int = 0) -> void:

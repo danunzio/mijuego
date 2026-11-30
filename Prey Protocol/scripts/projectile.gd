@@ -9,15 +9,19 @@ var damage: float = 1.0
 var projectile_color: Color = Color("ffe36e")
 var projectile_radius: float = 5.0
 var projectile_style: StringName = &"bullet"
+var _visual_time: float = 0.0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("projectiles")
 	body_entered.connect(_on_body_entered)
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	_visual_time += delta
 	global_position += direction * speed * delta
 	lifetime -= delta
+	queue_redraw()
 	if lifetime <= 0.0:
 		queue_free()
 
@@ -27,11 +31,21 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 
 func _draw() -> void:
+	var pulse := 0.85 + sin(_visual_time * 24.0) * 0.15
 	match projectile_style:
 		&"rapid":
-			draw_rect(Rect2(-7.0, -2.0, 14.0, 4.0), projectile_color)
+			draw_line(Vector2(-22.0, 0.0), Vector2(5.0, 0.0), Color(projectile_color, 0.16), 9.0, true)
+			draw_line(Vector2(-17.0, 0.0), Vector2(7.0, 0.0), Color(projectile_color, 0.55), 4.0, true)
+			draw_line(Vector2(-7.0, 0.0), Vector2(8.0, 0.0), projectile_color.lightened(0.45), 2.0, true)
 		&"heavy":
+			draw_line(Vector2(-26.0, 0.0), Vector2(-2.0, 0.0), Color(projectile_color, 0.2), projectile_radius * 1.8, true)
+			draw_circle(Vector2.ZERO, projectile_radius + 5.0 * pulse, Color(projectile_color, 0.18))
 			draw_circle(Vector2.ZERO, projectile_radius + 2.0, projectile_color.darkened(0.45))
 			draw_circle(Vector2.ZERO, projectile_radius, projectile_color)
+			draw_circle(Vector2(2.0, -2.0), maxf(projectile_radius * 0.35, 1.5), Color.WHITE)
 		_:
+			draw_line(Vector2(-18.0, 0.0), Vector2(1.0, 0.0), Color(projectile_color, 0.18), projectile_radius * 2.2, true)
+			draw_line(Vector2(-13.0, 0.0), Vector2(3.0, 0.0), Color(projectile_color, 0.55), projectile_radius, true)
+			draw_circle(Vector2.ZERO, projectile_radius + 3.0 * pulse, Color(projectile_color, 0.2))
 			draw_circle(Vector2.ZERO, projectile_radius, projectile_color)
+			draw_circle(Vector2(1.5, -1.5), maxf(projectile_radius * 0.35, 1.2), Color.WHITE)

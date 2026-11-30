@@ -20,6 +20,11 @@ extends Node2D
 @export var spawn_interval_reduction_per_wave: float = 0.045
 @export var minimum_spawn_interval: float = 0.40
 @export var maximum_enemies: int = 100
+@export_range(1.0, 3.0, 0.05) var opening_spawn_interval_multiplier: float = 1.65
+@export_range(0.5, 1.0, 0.05) var closing_spawn_interval_multiplier: float = 0.80
+@export_range(0.5, 3.0, 0.1) var wave_pressure_curve: float = 1.35
+@export var maximum_ranged_enemies: int = 6
+@export var maximum_charging_enemies: int = 5
 @export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.06
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
@@ -28,6 +33,8 @@ extends Node2D
 @export var shop_reroll_base_cost: int = 2
 @export var shop_reroll_step: int = 2
 @export var weapon_upgrade_cost: int = 8
+@export_range(0.0, 1.5, 0.05) var weapon_slot_cost_growth: float = 0.75
+@export_range(0.0, 0.2, 0.01) var shop_wave_cost_growth: float = 0.08
 
 @export_category("Feedback")
 @export var maximum_damage_numbers: int = 40
@@ -231,6 +238,8 @@ func spawn_enemy() -> void:
 	if not enemy_scene:
 		return
 	var type := _pick_enemy_type()
+	if not _enemy_type_has_capacity(type):
+		type = ENEMY_TYPES[0]
 	var count := int(type.get("group_size", 1))
 	var origin := _random_spawn_position()
 	for index in count:
@@ -260,6 +269,22 @@ func _pick_enemy_type() -> Dictionary:
 			return type
 	return candidates[0]
 
+func _enemy_type_has_capacity(type: Dictionary) -> bool:
+	var behavior := StringName(type.get("behavior", &"chase"))
+	var limit := -1
+	if behavior == &"shooter":
+		limit = maximum_ranged_enemies
+	elif behavior == &"charger":
+		limit = maximum_charging_enemies
+	if limit < 0:
+		return true
+	var active := 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Enemy
+		if enemy and enemy.behavior == behavior:
+			active += 1
+	return active < limit
+
 func _build_enemy(type: Dictionary) -> Enemy:
 	var enemy := enemy_scene.instantiate() as Enemy
 	enemy.target = player
@@ -284,7 +309,9 @@ static func scaled_enemy_health(type: Dictionary, wave: int, growth: float) -> i
 	return maxi(1, roundi(linear * pow(maxf(growth, 1.0), float(steps))))
 
 func _scaled_damage(type: Dictionary) -> int:
-	return maxi(1, roundi(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
+	# floor evita saltos prematuros de daño: la densidad y los nuevos roles
+	# aumentan primero la presión, y cada punto de daño llega en una oleada clara.
+	return maxi(1, floori(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
 
 func _spawn_boss() -> void:
 	if not enemy_scene:
@@ -303,7 +330,12 @@ func _on_boss_died() -> void:
 		complete_wave()
 
 func _current_spawn_interval() -> float:
-	return maxf(enemy_spawn_interval - float(wave_number - 1) * spawn_interval_reduction_per_wave, minimum_spawn_interval)
+	var base_interval := enemy_spawn_interval - float(wave_number - 1) * spawn_interval_reduction_per_wave
+	var duration := _wave_duration_for(wave_number)
+	var progress := clampf(1.0 - (_time_left / maxf(duration, 0.01)), 0.0, 1.0)
+	var pressure := pow(progress, wave_pressure_curve)
+	var pressure_multiplier := lerpf(opening_spawn_interval_multiplier, closing_spawn_interval_multiplier, pressure)
+	return maxf(base_interval * pressure_multiplier, minimum_spawn_interval)
 
 func _wave_duration_for(wave: int) -> float:
 	if wave == total_waves:
@@ -471,7 +503,7 @@ func _on_character_selected(character_id: StringName) -> void:
 	_active_character = character_id
 	hud.hide_transition()
 	_time_left = _wave_duration_for(wave_number)
-	_spawn_cooldown = 0.0
+	_spawn_cooldown = minf(1.5, _current_spawn_interval())
 	hud.update_wave(wave_number, _time_left)
 	_phase = Phase.COMBAT
 	get_tree().paused = false
@@ -617,7 +649,7 @@ func _roll_shop_offers() -> Array[Dictionary]:
 		var roll := randf()
 		if player.weapon_count() < 6 and roll < 0.4:
 			offers.append(_make_weapon_offer(WEAPON_CATALOG.pick_random()))
-		elif player.weapon_count() >= 2 and roll < 0.6:
+		elif player.weapon_count() >= 2 and player.weapon_count() < 6 and roll < 0.6:
 			offers.append(_make_sell_offer())
 		elif player.weapon_count() > 0:
 			offers.append(_make_upgrade_offer())
@@ -631,13 +663,16 @@ func _roll_shop_offers() -> Array[Dictionary]:
 	return offers
 
 func _make_weapon_offer(weapon: Dictionary) -> Dictionary:
+	var occupied_slots := maxi(player.weapon_count() - 1, 0)
+	var slot_multiplier := 1.0 + float(occupied_slots) * weapon_slot_cost_growth
+	var wave_multiplier := 1.0 + float(maxi(wave_number - 1, 0)) * shop_wave_cost_growth
 	var offer := {
 		"kind": &"weapon",
 		"title": weapon["title"],
 		"description": "%s\nDAÑO %d · CAD %.2f s\nALCANCE %d px" % [
 			weapon["description"], weapon["damage"], weapon["interval"], roundi(weapon["range"]),
 		],
-		"cost": int(weapon["cost"]),
+		"cost": maxi(1, ceili(float(weapon["cost"]) * slot_multiplier * wave_multiplier)),
 		"weapon": weapon,
 		"icon": _reference_texture(String(weapon.get("icon_path", "")), null),
 	}
@@ -649,7 +684,7 @@ func _make_item_offer(item: Dictionary) -> Dictionary:
 		"kind": &"item",
 		"title": item["title"],
 		"description": item["description"],
-		"cost": int(item["cost"]),
+		"cost": _scaled_shop_cost(int(item["cost"])),
 		"item_id": item["id"],
 		"icon": _reference_texture(String(item.get("icon_path", "")), fallback_icon),
 	}
@@ -664,11 +699,15 @@ func _make_upgrade_offer() -> Dictionary:
 		"kind": &"upgrade",
 		"title": "MEJORA · %s" % weapon.display_name,
 		"description": "+15% daño" if damage_route else "−10% de cadencia",
-		"cost": weapon_upgrade_cost,
+		"cost": _scaled_shop_cost(weapon_upgrade_cost),
 		"weapon_path": weapon.get_path(),
 		"stat": &"damage" if damage_route else &"speed",
 	}
 	return _with_rarity(offer, 1)
+
+func _scaled_shop_cost(base_cost: int) -> int:
+	var wave_multiplier := 1.0 + float(maxi(wave_number - 1, 0)) * shop_wave_cost_growth
+	return maxi(1, ceili(float(base_cost) * wave_multiplier))
 
 func _make_sell_offer() -> Dictionary:
 	var weapon := _random_weapon()
@@ -803,7 +842,7 @@ func _start_next_wave() -> void:
 	wave_number += 1
 	player.recover_between_waves()
 	_time_left = _wave_duration_for(wave_number)
-	_spawn_cooldown = 0.0
+	_spawn_cooldown = minf(1.5, _current_spawn_interval())
 	player.position = arena_size * 0.5
 	hud.hide_transition()
 	hud.update_wave(wave_number, _time_left)
@@ -812,10 +851,18 @@ func _start_next_wave() -> void:
 	if wave_number == total_waves:
 		_spawn_boss()
 
-## Se usa _input y no polling en _process: el evento llega aunque otro nodo
-## procese antes, y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
+## Se usa _input y no polling en _process: el evento llega aunque un Control
+## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
+## Escape se comprueba también por código físico porque ui_cancel puede no estar
+## serializada en project.godot en proyectos creados con distintas plantillas.
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	var escape_pressed := false
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		escape_pressed = key_event.pressed and not key_event.echo and (
+			key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
+		)
+	if not escape_pressed and not event.is_action_pressed("ui_cancel", false):
 		return
 	if _phase == Phase.COMBAT:
 		_pause_game()

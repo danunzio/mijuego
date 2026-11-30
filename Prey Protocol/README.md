@@ -150,6 +150,12 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |
 | Aparición de enemigos | 1,15 s, −0,045 s por oleada, mínimo 0,40 s |
+| Presión intra-oleada | ×1,65 al inicio y ×0,80 al cierre sobre el intervalo base, con curva de potencia 1,35 |
+| Tope de tiradores / cargadores simultáneos | 6 / 5 |
+| Coste de arma por espacio ocupado | +75 % por arma adicional |
+| Escalado de precios de tienda por oleada | +8 % por oleada |
+| Presión dentro de la oleada | Intervalo ×1,65 al inicio → ×0,80 al cierre, curva 1,35 |
+| Límites de enemigos especiales | 6 tiradores y 5 cargadores simultáneos |
 | Duración de oleada | 20 s, +5 s por oleada, tope 60 s; oleada 20: 90 s |
 | Materiales por enemigo | 1 |
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
@@ -161,6 +167,8 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 
 Los valores siguen siendo ajustables desde el Inspector mediante propiedades exportadas. Las cifras por personaje y por rol están en las tablas de las secciones anteriores.
+
+Los precios de armas aumentan un 75 % por cada espacio ya ocupado. Armas, objetos y servicios incorporan además un crecimiento de precio del 8 % por oleada. El objetivo es que completar los seis espacios sea una decisión de construcción progresiva y no una consecuencia automática de comprar todas las ofertas tempranas.
 
 ## Desarrollo y ejecución
 
@@ -175,7 +183,7 @@ Se usa el renderizador Compatibility, sin dependencias externas.
 
 ### Arte provisional
 
-Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: inclinación al desplazarse, estiramiento y aplanado según la velocidad, volteo horizontal según la dirección y destello blanco al recibir daño. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: respiración y balanceo en reposo; rebote, inclinación, compresión y volteo horizontal al desplazarse; transición suave entre estados y destello blanco al recibir daño. Como los PNG actuales ya incluyen piernas, se anima el cuerpo completo sin superponer extremidades adicionales. Las armas acompañan parcialmente el rebote sin alterar su puntería. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
 ### Arte de referencia local
 
@@ -207,7 +215,7 @@ Como la ruta absoluta no existe en otras máquinas, **este modo es exclusivament
 Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-fps 60 --script res://tools/balance_sim.gd -- --waves=20
 ```
 
-Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.06`, `--speed=1`.
+Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--opening=1.65`, `--closing=0.8`, `--slotcost=0.75`, `--wavecost=0.08`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.06`, `--speed=1`, `--debugshop=1`.
 
 Para comparar dos configuraciones con las mismas tiradas, fijar la semilla antes de `--path` con `--seed=N`. Sin semilla, la tienda introduce variaciones grandes entre corridas.
 

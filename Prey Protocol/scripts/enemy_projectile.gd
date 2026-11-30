@@ -8,6 +8,7 @@ var direction: Vector2 = Vector2.RIGHT
 var damage: int = 1
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("projectiles")
 	body_entered.connect(_on_body_entered)
 	queue_redraw()

@@ -48,6 +48,10 @@ func _start() -> void:
 	game.enemy_spawn_interval = float(overrides.get("spawn", game.enemy_spawn_interval))
 	game.minimum_spawn_interval = float(overrides.get("minspawn", game.minimum_spawn_interval))
 	game.maximum_enemies = int(overrides.get("maxenemies", game.maximum_enemies))
+	game.opening_spawn_interval_multiplier = float(overrides.get("opening", game.opening_spawn_interval_multiplier))
+	game.closing_spawn_interval_multiplier = float(overrides.get("closing", game.closing_spawn_interval_multiplier))
+	game.weapon_slot_cost_growth = float(overrides.get("slotcost", game.weapon_slot_cost_growth))
+	game.shop_wave_cost_growth = float(overrides.get("wavecost", game.shop_wave_cost_growth))
 	game.wave_duration = float(overrides.get("wavedur", game.wave_duration))
 	game.wave_duration_growth = float(overrides.get("wavegrowth", game.wave_duration_growth))
 	game.maximum_wave_duration = float(overrides.get("maxwavedur", game.maximum_wave_duration))
@@ -107,7 +111,7 @@ func _update_bot() -> void:
 			continue
 		var offset := player.global_position - enemy.global_position
 		var distance := offset.length()
-		if distance > 0.01 and distance < 260.0:
+		if distance > 0.01 and distance < 150.0:
 			avoidance += offset / (distance * distance) * 70.0
 	var direction := avoidance.normalized()
 	if direction == Vector2.ZERO:
@@ -156,6 +160,11 @@ func _choose_upgrade() -> void:
 ## Compra por prioridad y no por orden de slot: con orden de slot el bot podía
 ## gastar en objetos y quedarse sin comprar el arma, y moría con una sola arma.
 func _buy_greedy() -> void:
+	if overrides.has("debugshop"):
+		var summary := []
+		for offer in game._shop_offers:
+			summary.append("%s:%s" % [String(offer["kind"]), str(offer.get("cost", 0))])
+		print("SHOP w=%d mat=%d bolsa=%d armas=%d offers=[%s]" % [game.wave_number, player.materials, game._material_bag, player.weapon_count(), ", ".join(summary)])
 	for attempt in 12:
 		var slot := _best_affordable_slot()
 		if slot < 0:

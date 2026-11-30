@@ -45,8 +45,10 @@ position = Vector2(1290, 360)
 shape = SubResource("RectangleShape2D_vertical")
 
 [node name="Enemies" type="Node2D" parent="."]
+process_mode = 1
 
 [node name="Player" parent="." instance=ExtResource("2")]
+process_mode = 1
 position = Vector2(640, 360)
 
 [node name="HUD" parent="." instance=ExtResource("4")]
