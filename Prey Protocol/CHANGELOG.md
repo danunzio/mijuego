@@ -18,6 +18,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Oleada de élite cada cuatro: aparece un bruto potenciado (doble vida, +1 daño, 25 % más grande) con aura dorada, barra dorada y caja garantizada al morir. El HUD anuncia la oleada en naranja.
+- Ajustes de audio y pantalla desde el menú principal: volumen maestro y pantalla completa, persistidos junto al progreso.
+- La escena de arranque aplica el volumen y el modo de pantalla guardados.
 - Sistema de tiers de arma (I–IV) y combinación: al comprar un arma que coincide en id y tier con otra que ya tenés, ambas se fusionan en una del tier siguiente. La nueva hereda las mejoras de la anterior y libera un espacio.
 - El daño se duplica por tier, de modo que fusionar conserva el daño total y gana un espacio: el tier IV se alcanza combinando, no comprando.
 - La tienda sólo vende tier I; con las seis armas ocupadas sólo ofrece armas que puedan fusionarse y la tarjeta lo indica con `FUSIONA`.

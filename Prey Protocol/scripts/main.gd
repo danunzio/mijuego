@@ -131,6 +131,7 @@ const SHOP_SLOTS: int = 4
 ## Combinación de armas: dos del mismo id y tier se fusionan en la siguiente.
 ## El daño se duplica por tier, así fusionar dos armas conserva el daño total y
 ## libera un espacio. La tienda sólo vende tier I: el resto se combina.
+const ELITE_WAVE_INTERVAL: int = 4
 const MAX_WEAPON_TIER: int = 4
 const TIER_NAMES: Array[String] = ["", "I", "II", "III", "IV"]
 const TIER_DAMAGE_FACTOR: Array[float] = [1.0, 2.0, 4.0, 8.0]
@@ -217,6 +218,7 @@ var _arena_patches: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
 var _run_recorded: bool = false
+var _elite_enemy: Enemy
 var weapon_catalog: Array[WeaponData] = []
 var item_pool: Array[ItemData] = []
 
@@ -247,7 +249,7 @@ func _ready() -> void:
 	hud.character_selected.connect(_on_character_selected)
 	_on_player_stats_changed()
 	hud.update_crates(_pending_item_count)
-	hud.update_wave(wave_number, _time_left, _biome_name())
+	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.CHARACTER_SELECT
 	get_tree().paused = true
 	hud.show_character_select(_resolved_characters())
@@ -268,7 +270,7 @@ func _process(delta: float) -> void:
 	if _spawn_cooldown <= 0.0:
 		spawn_enemy()
 		_spawn_cooldown = _current_spawn_interval()
-	hud.update_wave(wave_number, _time_left, _biome_name())
+	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	if _time_left <= 0.0:
 		complete_wave()
 
@@ -369,6 +371,29 @@ func _scaled_damage(type: Dictionary) -> int:
 	# floor evita saltos prematuros de daño: la densidad y los nuevos roles
 	# aumentan primero la presión, y cada punto de daño llega en una oleada clara.
 	return maxi(1, floori(float(type["base_damage"]) + float(type["damage_per_wave"]) * float(wave_number - 1)))
+
+## Cada cuatro oleadas aparece un bruto potenciado: más vida, más daño, aura
+## dorada y caja garantizada al morir. No reemplaza al jefe de la oleada final.
+func _is_elite_wave() -> bool:
+	return wave_number % ELITE_WAVE_INTERVAL == 0 and wave_number != total_waves
+
+func _spawn_elite() -> void:
+	if not enemy_scene:
+		return
+	var elite := _build_enemy(ENEMY_TYPES[4])
+	elite.max_health = roundi(float(elite.max_health) * 2.0)
+	elite.contact_damage += 1
+	elite.projectile_damage = elite.contact_damage
+	elite.size_scale *= 1.25
+	elite.elite = true
+	elite.item_drop_chance = 1.0
+	elite.position = Vector2(arena_size.x * 0.5, arena_size.y * 0.3)
+	enemies.add_child(elite)
+	_elite_enemy = elite
+	elite.died.connect(_on_elite_died)
+
+func _on_elite_died() -> void:
+	_elite_enemy = null
 
 func _spawn_boss() -> void:
 	if not enemy_scene:
@@ -563,7 +588,7 @@ func _on_character_selected(character_id: StringName) -> void:
 	hud.hide_transition()
 	_time_left = _wave_duration_for(wave_number)
 	_spawn_cooldown = minf(1.5, _current_spawn_interval())
-	hud.update_wave(wave_number, _time_left, _biome_name())
+	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
 
@@ -941,11 +966,13 @@ func _start_next_wave() -> void:
 	_spawn_cooldown = minf(1.5, _current_spawn_interval())
 	player.position = arena_size * 0.5
 	hud.hide_transition()
-	hud.update_wave(wave_number, _time_left, _biome_name())
+	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
 	if wave_number == total_waves:
 		_spawn_boss()
+	elif _is_elite_wave():
+		_spawn_elite()
 
 ## Se usa _input y no polling en _process: el evento llega aunque un Control
 ## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.

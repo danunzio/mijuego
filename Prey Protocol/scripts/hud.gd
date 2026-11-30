@@ -82,10 +82,15 @@ func update_crates(count: int) -> void:
 	%CratesLabel.text = "CAJAS  %d" % count
 	%CratesLabel.visible = count > 0
 
-func update_wave(wave: int, time_left: float, biome: String = "") -> void:
+func update_wave(wave: int, time_left: float, biome: String = "", elite: bool = false) -> void:
 	wave_label.text = "OLEADA %d" % wave
 	if not biome.is_empty():
 		wave_label.text += "  ·  " + biome
+	if elite:
+		wave_label.text += "  ·  ÉLITE"
+		wave_label.add_theme_color_override("font_color", Color("ffb02e"))
+	else:
+		wave_label.remove_theme_color_override("font_color")
 	time_label.text = "TIEMPO  %02d" % ceili(maxf(time_left, 0.0))
 
 func show_result(victory: bool, summary: String) -> void:

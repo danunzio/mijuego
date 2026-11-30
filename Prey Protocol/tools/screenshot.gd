@@ -31,6 +31,9 @@ func _process(_delta: float) -> bool:
 		if scene_path.ends_with("main.tscn"):
 			game._on_character_selected(&"vanguard")
 		return false
+	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--settings"):
+		game._open_settings()
+		return false
 	if frame == 3 and scene_path.ends_with("main.tscn"):
 		if OS.get_cmdline_user_args().has("--fuse"):
 			game.player.materials = 300
@@ -58,17 +61,16 @@ func _process(_delta: float) -> bool:
 
 func _populate_elite_check() -> void:
 	var origin: Vector2 = game.player.global_position
-	var brute: Enemy = game._build_enemy(Game.ENEMY_TYPES[4])
-	brute.position = origin + Vector2(0.0, -150.0)
-	game.get_node("Enemies").add_child(brute)
-	brute.take_damage(brute.max_health * 0.45)
-	var charger: Enemy = game._build_enemy(Game.ENEMY_TYPES[2])
-	charger.position = origin + Vector2(210.0, 40.0)
-	game.get_node("Enemies").add_child(charger)
+	# Usa el camino real de spawn de élite, no una copia armada a mano.
+	game._spawn_elite()
+	var enemies_node: Node2D = game.get_node("Enemies")
+	var elite := enemies_node.get_child(enemies_node.get_child_count() - 1) as Enemy
+	elite.position = origin + Vector2(0.0, -150.0)
+	elite.take_damage(elite.max_health * 0.4)
 	var chaser: Enemy = game._build_enemy(Game.ENEMY_TYPES[0])
-	chaser.position = origin + Vector2(-210.0, 40.0)
-	game.get_node("Enemies").add_child(chaser)
-	print("bruto en %s (pantalla esperada y = 360 - 150)" % [brute.position])
+	chaser.position = origin + Vector2(-200.0, 60.0)
+	enemies_node.add_child(chaser)
+	print("elite: vida=%d elite=%s caja=%.2f" % [roundi(elite.max_health), str(elite.elite), elite.item_drop_chance])
 
 func _populate() -> void:
 	if OS.get_cmdline_user_args().has("--elite"):

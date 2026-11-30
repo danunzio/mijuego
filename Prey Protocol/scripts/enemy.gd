@@ -20,6 +20,7 @@ signal died
 
 @export_category("Elite")
 @export var show_health_bar: bool = false
+@export var elite: bool = false
 @export var health_bar_width: float = 54.0
 @export var health_bar_height: float = 6.0
 
@@ -184,6 +185,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 11.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.45))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if elite:
+		# Aura dorada para distinguir al élite de un bruto común.
+		draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 40, Color(1.0, 0.78, 0.25, 0.55), 3.0, true)
 	if show_health_bar and max_health > 0.0:
 		_draw_health_bar()
 
@@ -199,6 +203,8 @@ func _draw_health_bar() -> void:
 		draw_rect(Rect2(back.position, Vector2(back.size.x * ratio, back.size.y)), _health_bar_color(ratio))
 
 func _health_bar_color(ratio: float) -> Color:
+	if elite:
+		return Color(1.0, 0.78, 0.25)
 	if ratio > 0.6:
 		return Color(0.42, 0.9, 0.45)
 	if ratio > 0.3:
