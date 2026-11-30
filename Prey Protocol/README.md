@@ -84,6 +84,8 @@ El movimiento diagonal debe estar normalizado. No incorporar habilidades manuale
 
 Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modificadores propios y un arma inicial distinta; los modificadores de daño, cadencia y alcance se aplican también a las armas compradas después.
 
+Las armas tienen cuatro tiers. Comprar un arma que coincide en tipo y tier con una que ya tenés las **fusiona** en la siguiente, conservando las mejoras y liberando un espacio; el daño se duplica por tier, así que fusionar mantiene el daño total y gana un slot. La tienda sólo vende tier I: el resto se consigue combinando.
+
 Las bonificaciones porcentuales son **aditivas**: las del personaje, las mejoras de nivel, los objetos y las mejoras de tienda se suman entre sí antes de aplicarse. Ninguna fuente multiplica el intervalo ni el daño final, porque eso hacía crecer el DPS de forma compuesta y el tiempo hasta matar caía de 0,74 s a 0,03 s en la oleada 20. Las bonificaciones planas (daño del personaje, alcance en píxeles) se suman aparte.
 
 | Personaje | Vida | Velocidad | Daño | Cadencia | Alcance | Recolección | Arma inicial |
@@ -107,7 +109,7 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 - El **enjambre** aparece en tríos.
 - El **cargador** avisa con un anillo pulsante antes de embestir.
 - El **tirador** destella y crece ligeramente antes de disparar.
-La vida de cada rol combina el tramo lineal de la tabla con un factor multiplicativo común (`enemy_health_growth`, 1,06): `(vida base + crecimiento × (oleada − 1)) × 1,06^(oleada − 1)`. El tramo lineal sostiene las primeras oleadas y el factor multiplicativo persigue la escalada del jugador, que crece sobre todo al sumar armas y mejoras.
+La vida de cada rol combina el tramo lineal de la tabla con un factor multiplicativo común (`enemy_health_growth`, 1,10): `(vida base + crecimiento × (oleada − 1)) × 1,06^(oleada − 1)`. El tramo lineal sostiene las primeras oleadas y el factor multiplicativo persigue la escalada del jugador, que crece sobre todo al sumar armas y mejoras.
 
 - Los **brutos** y el **jefe** muestran una barra de vida sobre el sprite, con color según el porcentaje restante (verde, amarillo, rojo). El rol se marca con `elite` en los datos.
 - El **bruto** es lento, grande y resistente.
@@ -168,7 +170,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
 | Recuperación entre oleadas | 15 % de la vida máxima |
-| Crecimiento multiplicativo de vida enemiga | ×1,06 por oleada |
+| Crecimiento multiplicativo de vida enemiga | ×1,10 por oleada |
 | Daño por mejora | +15 % aditivo sobre el daño base del arma |
 | Crítico | 0 % base y ×2 de daño; +10 % por mejora, +12 % por objeto |
 | Armadura | Reduce el daño recibido: `daño × 15 / (15 + armadura)`, mínimo 1 |
@@ -224,7 +226,7 @@ Como la ruta absoluta no existe en otras máquinas, **este modo es exclusivament
 Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-fps 60 --script res://tools/balance_sim.gd -- --waves=20
 ```
 
-Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--opening=1.65`, `--closing=0.8`, `--slotcost=0.75`, `--wavecost=0.08`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.06`, `--speed=1`, `--debugshop=1`.
+Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--opening=1.65`, `--closing=0.8`, `--slotcost=0.75`, `--wavecost=0.08`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.10`, `--speed=1`, `--debugshop=1`.
 
 Para comparar dos configuraciones con las mismas tiradas, pasar `--seed=N` **después** de `--`: la opción `--seed` de Godot no siembra el RNG global que usa el juego. Sin semilla, la tienda introduce variaciones grandes entre corridas.
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"marksman"
+title = "RIFLE DE PRECISIÓN"
+description = "Lento, certero y de alcance largo"
+cost = 16
+damage = 2.0
+interval = 0.55
+attack_range = 300.0
+tier = 1
+reference_path = "weapons/sniper.png"
+icon_path = "weapons/sniper_icon.png"

@@ -18,6 +18,12 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Sistema de tiers de arma (I–IV) y combinación: al comprar un arma que coincide en id y tier con otra que ya tenés, ambas se fusionan en una del tier siguiente. La nueva hereda las mejoras de la anterior y libera un espacio.
+- El daño se duplica por tier, de modo que fusionar conserva el daño total y gana un espacio: el tier IV se alcanza combinando, no comprando.
+- La tienda sólo vende tier I; con las seis armas ocupadas sólo ofrece armas que puedan fusionarse y la tarjeta lo indica con `FUSIONA`.
+- El arma inicial entra en el sistema de combinación con el id de su estilo.
+- Nuevo RIFLE DE PRECISIÓN en el catálogo, para que el Tirador pueda combinar su arma inicial.
+- El crecimiento de vida enemiga sube de 1,06 a 1,10 para compensar el poder extra de la combinación.
 - Los catálogos de armas y objetos pasan de `const Array[Dictionary]` a recursos tipados (`WeaponData`, `ItemData`) guardados en `resources/`. Agregar contenido nuevo es crear un `.tres`, sin tocar `main.gd`.
 - Cada arma declara su `tier` en el recurso, listo para la combinación.
 - Estadística de **crítico**: probabilidad acumulable (máximo 100%) y multiplicador ×2. Cada disparo hace su propia tirada.

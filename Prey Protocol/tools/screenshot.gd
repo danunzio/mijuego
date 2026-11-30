@@ -32,6 +32,13 @@ func _process(_delta: float) -> bool:
 			game._on_character_selected(&"vanguard")
 		return false
 	if frame == 3 and scene_path.ends_with("main.tscn"):
+		if OS.get_cmdline_user_args().has("--fuse"):
+			game.player.materials = 300
+			game._buy_weapon(game.weapon_catalog[0], 0)
+			game._buy_weapon(game.weapon_catalog[0], 0)
+			var fused := game.player.get_node("Weapons").get_child(0) as AutoGun
+			print("tras dos compras -> armas=%d tier=%d dano=%.1f" % [game.player.weapon_count(), fused.tier, fused.damage])
+			game.player.materials = 120
 		if OS.get_cmdline_user_args().has("--crit"):
 			game.player.crit_chance = 1.0
 			game.player.armor = 6.0

@@ -25,7 +25,7 @@ extends Node2D
 @export_range(0.5, 3.0, 0.1) var wave_pressure_curve: float = 1.35
 @export var maximum_ranged_enemies: int = 6
 @export var maximum_charging_enemies: int = 5
-@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.06
+@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.10
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
 
@@ -127,12 +127,20 @@ const BOSS_TYPE: Dictionary = {
 	"reference_path": "enemies/colossus.png",
 }
 const SHOP_SLOTS: int = 4
+
+## Combinación de armas: dos del mismo id y tier se fusionan en la siguiente.
+## El daño se duplica por tier, así fusionar dos armas conserva el daño total y
+## libera un espacio. La tienda sólo vende tier I: el resto se combina.
+const MAX_WEAPON_TIER: int = 4
+const TIER_NAMES: Array[String] = ["", "I", "II", "III", "IV"]
+const TIER_DAMAGE_FACTOR: Array[float] = [1.0, 2.0, 4.0, 8.0]
 ## Los catálogos viven en recursos tipados: agregar un arma u objeto es crear un
 ## .tres, sin tocar este archivo.
 const WEAPON_PATHS: Array[String] = [
 	"res://resources/weapons/sidearm.tres",
 	"res://resources/weapons/repeater.tres",
 	"res://resources/weapons/cannon.tres",
+	"res://resources/weapons/marksman.tres",
 ]
 const ITEM_PATHS: Array[String] = [
 	"res://resources/items/bio_plate.tres",
@@ -693,10 +701,21 @@ func _open_shop() -> void:
 func _refresh_shop() -> void:
 	hud.show_shop(wave_number, _shop_offers, player, _shop_purchased, _shop_reroll_cost)
 
+## Con espacio libre ofrece un arma al azar; con las seis ocupadas sólo ofrece
+## una que el jugador pueda fusionar, para que el tier IV sea alcanzable.
+func _try_weapon_offer() -> Dictionary:
+	if player.weapon_count() >= 6:
+		for weapon in weapon_catalog:
+			if player.find_mergeable(weapon.id, 1) != null:
+				return _make_weapon_offer(weapon)
+		return {}
+	return _make_weapon_offer(weapon_catalog.pick_random())
+
 func _roll_shop_offers() -> Array[Dictionary]:
 	var offers: Array[Dictionary] = []
-	if player.weapon_count() < 6:
-		offers.append(_make_weapon_offer(weapon_catalog.pick_random()))
+	var weapon_offer := _try_weapon_offer()
+	if not weapon_offer.is_empty():
+		offers.append(weapon_offer)
 	var used_item_ids: Array[StringName] = []
 	for index in 2:
 		var passive := _roll_weighted_item(used_item_ids)
@@ -731,6 +750,7 @@ func _make_weapon_offer(weapon: WeaponData) -> Dictionary:
 		],
 		"cost": maxi(1, ceili(float(weapon.cost) * slot_multiplier * wave_multiplier)),
 		"weapon": weapon,
+		"tier": 1,
 		"icon": _reference_texture(weapon.icon_path, null),
 	}
 	return _with_rarity(offer, 0)
@@ -809,9 +829,12 @@ func _on_shop_purchase_requested(slot: int) -> void:
 		return
 	match kind:
 		&"weapon":
-			if player.weapon_count() >= 6:
+			var offer_weapon: WeaponData = offer["weapon"]
+			var merging := player.find_mergeable(offer_weapon.id, 1) != null
+			# Con las seis armas ocupadas, comprar sólo tiene sentido si fusiona.
+			if player.weapon_count() >= 6 and not merging:
 				return
-			_buy_weapon(offer["weapon"], cost)
+			_buy_weapon(offer_weapon, cost)
 		&"item":
 			player.materials -= cost
 			player.apply_found_item(StringName(offer["item_id"]))
@@ -834,13 +857,28 @@ func _on_shop_reroll_requested() -> void:
 	player.stats_changed.emit()
 	_refresh_shop()
 
+## Si hay otra arma del mismo id y tier, se fusionan: la nueva sube un tier y
+## hereda las mejoras que tenía la anterior, para no castigar la inversión.
 func _buy_weapon(weapon: WeaponData, cost: int) -> void:
 	player.materials -= cost
+	var final_tier := 1
+	var carried_damage := 0.0
+	var carried_speed := 0.0
+	var merge_target := player.find_mergeable(weapon.id, final_tier)
+	if merge_target:
+		carried_damage = merge_target.damage_percent
+		carried_speed = merge_target.attack_speed_percent
+		merge_target.free()
+		final_tier = mini(final_tier + 1, MAX_WEAPON_TIER)
 	var gun := GUN_SCENE.instantiate() as AutoGun
-	gun.display_name = weapon.title
-	gun.damage = weapon.damage
+	gun.weapon_id = weapon.id
+	gun.tier = final_tier
+	gun.display_name = "%s %s" % [weapon.title, TIER_NAMES[final_tier]]
+	gun.damage = weapon.damage * float(TIER_DAMAGE_FACTOR[final_tier - 1])
+	gun.damage_percent = carried_damage
+	gun.attack_speed_percent = carried_speed
 	gun.fire_interval = weapon.interval
-	gun.attack_range = weapon.attack_range
+	gun.attack_range = weapon.attack_range + float(final_tier - 1) * 10.0
 	gun.sell_value = maxi(cost / 2, 1)
 	gun.weapon_texture = _reference_texture(weapon.reference_path, null)
 	_configure_weapon_presentation(gun, weapon.id)

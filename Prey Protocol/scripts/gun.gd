@@ -19,6 +19,17 @@ var attack_speed_percent: float = 0.0
 @export var projectile_style: StringName = &"bullet"
 @export var weapon_texture: Texture2D
 
+## Identidad para la combinación: dos armas del mismo id y tier se fusionan.
+var weapon_id: StringName = &""
+var tier: int = 1
+
+const TIER_RING_COLORS: Array[Color] = [
+	Color(0, 0, 0, 0),
+	Color(0.35, 0.8, 1.0),
+	Color(0.76, 0.49, 1.0),
+	Color(1.0, 0.78, 0.25),
+]
+
 var owner_player: Player
 var _cooldown: float = 0.0
 var _recoil: float = 0.0
@@ -116,5 +127,8 @@ func _draw() -> void:
 				draw_rect(Rect2(-7, -5, 16, 10), weapon_color)
 				draw_rect(Rect2(5, -2, 10, 4), weapon_color.lightened(0.3))
 		draw_circle(Vector2.ZERO, 3.0, Color("eaf8ff"))
+	if tier > 1:
+		var ring_color: Color = TIER_RING_COLORS[clampi(tier, 1, TIER_RING_COLORS.size() - 1)]
+		draw_arc(Vector2.ZERO, 27.0, 0.0, TAU, 32, Color(ring_color.r, ring_color.g, ring_color.b, 0.75), 2.5, true)
 	if _recoil > 0.2:
 		draw_circle(Vector2(15.0, 0.0), 3.5 + 2.0 * _recoil, Color(projectile_color.r, projectile_color.g, projectile_color.b, _recoil * 0.9))

@@ -184,6 +184,17 @@ func primary_weapon() -> AutoGun:
 			return gun
 	return null
 
+## Devuelve el arma que puede fusionarse con otra del mismo id y tier.
+## El tier máximo no fusiona: ya está en el tope.
+func find_mergeable(weapon_id: StringName, tier: int) -> AutoGun:
+	if tier >= 4:
+		return null
+	for child in $Weapons.get_children():
+		var gun := child as AutoGun
+		if gun and gun.weapon_id == weapon_id and gun.tier == tier:
+			return gun
+	return null
+
 func refresh_weapon_layout() -> void:
 	var weapons := $Weapons.get_children()
 	for index in weapons.size():
@@ -223,6 +234,10 @@ func apply_character(data: Dictionary) -> void:
 		gun.projectile_color = weapon["color"]
 		gun.weapon_texture = weapon.get("texture") as Texture2D
 		gun.weapon_style = StringName(weapon.get("style", &"sidearm"))
+		# El arma inicial entra en el sistema de combinación con el mismo id que
+		# su estilo, para que dos pistolas iguales sí se fusionen.
+		gun.weapon_id = gun.weapon_style
+		gun.tier = 1
 		match gun.weapon_style:
 			&"repeater":
 				gun.projectile_style = &"rapid"

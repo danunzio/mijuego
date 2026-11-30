@@ -210,8 +210,8 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 		button.text = ""
 		button.disabled = _shop_offer_disabled(offer, was_purchased, player)
 		button.icon = null
-		button.tooltip_text = _shop_button_text(offer, was_purchased)
-		_render_shop_card(button, offer, was_purchased)
+		button.tooltip_text = _shop_button_text(offer, was_purchased, player)
+		_render_shop_card(button, offer, was_purchased, player)
 		button.set_meta("slot", index)
 	%ShopRerollButton.text = "REROLL · %d M" % reroll_cost
 	%ShopRerollButton.disabled = player.materials < reroll_cost
@@ -226,7 +226,7 @@ func _weapon_inventory_text(player: Player) -> String:
 			names.append(gun.display_name)
 	return "ARMAS  %d / 6\n%s" % [player.weapon_count(), "  ·  ".join(names)]
 
-func _render_shop_card(button: Button, offer: Dictionary, was_purchased: bool) -> void:
+func _render_shop_card(button: Button, offer: Dictionary, was_purchased: bool, player: Player) -> void:
 	for child in button.get_children():
 		button.remove_child(child)
 		child.queue_free()
@@ -283,12 +283,12 @@ func _render_shop_card(button: Button, offer: Dictionary, was_purchased: bool) -
 	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(description)
 	var action := Label.new()
-	action.custom_minimum_size = Vector2(0, 42)
+	action.custom_minimum_size = Vector2(0, 58)
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	action.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	action.add_theme_font_size_override("font_size", 18)
 	action.add_theme_color_override("font_color", Color("66ff8a"))
-	action.text = _shop_action_text(offer, was_purchased)
+	action.text = _shop_action_text(offer, was_purchased, player)
 	action.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(action)
 	button.add_child(margin)
@@ -300,14 +300,24 @@ func _shop_kind_name(kind: StringName) -> String:
 		&"sell": return "VENTA"
 		_: return "ARMA"
 
-func _shop_action_text(offer: Dictionary, was_purchased: bool) -> String:
+func _shop_action_text(offer: Dictionary, was_purchased: bool, player: Player) -> String:
 	if was_purchased:
 		return "COMPRADA"
 	if StringName(offer["kind"]) == &"sell":
 		return "VENDER  ·  +%d M" % int(offer["payout"])
-	return "COMPRAR  ·  %d M" % int(offer["cost"])
+	var action := "COMPRAR  ·  %d M" % int(offer["cost"])
+	if _is_mergeable(offer, player):
+		action += "\nFUSIONA"
+	return action
 
-func _shop_button_text(offer: Dictionary, was_purchased: bool) -> String:
+## Una compra fusiona si ya hay un arma del mismo id y tier.
+func _is_mergeable(offer: Dictionary, player: Player) -> bool:
+	var weapon := offer.get("weapon") as WeaponData
+	if weapon == null:
+		return false
+	return player.find_mergeable(weapon.id, int(offer.get("tier", 1))) != null
+
+func _shop_button_text(offer: Dictionary, was_purchased: bool, player: Player) -> String:
 	var kind_name := "ARMA"
 	match StringName(offer["kind"]):
 		&"item":
@@ -321,6 +331,8 @@ func _shop_button_text(offer: Dictionary, was_purchased: bool) -> String:
 		action = "COMPRADA"
 	elif StringName(offer["kind"]) == &"sell":
 		action = "VENDER · +%d M" % int(offer["payout"])
+	elif _is_mergeable(offer, player):
+		action += " · FUSIONA"
 	return "%s\n%s · %s\n────────────\n%s\n\n%s" % [
 		offer["title"], offer["rarity_name"], kind_name, offer["description"], action,
 	]
@@ -334,7 +346,9 @@ func _shop_offer_disabled(offer: Dictionary, was_purchased: bool, player: Player
 	if kind == &"sell":
 		return false
 	if kind == &"weapon" and player.weapon_count() >= 6:
-		return true
+		# Con las seis armas ocupadas, la compra sigue habilitada si fusiona.
+		if not _is_mergeable(offer, player):
+			return true
 	return player.materials < int(offer["cost"])
 
 func _on_upgrade_pressed(index: int) -> void:
