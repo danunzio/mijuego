@@ -16,6 +16,8 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Sistema procedural de sangre: ráfagas breves en impactos, manchas alienígenas persistentes al eliminar enemigos y salpicadura roja al recibir daño el jugador.
+- Límites configurables de manchas y efectos activos, reciclaje de las manchas más antiguas y limpieza automática entre oleadas.
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
 - Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
@@ -97,6 +99,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 ### Corregido
 
 - El simulador usaba la opción `--seed` de Godot, que **no siembra el RNG global**: dos corridas con la misma semilla daban resultados distintos. Ahora siembra con su propio `--seed` y las comparaciones son reproducibles.
+- El coste de arma por espacio ocupado baja de +75 % a +55 %: con el valor anterior, un cañón en la oleada 8 costaba 55 materiales cuando el jugador juntaba 42, y quedaba clavado con tres armas.
 - La tienda no ofrece ventas como relleno cuando el jugador ya ocupa las seis armas: sin una oferta de reemplazo en la misma visita, vender era una trampa que sólo quitaba DPS.
 - `enemy_health_growth` quedaba en 1,15 por defecto mientras la documentación indicaba 1,06; corregido a 1,06.
 - Corregida la configuración del ancho de íconos de tienda para Godot 4.7 (`icon_max_width` como constante de tema).

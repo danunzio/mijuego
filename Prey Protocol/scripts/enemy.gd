@@ -33,6 +33,7 @@ signal died
 @export var shoot_windup: float = 0.3
 @export var preferred_range: float = 230.0
 @export var projectile_damage: int = 1
+@export var blood_color: Color = Color("75f05a")
 
 @export_category("Charger")
 @export var charge_windup: float = 0.5
@@ -216,14 +217,16 @@ func take_damage(amount: float, crit: bool = false) -> void:
 		return
 	var applied_damage := minf(amount, maxf(health, 0.0))
 	health -= amount
+	var lethal := health <= 0.0
 	_flash_left = flash_time
 	_hit_pop = 1.0
 	if show_health_bar:
 		queue_redraw()
 	if applied_damage > 0:
 		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id(), crit)
+		get_tree().call_group("game", "spawn_blood", global_position, blood_color, applied_damage, lethal)
 		get_tree().call_group("sfx", "play_hit")
-	if health <= 0:
+	if lethal:
 		die()
 
 func die() -> void:

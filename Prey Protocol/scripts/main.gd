@@ -33,11 +33,13 @@ extends Node2D
 @export var shop_reroll_base_cost: int = 2
 @export var shop_reroll_step: int = 2
 @export var weapon_upgrade_cost: int = 8
-@export_range(0.0, 1.5, 0.05) var weapon_slot_cost_growth: float = 0.75
+@export_range(0.0, 1.5, 0.05) var weapon_slot_cost_growth: float = 0.55
 @export_range(0.0, 0.2, 0.01) var shop_wave_cost_growth: float = 0.08
 
 @export_category("Feedback")
 @export var maximum_damage_numbers: int = 40
+@export var maximum_blood_decals: int = 48
+@export var maximum_blood_effects: int = 28
 
 @export_category("Reference art")
 @export_global_dir var reference_root: String = "C:/Users/Matias/Desktop/Juego/BrotatoAssetsOriginales"
@@ -67,6 +69,7 @@ const UPGRADE_POOL: Array[Dictionary] = [
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/damage_number.tscn")
+const BLOOD_SPLATTER_SCENE: PackedScene = preload("res://scenes/blood_splatter.tscn")
 const REFERENCE_MIRROR: String = "res://assets/reference_brotato/"
 
 const RARITIES: Array[Dictionary] = [
@@ -364,6 +367,7 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	enemy.contact_damage = _scaled_damage(type)
 	enemy.projectile_damage = enemy.contact_damage
 	enemy.move_speed = float(type["speed"])
+	enemy.blood_color = type.get("blood_color", Color("75f05a"))
 	return enemy
 
 func _scaled_health(type: Dictionary) -> int:
@@ -1066,7 +1070,7 @@ func _record_run(victory: bool) -> void:
 		save.record_run(wave_number, victory)
 
 func _clear_combat_nodes() -> void:
-	for group_name in [&"enemies", &"projectiles", &"pickups"]:
+	for group_name in [&"enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals"]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			node.queue_free()
 
@@ -1075,11 +1079,30 @@ func _on_player_stats_changed() -> void:
 
 func _on_player_damaged(amount: int, world_position: Vector2) -> void:
 	camera_shake.shake(7.0, 0.2)
+	spawn_blood(world_position, Color("e32636"), float(amount) * 0.7, false)
 	if get_tree().get_nodes_in_group("damage_numbers").size() >= maximum_damage_numbers:
 		return
 	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	add_child(number)
 	number.setup(amount, world_position, true)
+
+func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, lethal: bool = false) -> void:
+	if get_tree().get_nodes_in_group("blood_effects").size() < maximum_blood_effects:
+		var burst: Variant = BLOOD_SPLATTER_SCENE.instantiate()
+		burst.setup(color, 0.55 + minf(amount * 0.12, 0.65), false)
+		burst.global_position = world_position
+		add_child(burst)
+	if not lethal:
+		return
+	var decals := get_tree().get_nodes_in_group("blood_decals")
+	if decals.size() >= maximum_blood_decals:
+		var oldest := decals.front() as Node
+		if is_instance_valid(oldest):
+			oldest.queue_free()
+	var decal: Variant = BLOOD_SPLATTER_SCENE.instantiate()
+	decal.setup(color.darkened(0.08), 0.9 + minf(amount * 0.05, 0.75), true)
+	decal.global_position = world_position
+	add_child(decal)
 
 func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false) -> void:
 	for node in get_tree().get_nodes_in_group("damage_numbers"):

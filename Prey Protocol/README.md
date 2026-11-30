@@ -43,7 +43,7 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 
 - **Retroceso del arma** al disparar, y arcos o estocadas rápidas en armas cuerpo a cuerpo.
 - **Avisos previos a los ataques enemigos**: marca en el suelo, cambio de postura o destello breve para que la reacción sea justa.
-- **Números flotantes, destellos de impacto y partículas simples**: contundencia sin llenar la pantalla de humo visual.
+- **Números flotantes, destellos de impacto, salpicaduras y partículas simples**: contundencia sin llenar la pantalla de humo visual. Los impactos generan una ráfaga breve y cada enemigo derrotado deja una mancha alienígena hasta finalizar la oleada.
 
 ### 4. Interfaz limpia y directa
 
@@ -58,7 +58,7 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Fondos sobrios | Arena de tono medio con escombros y manchas de terreno; cuatro biomas que rotan cada cinco oleadas | Más biomas |
 | Armas modulares | Armas independientes que apuntan solas, con retroceso y destello | — |
 | Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
-| Feedback | Flash, onda de muerte, números flotantes con contorno, sacudida, sombras de contacto y avisos de ataque | — |
+| Feedback | Flash, onda de muerte, números flotantes con contorno, sangre procedural, sacudida, sombras de contacto y avisos de ataque | — |
 | Profundidad | Orden por Y entre jugador y enemigos; viñeteado de pantalla | — |
 | Interfaz | Texto claro con contorno, iconos vectoriales de vida, nivel y materiales, y banda superior de contraste | — |
 
@@ -162,7 +162,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Aparición de enemigos | 1,15 s, −0,045 s por oleada, mínimo 0,40 s |
 | Presión intra-oleada | ×1,65 al inicio y ×0,80 al cierre sobre el intervalo base, con curva de potencia 1,35 |
 | Tope de tiradores / cargadores simultáneos | 6 / 5 |
-| Coste de arma por espacio ocupado | +75 % por arma adicional |
+| Coste de arma por espacio ocupado | +55 % por arma adicional |
 | Escalado de precios de tienda por oleada | +8 % por oleada |
 | Presión dentro de la oleada | Intervalo ×1,65 al inicio → ×0,80 al cierre, curva 1,35 |
 | Límites de enemigos especiales | 6 tiradores y 5 cargadores simultáneos |
