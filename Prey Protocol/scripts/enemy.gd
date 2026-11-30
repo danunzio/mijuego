@@ -226,6 +226,7 @@ func _shoot_at_player() -> void:
 	projectile.direction = global_position.direction_to(target.global_position)
 	projectile.damage = projectile_damage
 	get_tree().current_scene.add_child(projectile)
+	get_tree().call_group("sfx", "play_enemy_shot")
 
 func _fire_volley() -> void:
 	if not projectile_scene:
@@ -237,3 +238,4 @@ func _fire_volley() -> void:
 		projectile.damage = projectile_damage
 		projectile.speed = 230.0
 		get_tree().current_scene.add_child(projectile)
+	get_tree().call_group("sfx", "play_enemy_shot")

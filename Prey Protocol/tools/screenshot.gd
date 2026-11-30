@@ -8,11 +8,14 @@ extends SceneTree
 var game: Node
 var frame := 0
 var output := "res://_shot.png"
+var target_wave := 1
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			output = "res://" + arg.substr(6)
+		elif arg.begins_with("--wave="):
+			target_wave = int(arg.substr(7))
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 
@@ -25,6 +28,8 @@ func _process(_delta: float) -> bool:
 		game._on_character_selected(&"vanguard")
 		return false
 	if frame == 3:
+		game.wave_number = target_wave
+		game._refresh_arena_theme()
 		_populate()
 		return false
 	if frame == 45:

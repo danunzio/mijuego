@@ -16,6 +16,9 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Añadido
 
+- Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
+- Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- La arena cambia de bioma cada cinco oleadas —Hangar, Óxido, Vegetación y Crio—: piso, grilla, marco y escombros se recolorean y se regeneran con otra semilla, y el nombre del bioma aparece junto a la oleada.
 - Iconos vectoriales en el HUD —corazón de vida, estrella de nivel y diamante de materiales— dibujados por código en `scripts/hud_icon.gd`, sin depender de assets externos.
 - Piso de arena con manchas de terreno y escombros generados por procedimiento con semilla fija, más un marco con sombra interior en escalones.
 - Viñeteado de pantalla mediante shader para concentrar la lectura en el centro.
@@ -30,6 +33,8 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 ### Mejorado
 
+- El audio utiliza generadores aleatorios independientes para síntesis y variación de tono, por lo que ya no altera las tiradas de jugabilidad.
+- Mezcla con 18 voces, reutilización de voces libres, ganancias por categoría y límites anti-saturación para impactos y materiales consecutivos.
 - Se retiraron las piernas procedurales superpuestas porque los PNG actuales ya incluyen sus propias extremidades; el movimiento vuelve a depender de la deformación del sprite completo.
 - Las ofertas de tienda ahora se renderizan como tarjetas compuestas con icono, encabezado, rareza, descripción adaptable y precio independiente, evitando desbordes bajo el panel lateral.
 - El panel de estadísticas usa una tabla compacta de dos columnas con colores funcionales para vida, daño, armas y materiales.

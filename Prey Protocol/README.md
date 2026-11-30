@@ -18,7 +18,7 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 - **Jugabilidad primero:** validar la diversión antes de invertir en gráficos definitivos.
 - **Simplicidad:** durante el combate solo se controla el movimiento.
 - **Combate automático:** todas las armas apuntan y atacan automáticamente según su alcance y cadencia; no hay disparo, puntería ni recarga manual.
-- **Arenas simples:** superficies rectangulares más grandes que la pantalla, con cámara que sigue al jugador, sin exploración ni obstáculos complejos.
+- **Arenas simples:** superficies rectangulares más grandes que la pantalla, con cámara que sigue al jugador, sin exploración ni obstáculos complejos. La arena cambia de bioma cada cinco oleadas para marcar el avance de la partida.
 - **Progresión y rejugabilidad:** recursos, niveles, armas y mejoras que permitan construir configuraciones diferentes.
 - **Respuesta inmediata:** movimiento preciso, impactos legibles, recolección satisfactoria y reinicio rápido.
 
@@ -55,7 +55,7 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Pilar | Implementado | Pendiente |
 |---|---|---|
 | Contornos y colores planos | Sprites de 128 × 128 con borde oscuro | — |
-| Fondos sobrios | Arena de tono medio con escombros y manchas de terreno; las siluetas destacan por contraste | Variantes por arena |
+| Fondos sobrios | Arena de tono medio con escombros y manchas de terreno; cuatro biomas que rotan cada cinco oleadas | Más biomas |
 | Armas modulares | Armas independientes que apuntan solas, con retroceso y destello | — |
 | Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
 | Feedback | Flash, onda de muerte, números flotantes con contorno, sacudida, sombras de contacto y avisos de ataque | — |

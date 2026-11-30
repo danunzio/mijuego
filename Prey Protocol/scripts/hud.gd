@@ -80,8 +80,10 @@ func update_crates(count: int) -> void:
 	%CratesLabel.text = "CAJAS  %d" % count
 	%CratesLabel.visible = count > 0
 
-func update_wave(wave: int, time_left: float) -> void:
+func update_wave(wave: int, time_left: float, biome: String = "") -> void:
 	wave_label.text = "OLEADA %d" % wave
+	if not biome.is_empty():
+		wave_label.text += "  ·  " + biome
 	time_label.text = "TIEMPO  %02d" % ceili(maxf(time_left, 0.0))
 
 func show_result(victory: bool, summary: String) -> void:
