@@ -18,6 +18,11 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Estadística de **crítico**: probabilidad acumulable (máximo 100%) y multiplicador ×2. Cada disparo hace su propia tirada.
+- Estadística de **armadura** con reducción decreciente: 15 puntos equivalen a la mitad del daño recibido y nunca se alcanza la inmunidad.
+- Los críticos se muestran en naranja, con signo de exclamación y tamaño mayor que el daño normal.
+- Dos mejoras de nivel nuevas —PUNTERÍA FINA y BLINDAJE— y dos objetos de tienda —MIRA DE PRECISIÓN y PLACA DE CERÁMICA—.
+- El panel de estadísticas muestra crítico y armadura.
 - Menú principal con `JUGAR` y `SALIR`, construido por código y consistente con la paleta del juego.
 - Progreso persistente en `user://progress.cfg`: mejor oleada, partidas jugadas y victorias. La partida se registra una sola vez, incluso si se gana y después se pierde en modo sin fin.
 - Botón `MENÚ PRINCIPAL` en el panel de pausa.

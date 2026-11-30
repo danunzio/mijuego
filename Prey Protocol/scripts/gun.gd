@@ -48,6 +48,12 @@ func effective_interval() -> float:
 func apply_damage_percent(percent: float) -> void:
 	damage_percent += percent
 
+func effective_crit_chance() -> float:
+	return clampf(owner_player.crit_chance, 0.0, 1.0) if is_instance_valid(owner_player) else 0.0
+
+func effective_crit_multiplier() -> float:
+	return maxf(owner_player.crit_multiplier, 1.0) if is_instance_valid(owner_player) else 1.0
+
 func effective_damage() -> float:
 	if not is_instance_valid(owner_player):
 		return maxf(damage * (1.0 + damage_percent), 1.0)
@@ -82,7 +88,9 @@ func fire(target: Enemy) -> void:
 	var bullet := projectile_scene.instantiate() as Bullet
 	bullet.global_position = global_position
 	bullet.direction = global_position.direction_to(target.global_position)
-	bullet.damage = effective_damage()
+	var crit := randf() < effective_crit_chance()
+	bullet.damage = effective_damage() * (effective_crit_multiplier() if crit else 1.0)
+	bullet.is_crit = crit
 	bullet.speed = projectile_speed
 	bullet.projectile_color = projectile_color
 	bullet.projectile_radius = projectile_radius

@@ -60,6 +60,8 @@ const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"damage", "title": "MUNICIÓN PESADA", "description": "+15% daño"},
 	{"id": &"fire_rate", "title": "MECANISMO RÁPIDO", "description": "+10% velocidad de ataque"},
 	{"id": &"range", "title": "SENSORES", "description": "+25 px de alcance"},
+	{"id": &"crit", "title": "PUNTERÍA FINA", "description": "+10% crítico"},
+	{"id": &"armor", "title": "BLINDAJE", "description": "+3 armadura"},
 ]
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
@@ -139,6 +141,8 @@ const ITEM_POOL: Array[Dictionary] = [
 	{"id": &"experimental_ammo", "title": "MUNICIÓN EXPERIMENTAL", "description": "+15% daño para todas tus armas", "rarity": 1, "cost": 13, "icon_path": "items/heavy_bullets.png"},
 	{"id": &"overcharger", "title": "SOBRECARGADOR", "description": "+15% daño y +10% velocidad de ataque", "rarity": 2, "cost": 20, "icon_path": "items/energy_bracelet.png"},
 	{"id": &"magnetizer", "title": "IMÁN DE CAMPO", "description": "+40% de alcance de recolección", "rarity": 0, "cost": 6, "icon_path": "items/metal_detector.png"},
+	{"id": &"crit_lens", "title": "MIRA DE PRECISIÓN", "description": "+12% probabilidad de crítico", "rarity": 1, "cost": 13, "icon_path": "items/night_goggles.png"},
+	{"id": &"ceramic_armor", "title": "PLACA DE CERÁMICA", "description": "+3 armadura: reduce el daño recibido", "rarity": 1, "cost": 12, "icon_path": "items/warrior_helmet.png"},
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -642,6 +646,10 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 			player.attack_speed_percent += 0.10
 		&"range":
 			player.range_bonus += 25.0
+		&"crit":
+			player.crit_chance = minf(player.crit_chance + 0.10, 1.0)
+		&"armor":
+			player.armor += 3.0
 	player.pending_upgrades = maxi(player.pending_upgrades - 1, 0)
 	player.stats_changed.emit()
 	if player.pending_upgrades > 0:
@@ -945,17 +953,17 @@ func _on_player_damaged(amount: int, world_position: Vector2) -> void:
 	add_child(number)
 	number.setup(amount, world_position, true)
 
-func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int) -> void:
+func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false) -> void:
 	for node in get_tree().get_nodes_in_group("damage_numbers"):
 		var existing := node as DamageNumber
 		if existing and not existing.received_by_player and existing.target_instance_id == target_id:
-			existing.add_damage(amount, world_position)
+			existing.add_damage(amount, world_position, crit)
 			return
 	if get_tree().get_nodes_in_group("damage_numbers").size() >= maximum_damage_numbers:
 		return
 	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	add_child(number)
-	number.setup(amount, world_position, false, target_id)
+	number.setup(amount, world_position, false, target_id, crit)
 
 
 func _biome_name() -> String:

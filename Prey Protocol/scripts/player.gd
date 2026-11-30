@@ -45,6 +45,9 @@ var damage_bonus: int = 0
 var damage_percent: float = 0.0
 var attack_speed_percent: float = 0.0
 var range_bonus: float = 0.0
+var crit_chance: float = 0.0
+var crit_multiplier: float = 2.0
+var armor: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
 var _hit_pop: float = 0.0
@@ -125,15 +128,23 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 19.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 25.0, Color(0.0, 0.0, 0.0, 0.42))
 
+## La armadura reduce con rendimientos decrecientes: 15 puntos equivalen a la
+## mitad del daño recibido y nunca se llega a la inmunidad.
+func damage_after_armor(amount: int) -> int:
+	if armor <= 0.0:
+		return amount
+	return maxi(1, roundi(float(amount) * 15.0 / (15.0 + armor)))
+
 func take_contact_damage(amount: int) -> void:
 	if _invulnerability_left > 0.0 or health <= 0:
 		return
-	health = maxi(health - amount, 0)
+	var received := damage_after_armor(amount)
+	health = maxi(health - received, 0)
 	_invulnerability_left = contact_invulnerability
 	_flash_left = 0.12
 	_hit_pop = 1.0
 	get_tree().call_group("sfx", "play_hurt")
-	damaged.emit(amount, global_position)
+	damaged.emit(received, global_position)
 	stats_changed.emit()
 	if health == 0:
 		get_tree().call_group("game", "finish_game", false)
@@ -191,6 +202,9 @@ func apply_character(data: Dictionary) -> void:
 	damage_percent = 0.0
 	attack_speed_percent = float(data.get("attack_speed_bonus", 0.0))
 	range_bonus = float(data.get("range_bonus", 0.0))
+	crit_chance = float(data.get("crit_bonus", 0.0))
+	crit_multiplier = float(data.get("crit_multiplier", 2.0))
+	armor = float(data.get("armor_bonus", 0.0))
 	pickup_range_multiplier = float(data.get("pickup_mult", 1.0))
 	var texture: Texture2D = data.get("texture")
 	if texture:
@@ -247,6 +261,10 @@ func apply_found_item(item_id: StringName) -> void:
 			scale_fire_interval(0.9)
 		&"magnetizer":
 			pickup_range_multiplier = minf(pickup_range_multiplier + 0.4, 2.5)
+		&"crit_lens":
+			crit_chance = minf(crit_chance + 0.12, 1.0)
+		&"ceramic_armor":
+			armor += 3.0
 	stats_changed.emit()
 
 func add_weapon_damage(percent: float) -> void:

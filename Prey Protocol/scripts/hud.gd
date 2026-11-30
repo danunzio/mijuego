@@ -130,17 +130,21 @@ func update_stats(player: Player) -> void:
 	stats_text.text += "[cell][color=#8d9aa5]VIDA[/color][/cell][cell][right][color=#ff6b72]%d / %d[/color][/right][/cell]" % [player.health, player.max_health]
 	stats_text.text += "[cell][color=#8d9aa5]VELOCIDAD[/color][/cell][cell][right]%d px/s[/right][/cell]" % roundi(player.move_speed)
 	stats_text.text += "[cell][color=#8d9aa5]DAÑO PRINCIPAL[/color][/cell][cell][right][color=#ffe36e]%d[/color][/right][/cell]" % damage
+	stats_text.text += "[cell][color=#8d9aa5]CRÍTICO[/color][/cell][cell][right][color=#ffb02e]%d%% · ×%.1f[/color][/right][/cell]" % [roundi(player.crit_chance * 100.0), player.crit_multiplier]
+	stats_text.text += "[cell][color=#8d9aa5]ARMADURA[/color][/cell][cell][right][color=#8fb4dd]%d[/color][/right][/cell]" % roundi(player.armor)
 	stats_text.text += "[cell][color=#8d9aa5]CADENCIA[/color][/cell][cell][right]%.2f s[/right][/cell]" % cadence
 	stats_text.text += "[cell][color=#8d9aa5]ALCANCE[/color][/cell][cell][right]%d px[/right][/cell]" % reach
 	stats_text.text += "[cell][color=#8d9aa5]ARMAS[/color][/cell][cell][right][color=#55e6ff]%d / 6[/color][/right][/cell]" % guns
 	stats_text.text += "[cell][color=#8d9aa5]MATERIALES[/color][/cell][cell][right][color=#66ff8a]%d[/color][/right][/cell][/table]" % player.materials
-	stats_text.tooltip_text = "Personaje: %s | Nivel: %d | Vida: %d/%d | Velocidad: %d | Daño: %d | Cadencia: %.2f | Alcance: %d | Armas: %d/6 | Materiales: %d" % [
+	stats_text.tooltip_text = "Personaje: %s | Nivel: %d | Vida: %d/%d | Velocidad: %d | Daño: %d | Crítico: %d%% | Armadura: %d | Cadencia: %.2f | Alcance: %d | Armas: %d/6 | Materiales: %d" % [
 		player.character_name,
 		player.level,
 		player.health,
 		player.max_health,
 		roundi(player.move_speed),
 		damage,
+		roundi(player.crit_chance * 100.0),
+		roundi(player.armor),
 		cadence,
 		reach,
 		guns,

@@ -205,7 +205,7 @@ func _health_bar_color(ratio: float) -> Color:
 		return Color(0.95, 0.78, 0.3)
 	return Color(0.92, 0.32, 0.34)
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, crit: bool = false) -> void:
 	if _dead:
 		return
 	var applied_damage := minf(amount, maxf(health, 0.0))
@@ -215,7 +215,7 @@ func take_damage(amount: float) -> void:
 	if show_health_bar:
 		queue_redraw()
 	if applied_damage > 0:
-		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id())
+		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id(), crit)
 		get_tree().call_group("sfx", "play_hit")
 	if health <= 0:
 		die()

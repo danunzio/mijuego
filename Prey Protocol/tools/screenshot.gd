@@ -32,6 +32,9 @@ func _process(_delta: float) -> bool:
 			game._on_character_selected(&"vanguard")
 		return false
 	if frame == 3 and scene_path.ends_with("main.tscn"):
+		if OS.get_cmdline_user_args().has("--crit"):
+			game.player.crit_chance = 1.0
+			game.player.armor = 6.0
 		game.wave_number = target_wave
 		game._refresh_arena_theme()
 		_populate()

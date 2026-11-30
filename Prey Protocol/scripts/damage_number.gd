@@ -7,6 +7,7 @@ extends Label
 var target_instance_id: int = 0
 var received_by_player: bool = true
 var total_damage: int = 0
+var is_crit: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -14,28 +15,44 @@ func _ready() -> void:
 	add_theme_constant_override("outline_size", 6)
 	add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 
-func setup(amount: int, world_position: Vector2, player_damage: bool = true, target_id: int = 0) -> void:
+func setup(amount: int, world_position: Vector2, player_damage: bool = true, target_id: int = 0, crit: bool = false) -> void:
 	received_by_player = player_damage
 	target_instance_id = target_id
 	total_damage = amount
+	is_crit = crit
 	_refresh_text()
 	position = world_position + Vector2(-14, -42 if player_damage else -28)
-	if player_damage:
+	_apply_style()
+
+func add_damage(amount: int, world_position: Vector2, crit: bool = false) -> void:
+	total_damage += amount
+	is_crit = is_crit or crit
+	duration = 0.75
+	position = world_position + Vector2(-14, -28)
+	scale = Vector2.ONE * (1.35 if crit else 1.2)
+	_refresh_text()
+	_apply_style()
+
+## El crítico se lee por color y tamaño; el daño recibido por el jugador siempre
+## va en rojo, sin importar cómo se calculó.
+func _apply_style() -> void:
+	if received_by_player:
 		add_theme_color_override("font_color", Color("ff365f"))
 		add_theme_font_size_override("font_size", 24)
+	elif is_crit:
+		add_theme_color_override("font_color", Color("ffb02e"))
+		add_theme_font_size_override("font_size", 28)
 	else:
 		add_theme_color_override("font_color", Color("fff09a"))
 		add_theme_font_size_override("font_size", 18)
 
-func add_damage(amount: int, world_position: Vector2) -> void:
-	total_damage += amount
-	duration = 0.75
-	position = world_position + Vector2(-14, -28)
-	scale = Vector2.ONE * 1.2
-	_refresh_text()
-
 func _refresh_text() -> void:
-	text = "-%d" % total_damage if received_by_player else "%d" % total_damage
+	if received_by_player:
+		text = "-%d" % total_damage
+	elif is_crit:
+		text = "%d!" % total_damage
+	else:
+		text = "%d" % total_damage
 
 func _process(delta: float) -> void:
 	scale = scale.lerp(Vector2.ONE, minf(delta * 12.0, 1.0))

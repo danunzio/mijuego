@@ -6,6 +6,7 @@ extends Area2D
 
 var direction: Vector2 = Vector2.RIGHT
 var damage: float = 1.0
+var is_crit: bool = false
 var projectile_color: Color = Color("ffe36e")
 var projectile_radius: float = 5.0
 var projectile_style: StringName = &"bullet"
@@ -27,7 +28,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body is Enemy:
-		(body as Enemy).take_damage(damage)
+		(body as Enemy).take_damage(damage, is_crit)
 		queue_free()
 
 func _draw() -> void:
