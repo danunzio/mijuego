@@ -108,6 +108,7 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 - El **tirador** destella y crece ligeramente antes de disparar.
 La vida de cada rol combina el tramo lineal de la tabla con un factor multiplicativo común (`enemy_health_growth`, 1,06): `(vida base + crecimiento × (oleada − 1)) × 1,06^(oleada − 1)`. El tramo lineal sostiene las primeras oleadas y el factor multiplicativo persigue la escalada del jugador, que crece sobre todo al sumar armas y mejoras.
 
+- Los **brutos** y el **jefe** muestran una barra de vida sobre el sprite, con color según el porcentaje restante (verde, amarillo, rojo). El rol se marca con `elite` en los datos.
 - El **bruto** es lento, grande y resistente.
 - El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
 

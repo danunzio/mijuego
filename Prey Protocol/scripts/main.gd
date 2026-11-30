@@ -113,7 +113,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 	{
 		"id": &"brute", "base_health": 14, "health_per_wave": 5.0,
 		"base_damage": 2, "damage_per_wave": 0.20, "speed": 85.0,
-		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8,
+		"size": 1.4, "behavior": &"chase", "first_wave": 7, "weight": 8, "elite": true,
 		"texture": preload("res://assets/sprites/enemy_brute.png"),
 		"reference_path": "enemies/bruiser.png",
 	},
@@ -121,7 +121,7 @@ const ENEMY_TYPES: Array[Dictionary] = [
 const BOSS_TYPE: Dictionary = {
 	"id": &"boss", "base_health": 320, "health_per_wave": 0.0,
 	"base_damage": 4, "damage_per_wave": 0.0, "speed": 72.0,
-	"size": 2.4, "behavior": &"boss", "texture": preload("res://assets/sprites/boss.png"),
+	"size": 2.4, "behavior": &"boss", "elite": true, "texture": preload("res://assets/sprites/boss.png"),
 	"reference_path": "enemies/colossus.png",
 }
 const SHOP_SLOTS: int = 4
@@ -310,6 +310,7 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	enemy.behavior = type["behavior"]
 	enemy.body_texture = _reference_texture(String(type.get("reference_path", "")), type["texture"] as Texture2D)
 	enemy.size_scale = float(type["size"])
+	enemy.show_health_bar = bool(type.get("elite", false))
 	enemy.max_health = _scaled_health(type)
 	enemy.contact_damage = _scaled_damage(type)
 	enemy.projectile_damage = enemy.contact_damage

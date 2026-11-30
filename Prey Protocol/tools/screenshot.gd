@@ -40,7 +40,24 @@ func _process(_delta: float) -> bool:
 		return true
 	return false
 
+func _populate_elite_check() -> void:
+	var origin: Vector2 = game.player.global_position
+	var brute: Enemy = game._build_enemy(Game.ENEMY_TYPES[4])
+	brute.position = origin + Vector2(0.0, -150.0)
+	game.get_node("Enemies").add_child(brute)
+	brute.take_damage(brute.max_health * 0.45)
+	var charger: Enemy = game._build_enemy(Game.ENEMY_TYPES[2])
+	charger.position = origin + Vector2(210.0, 40.0)
+	game.get_node("Enemies").add_child(charger)
+	var chaser: Enemy = game._build_enemy(Game.ENEMY_TYPES[0])
+	chaser.position = origin + Vector2(-210.0, 40.0)
+	game.get_node("Enemies").add_child(chaser)
+	print("bruto en %s (pantalla esperada y = 360 - 150)" % [brute.position])
+
 func _populate() -> void:
+	if OS.get_cmdline_user_args().has("--elite"):
+		_populate_elite_check()
+		return
 	var types: Array = [
 		Game.ENEMY_TYPES[0],
 		Game.ENEMY_TYPES[0],
@@ -55,6 +72,8 @@ func _populate() -> void:
 		var angle := TAU * float(index) / 9.0 + 0.3
 		enemy.position = origin + Vector2.from_angle(angle) * randf_range(150.0, 330.0)
 		game.get_node("Enemies").add_child(enemy)
+		if enemy.show_health_bar:
+			enemy.take_damage(enemy.max_health * randf_range(0.3, 0.7))
 	for index in 7:
 		var drop: MaterialPickup = (load("res://scenes/material.tscn") as PackedScene).instantiate()
 		var angle := TAU * float(index) / 7.0

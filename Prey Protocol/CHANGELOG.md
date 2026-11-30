@@ -18,6 +18,7 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 
 - Banco de efectos sintéticos multicapa original con transientes, cuerpo tonal, ruido controlado, barridos de frecuencia y saturación suave para armas, impactos y señales de interfaz.
 - Efecto propio para disparos enemigos y voleas del jefe, separado tímbricamente de las armas del jugador.
+- Barra de vida sobre enemigos de élite —brutos y jefe— con color por porcentaje restante; el rol se marca con `elite` en los datos del enemigo.
 - La arena cambia de bioma cada cinco oleadas —Hangar, Óxido, Vegetación y Crio—: piso, grilla, marco y escombros se recolorean y se regeneran con otra semilla, y el nombre del bioma aparece junto a la oleada.
 - Iconos vectoriales en el HUD —corazón de vida, estrella de nivel y diamante de materiales— dibujados por código en `scripts/hud_icon.gd`, sin depender de assets externos.
 - Piso de arena con manchas de terreno y escombros generados por procedimiento con semilla fija, más un marco con sombra interior en escalones.

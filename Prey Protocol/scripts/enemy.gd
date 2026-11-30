@@ -18,6 +18,11 @@ signal died
 @export var item_drop_chance: float = 0.03
 @export var burst_scene: PackedScene
 
+@export_category("Elite")
+@export var show_health_bar: bool = false
+@export var health_bar_width: float = 54.0
+@export var health_bar_height: float = 6.0
+
 @export_category("Feedback")
 @export var flash_time: float = 0.08
 
@@ -178,6 +183,27 @@ func _draw() -> void:
 	# Sombra de contacto; se escala con el tamaño del rol por la escala del nodo.
 	draw_set_transform(Vector2(0.0, 11.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.45))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if show_health_bar and max_health > 0.0:
+		_draw_health_bar()
+
+## Barra sobre el enemigo para roles de élite: leer la amenaza sin apartar la
+## vista del combate. El color cambia con el porcentaje restante.
+func _draw_health_bar() -> void:
+	var ratio := clampf(health / max_health, 0.0, 1.0)
+	var top_left := Vector2(-health_bar_width * 0.5, -50.0)
+	var back := Rect2(top_left, Vector2(health_bar_width, health_bar_height))
+	draw_rect(Rect2(back.position - Vector2(2.0, 2.0), back.size + Vector2(4.0, 4.0)), Color(0.0, 0.0, 0.0, 0.85))
+	draw_rect(back, Color(0.09, 0.10, 0.12, 0.95))
+	if ratio > 0.0:
+		draw_rect(Rect2(back.position, Vector2(back.size.x * ratio, back.size.y)), _health_bar_color(ratio))
+
+func _health_bar_color(ratio: float) -> Color:
+	if ratio > 0.6:
+		return Color(0.42, 0.9, 0.45)
+	if ratio > 0.3:
+		return Color(0.95, 0.78, 0.3)
+	return Color(0.92, 0.32, 0.34)
 
 func take_damage(amount: float) -> void:
 	if _dead:
@@ -186,6 +212,8 @@ func take_damage(amount: float) -> void:
 	health -= amount
 	_flash_left = flash_time
 	_hit_pop = 1.0
+	if show_health_bar:
+		queue_redraw()
 	if applied_damage > 0:
 		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id())
 		get_tree().call_group("sfx", "play_hit")
