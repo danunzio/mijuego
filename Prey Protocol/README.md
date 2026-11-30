@@ -175,6 +175,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Daño por mejora | +15 % aditivo sobre el daño base del arma |
 | Crítico | 0 % base y ×2 de daño; +10 % por mejora, +12 % por objeto |
 | Armadura | Reduce el daño recibido: `daño × 15 / (15 + armadura)`, mínimo 1 |
+| Suerte | Mejora la rareza de objetos: +10 por mejora, +8 por objeto; desplaza el 70/25/5 hasta 10/54/36 |
 | Velocidad de ataque por mejora | +10 % aditivo |
 | Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 

@@ -62,6 +62,7 @@ const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"range", "title": "SENSORES", "description": "+25 px de alcance"},
 	{"id": &"crit", "title": "PUNTERÍA FINA", "description": "+10% crítico"},
 	{"id": &"armor", "title": "BLINDAJE", "description": "+3 armadura"},
+	{"id": &"luck", "title": "OLFATO", "description": "+10 suerte"},
 ]
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
@@ -154,6 +155,7 @@ const ITEM_PATHS: Array[String] = [
 	"res://resources/items/magnetizer.tres",
 	"res://resources/items/crit_lens.tres",
 	"res://resources/items/ceramic_armor.tres",
+	"res://resources/items/clover.tres",
 ]
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -634,11 +636,15 @@ func _prepare_pending_items() -> void:
 	hud.update_crates(0)
 
 func _roll_weighted_item(excluded_ids: Array[StringName] = []) -> Dictionary:
+	# La suerte corre las probabilidades hacia arriba: con 0 puntos queda el
+	# 25 % raro y 5 % épico original, y con mucha suerte el común casi desaparece.
+	var epic_chance := clampf(0.05 + player.luck * 0.008, 0.05, 0.35)
+	var rare_chance := clampf(0.25 + player.luck * 0.012, 0.25, 0.55)
 	var rarity_roll := randf()
 	var target_rarity := 0
-	if rarity_roll >= 0.95:
+	if rarity_roll < epic_chance:
 		target_rarity = 2
-	elif rarity_roll >= 0.70:
+	elif rarity_roll < epic_chance + rare_chance:
 		target_rarity = 1
 	var candidates: Array[ItemData] = []
 	for item in item_pool:
@@ -708,6 +714,8 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 			player.crit_chance = minf(player.crit_chance + 0.10, 1.0)
 		&"armor":
 			player.armor += 3.0
+		&"luck":
+			player.luck += 10.0
 	player.pending_upgrades = maxi(player.pending_upgrades - 1, 0)
 	player.stats_changed.emit()
 	if player.pending_upgrades > 0:

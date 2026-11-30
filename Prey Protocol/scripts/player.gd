@@ -48,6 +48,7 @@ var range_bonus: float = 0.0
 var crit_chance: float = 0.0
 var crit_multiplier: float = 2.0
 var armor: float = 0.0
+var luck: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
 var _hit_pop: float = 0.0
@@ -216,6 +217,7 @@ func apply_character(data: Dictionary) -> void:
 	crit_chance = float(data.get("crit_bonus", 0.0))
 	crit_multiplier = float(data.get("crit_multiplier", 2.0))
 	armor = float(data.get("armor_bonus", 0.0))
+	luck = float(data.get("luck_bonus", 0.0))
 	pickup_range_multiplier = float(data.get("pickup_mult", 1.0))
 	var texture: Texture2D = data.get("texture")
 	if texture:
@@ -280,6 +282,8 @@ func apply_found_item(item_id: StringName) -> void:
 			crit_chance = minf(crit_chance + 0.12, 1.0)
 		&"ceramic_armor":
 			armor += 3.0
+		&"clover":
+			luck += 8.0
 	stats_changed.emit()
 
 func add_weapon_damage(percent: float) -> void:

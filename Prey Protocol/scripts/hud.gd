@@ -137,6 +137,7 @@ func update_stats(player: Player) -> void:
 	stats_text.text += "[cell][color=#8d9aa5]DAÑO PRINCIPAL[/color][/cell][cell][right][color=#ffe36e]%d[/color][/right][/cell]" % damage
 	stats_text.text += "[cell][color=#8d9aa5]CRÍTICO[/color][/cell][cell][right][color=#ffb02e]%d%% · ×%.1f[/color][/right][/cell]" % [roundi(player.crit_chance * 100.0), player.crit_multiplier]
 	stats_text.text += "[cell][color=#8d9aa5]ARMADURA[/color][/cell][cell][right][color=#8fb4dd]%d[/color][/right][/cell]" % roundi(player.armor)
+	stats_text.text += "[cell][color=#8d9aa5]SUERTE[/color][/cell][cell][right][color=#8ef0a8]%d[/color][/right][/cell]" % roundi(player.luck)
 	stats_text.text += "[cell][color=#8d9aa5]CADENCIA[/color][/cell][cell][right]%.2f s[/right][/cell]" % cadence
 	stats_text.text += "[cell][color=#8d9aa5]ALCANCE[/color][/cell][cell][right]%d px[/right][/cell]" % reach
 	stats_text.text += "[cell][color=#8d9aa5]ARMAS[/color][/cell][cell][right][color=#55e6ff]%d / 6[/color][/right][/cell]" % guns
