@@ -9,7 +9,11 @@ var best_wave: int = 0
 var runs: int = 0
 var victories: int = 0
 var master_volume: float = 0.8
+var music_volume: float = 0.45
 var fullscreen: bool = true
+var screen_shake: bool = true
+var active_run: Dictionary = {}
+var resume_requested: bool = false
 
 func _ready() -> void:
 	load_progress()
@@ -24,7 +28,10 @@ func load_progress() -> void:
 	runs = int(config.get_value("progress", "runs", 0))
 	victories = int(config.get_value("progress", "victories", 0))
 	master_volume = float(config.get_value("settings", "master_volume", 0.8))
+	music_volume = float(config.get_value("settings", "music_volume", 0.45))
 	fullscreen = bool(config.get_value("settings", "fullscreen", true))
+	screen_shake = bool(config.get_value("settings", "screen_shake", true))
+	active_run = config.get_value("run", "active", {}) as Dictionary
 
 func save_progress() -> void:
 	var config := ConfigFile.new()
@@ -32,8 +39,23 @@ func save_progress() -> void:
 	config.set_value("progress", "runs", runs)
 	config.set_value("progress", "victories", victories)
 	config.set_value("settings", "master_volume", master_volume)
+	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "fullscreen", fullscreen)
+	config.set_value("settings", "screen_shake", screen_shake)
+	config.set_value("run", "active", active_run)
 	config.save(SAVE_PATH)
+
+func save_active_run(state: Dictionary) -> void:
+	active_run = state.duplicate(true)
+	save_progress()
+
+func clear_active_run() -> void:
+	active_run.clear()
+	resume_requested = false
+	save_progress()
+
+func has_active_run() -> bool:
+	return not active_run.is_empty()
 
 func record_run(wave: int, victory: bool) -> void:
 	runs += 1
@@ -47,9 +69,20 @@ func set_master_volume(value: float) -> void:
 	apply_audio()
 	save_progress()
 
+func set_music_volume(value: float) -> void:
+	music_volume = clampf(value, 0.0, 1.0)
+	var music := get_node_or_null("/root/MusicManager")
+	if music:
+		music.set_volume(music_volume)
+	save_progress()
+
 func set_fullscreen(enabled: bool) -> void:
 	fullscreen = enabled
 	apply_screen()
+	save_progress()
+
+func set_screen_shake(enabled: bool) -> void:
+	screen_shake = enabled
 	save_progress()
 
 func apply_audio() -> void:

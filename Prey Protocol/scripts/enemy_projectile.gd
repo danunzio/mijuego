@@ -6,6 +6,7 @@ extends Area2D
 
 var direction: Vector2 = Vector2.RIGHT
 var damage: int = 1
+var _visual_time: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -14,10 +15,12 @@ func _ready() -> void:
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	_visual_time += delta
 	global_position += direction * speed * delta
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
+	queue_redraw()
 
 func _on_body_entered(body: Node) -> void:
 	if body is Player:
@@ -25,6 +28,9 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 8.0, Color(0.5, 0.05, 0.12, 0.35))
+	var pulse := 1.0 + sin(_visual_time * 18.0) * 0.15
+	draw_line(Vector2(-24.0, 0.0), Vector2(-3.0, 0.0), Color(1.0, 0.08, 0.2, 0.16), 8.0, true)
+	draw_line(Vector2(-17.0, 0.0), Vector2(1.0, 0.0), Color(1.0, 0.18, 0.28, 0.5), 3.0, true)
+	draw_circle(Vector2.ZERO, 8.0 * pulse, Color(0.5, 0.05, 0.12, 0.35))
 	draw_circle(Vector2.ZERO, 5.0, Color("ff365f"))
 	draw_circle(Vector2.ZERO, 2.0, Color("fff1f4"))

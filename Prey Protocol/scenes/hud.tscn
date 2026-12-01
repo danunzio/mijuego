@@ -106,12 +106,29 @@ bg_color = Color(0.015, 0.018, 0.021, 0.88)
 script = ExtResource("1")
 
 [node name="TopScrim" type="ColorRect" parent="."]
+visible = false
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 118.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.02, 0.03, 0.045, 0.5)
+color = Color(0.02, 0.03, 0.045, 0)
+
+[node name="WaveAnnouncement" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 390.0
+offset_top = 176.0
+offset_right = 890.0
+offset_bottom = 252.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.01, 0.015, 0.02, 0.96)
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 38
+text = "OLEADA 1"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="TopLeft" type="VBoxContainer" parent="."]
 offset_left = 48.0
@@ -212,6 +229,7 @@ value = 320.0
 show_percentage = false
 
 [node name="MaterialsRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 offset_left = 850.0
 offset_top = 22.0
 offset_right = 1256.0
@@ -229,15 +247,38 @@ color = Color(0.45, 0.94, 0.54, 1)
 [node name="MaterialsLabel" type="Label" parent="MaterialsRow"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 18
-text = "MATERIALES  0"
+text = "ORO  0"
+
+[node name="BagRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 850.0
+offset_top = 55.0
+offset_right = 1256.0
+offset_bottom = 83.0
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="BagIcon" type="Control" parent="BagRow"]
+custom_minimum_size = Vector2(22, 22)
+size_flags_vertical = 4
+script = ExtResource("2")
+icon = "bag"
+color = Color(0.78, 0.68, 0.43, 1)
+
+[node name="BagLabel" type="Label" parent="BagRow"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.9, 0.82, 0.6, 1)
+theme_override_font_sizes/font_size = 17
+text = "BOLSA  0"
 
 [node name="CratesLabel" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
 offset_left = 1030.0
-offset_top = 55.0
+offset_top = 86.0
 offset_right = 1250.0
-offset_bottom = 82.0
+offset_bottom = 113.0
 theme_override_colors/font_color = Color(0.84, 0.55, 1, 1)
 theme_override_font_sizes/font_size = 16
 text = "CAJAS  0"
@@ -279,7 +320,7 @@ theme_override_styles/panel = SubResource("StyleBox_panel")
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "HAS SIDO DERROTADO\n\nNIVEL   1\n\nARMAS   1 / 6\n\nMATERIALES   0\n\nR o ENTER para reiniciar"
+text = "HAS SIDO DERROTADO\n\nNIVEL   1\n\nARMAS   1 / 6\n\nORO   0\n\nR o ENTER para reiniciar"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -308,7 +349,7 @@ unique_name_in_owner = true
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
 theme_override_font_sizes/font_size = 18
-text = "OLEADA 20 COMPLETADA\n\nNIVEL   1\n\nARMAS   1 / 6\n\nMATERIALES   0"
+text = "OLEADA 20 COMPLETADA\n\nNIVEL   1\n\nARMAS   1 / 6\n\nORO   0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -505,7 +546,7 @@ horizontal_alignment = 1
 [node name="ShopSubtitle" type="Label" parent="ShopPanel/ShopLayout"]
 theme_override_colors/font_color = Color(0.72, 0.78, 0.82, 1)
 theme_override_font_sizes/font_size = 17
-text = "Armas, objetos y servicios a cambio de materiales"
+text = "Armas, objetos y servicios a cambio de oro  ·  1–4 COMPRAR  ·  R REROLL"
 horizontal_alignment = 1
 
 [node name="ShopBalanceLabel" type="Label" parent="ShopPanel/ShopLayout"]
@@ -513,7 +554,7 @@ unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.45, 1, 0.55, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 24
-text = "◆  0 MATERIALES"
+text = "◆  0 ORO"
 horizontal_alignment = 1
 
 [node name="ShopButtons" type="HBoxContainer" parent="ShopPanel/ShopLayout"]
@@ -618,13 +659,29 @@ horizontal_alignment = 1
 
 [node name="StatsText" type="RichTextLabel" parent="StatsPanel/StatsLayout"]
 unique_name_in_owner = true
-size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 315)
 bbcode_enabled = true
-fit_content = true
+fit_content = false
 scroll_active = false
+meta_underlined = false
 theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 13
-text = "[table=2][cell]NIVEL[/cell][cell][right]1[/right][/cell][cell]VIDA[/cell][cell][right]10 / 10[/right][/cell][cell]VELOCIDAD[/cell][cell][right]300 px/s[/right][/cell][cell]DAÑO[/cell][cell][right]1[/right][/cell][cell]CADENCIA[/cell][cell][right]0.40 s[/right][/cell][cell]ALCANCE[/cell][cell][right]250 px[/right][/cell][cell]ARMAS[/cell][cell][right]1 / 6[/right][/cell][cell]MATERIALES[/cell][cell][right]0[/right][/cell][/table]"
+theme_override_constants/outline_size = 2
+theme_override_constants/table_v_separation = 0
+theme_override_font_sizes/font_size = 12
+text = "[table=2][cell]NIVEL[/cell][cell][right]1[/right][/cell][cell]VIDA[/cell][cell][right]10 / 10[/right][/cell][cell]VELOCIDAD[/cell][cell][right]300 px/s[/right][/cell][cell]DAÑO[/cell][cell][right]1[/right][/cell][cell]CADENCIA[/cell][cell][right]0.40 s[/right][/cell][cell]ALCANCE[/cell][cell][right]250 px[/right][/cell][cell]ARMAS[/cell][cell][right]1 / 6[/right][/cell][cell]ORO[/cell][cell][right]0[/right][/cell][/table]"
+
+[node name="StatsWeaponsTitle" type="Label" parent="StatsPanel/StatsLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.74, 0.8, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "ARMAS  0 / 6"
+
+[node name="StatsWeaponsGrid" type="GridContainer" parent="StatsPanel/StatsLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 86)
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+columns = 3
 
 [node name="WaveTimeline" type="Control" parent="."]
 unique_name_in_owner = true

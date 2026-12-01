@@ -37,8 +37,32 @@ signal character_selected(character_id: StringName)
 @onready var boss_panel: PanelContainer = %BossPanel
 @onready var boss_bar: ProgressBar = %BossBar
 @onready var wave_timeline: Control = %WaveTimeline
+@onready var stats_weapons_grid: GridContainer = %StatsWeaponsGrid
+
+const STAT_TOOLTIPS: Dictionary = {
+	&"character": "El personaje define tus bonificaciones iniciales y tu arma de comienzo.",
+	&"level": "Sube al recoger experiencia. Cada nivel concede una mejora al terminar la oleada.",
+	&"health": "Daño que puedes recibir antes de perder la partida.",
+	&"speed": "Velocidad de desplazamiento del personaje en píxeles por segundo.",
+	&"damage": "Daño efectivo del arma principal después de aplicar bonificaciones.",
+	&"crit": "Probabilidad de golpe crítico y multiplicador aplicado al daño.",
+	&"armor": "Reduce el daño recibido por contacto y proyectiles enemigos.",
+	&"luck": "Mejora las probabilidades relacionadas con objetos y recompensas.",
+	&"trees": "Aumenta en 0,33 la cantidad esperada de árboles en cada comprobación de 10 segundos.",
+	&"cadence": "Tiempo real entre disparos del arma principal. Un valor menor es mejor.",
+	&"range": "Distancia máxima a la que el arma principal detecta objetivos.",
+	&"weapons": "Puedes llevar hasta seis armas. Dos armas iguales del mismo tier se fusionan.",
+	&"materials": "Oro disponible para comprar, mejorar y hacer reroll. Los materiales del suelo otorgan este oro y experiencia al recogerlos.",
+}
 
 var _character_ids: Array[StringName] = []
+var _pause_previous_dimmer_visible: bool = false
+var _pause_previous_stats_visible: bool = false
+var _pause_previous_timeline_visible: bool = false
+var _materials_pulse_tween: Tween
+var _wave_announcement_tween: Tween
+var _health_feedback_tween: Tween
+var _last_health: int = -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -55,7 +79,41 @@ func _ready() -> void:
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
 	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
 	%ShopRerollButton.pressed.connect(func() -> void: shop_reroll_requested.emit())
+	stats_text.meta_hover_started.connect(_on_stat_hover_started)
+	stats_text.meta_hover_ended.connect(_on_stat_hover_ended)
+	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_apply_text_outlines(self)
+	# La tabla lateral necesita más densidad que el resto de la interfaz. El
+	# contorno global de 4 px duplicaba la altura efectiva de cada fila.
+	stats_text.add_theme_constant_override("outline_size", 2)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	var index := -1
+	if key.keycode >= KEY_1 and key.keycode <= KEY_4:
+		index = int(key.keycode - KEY_1)
+	if index >= 0:
+		if upgrade_panel.visible and not upgrade_buttons[index].disabled:
+			upgrade_buttons[index].pressed.emit()
+			get_viewport().set_input_as_handled()
+		elif shop_panel.visible and shop_buttons[index].visible and not shop_buttons[index].disabled:
+			shop_buttons[index].pressed.emit()
+			get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_R:
+		if upgrade_panel.visible and not %UpgradeRerollButton.disabled:
+			%UpgradeRerollButton.pressed.emit()
+			get_viewport().set_input_as_handled()
+		elif shop_panel.visible and not %ShopRerollButton.disabled:
+			%ShopRerollButton.pressed.emit()
+			get_viewport().set_input_as_handled()
+
+func _on_gui_focus_changed(control: Control) -> void:
+	if control is Button:
+		get_tree().call_group("sfx", "play_ui_move")
 
 ## El texto por defecto se pierde sobre el piso y sobre los paneles claros.
 ## Un contorno oscuro en todos los controles resuelve la legibilidad sin
@@ -69,6 +127,9 @@ func _apply_text_outlines(node: Node) -> void:
 		_apply_text_outlines(child)
 
 func update_player(player: Player, bag: int = 0) -> void:
+	if _last_health >= 0 and player.health != _last_health:
+		_pulse_health(player.health > _last_health)
+	_last_health = player.health
 	health_bar.max_value = player.max_health
 	health_bar.value = player.health
 	health_label.text = "%d / %d HP" % [player.health, player.max_health]
@@ -77,13 +138,57 @@ func update_player(player: Player, bag: int = 0) -> void:
 	level_label.text = "NIVEL %d" % player.level
 	if player.pending_upgrades > 0:
 		level_label.text += "  ·  %d MEJORA(S)" % player.pending_upgrades
-	materials_label.text = "MATERIALES  %d" % player.materials
-	if bag > 0:
-		materials_label.text += "  ·  BOLSA %d" % bag
+	materials_label.text = "ORO  %d" % player.materials
+	%BagLabel.text = "BOLSA  %d" % bag
+	%BagRow.visible = bag > 0
+	%MaterialsRow.tooltip_text = "Oro disponible para gastar. Lo obtenés al recoger los materiales verdes del suelo."
+	%BagRow.tooltip_text = "Materiales no recogidos. Cada nuevo material recuperará +1 de esta bolsa hasta vaciarla."
+
+func _pulse_health(healed: bool) -> void:
+	if is_instance_valid(_health_feedback_tween):
+		_health_feedback_tween.kill()
+	health_bar.pivot_offset = health_bar.size * 0.5
+	health_bar.scale = Vector2.ONE * 1.08
+	var feedback_color := Color("73ff8c") if healed else Color("ff5c68")
+	health_label.add_theme_color_override("font_color", feedback_color)
+	_health_feedback_tween = create_tween().set_parallel(true)
+	_health_feedback_tween.tween_property(health_bar, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_health_feedback_tween.tween_method(func(color: Color) -> void: health_label.add_theme_color_override("font_color", color), feedback_color, Color("f1f6fa"), 0.28)
 
 func update_crates(count: int) -> void:
 	%CratesLabel.text = "CAJAS  %d" % count
 	%CratesLabel.visible = count > 0
+
+func pulse_materials(value: int = 1) -> void:
+	if is_instance_valid(_materials_pulse_tween):
+		_materials_pulse_tween.kill()
+	%MaterialsRow.pivot_offset = %MaterialsRow.size * 0.5
+	%MaterialsRow.scale = Vector2.ONE * (1.22 if value > 1 else 1.12)
+	materials_label.add_theme_color_override("font_color", Color("9dff83"))
+	_materials_pulse_tween = create_tween().set_parallel(true)
+	_materials_pulse_tween.tween_property(%MaterialsRow, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_materials_pulse_tween.tween_method(func(color: Color) -> void: materials_label.add_theme_color_override("font_color", color), Color("9dff83"), Color("f1f6fa"), 0.24)
+
+func show_wave_intro(wave: int, elite: bool = false) -> void:
+	if is_instance_valid(_wave_announcement_tween):
+		_wave_announcement_tween.kill()
+	var banner: Label = %WaveAnnouncement
+	banner.text = "OLEADA %d" % wave
+	if elite:
+		banner.text += "  ·  ÉLITE"
+		banner.add_theme_color_override("font_color", Color("ffbd45"))
+	else:
+		banner.add_theme_color_override("font_color", Color("f1f8ff"))
+	banner.visible = true
+	banner.modulate.a = 0.0
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = Vector2(0.72, 0.72)
+	_wave_announcement_tween = create_tween()
+	_wave_announcement_tween.tween_property(banner, "modulate:a", 1.0, 0.12)
+	_wave_announcement_tween.parallel().tween_property(banner, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_wave_announcement_tween.tween_interval(0.52)
+	_wave_announcement_tween.tween_property(banner, "modulate:a", 0.0, 0.22)
+	_wave_announcement_tween.tween_callback(func() -> void: banner.visible = false)
 
 func update_wave(wave: int, time_left: float, biome: String = "", elite: bool = false) -> void:
 	wave_label.text = "OLEADA %d" % wave
@@ -134,38 +239,78 @@ func update_stats(player: Player) -> void:
 	var damage := roundi(primary.effective_damage()) if primary else 0
 	var cadence := primary.effective_interval() if primary else 0.0
 	var reach := roundi(primary.effective_range()) if primary else 0
-	stats_text.text = "[table=2][cell][color=#8d9aa5]PERSONAJE[/color][/cell][cell][right][color=#f1f6fa]%s[/color][/right][/cell]" % player.character_name
-	stats_text.text += "[cell][color=#8d9aa5]NIVEL[/color][/cell][cell][right][color=#55e6ff]%d[/color][/right][/cell]" % player.level
-	stats_text.text += "[cell][color=#8d9aa5]VIDA[/color][/cell][cell][right][color=#ff6b72]%d / %d[/color][/right][/cell]" % [player.health, player.max_health]
-	stats_text.text += "[cell][color=#8d9aa5]VELOCIDAD[/color][/cell][cell][right]%d px/s[/right][/cell]" % roundi(player.move_speed)
-	stats_text.text += "[cell][color=#8d9aa5]DAÑO PRINCIPAL[/color][/cell][cell][right][color=#ffe36e]%d[/color][/right][/cell]" % damage
-	stats_text.text += "[cell][color=#8d9aa5]CRÍTICO[/color][/cell][cell][right][color=#ffb02e]%d%% · ×%.1f[/color][/right][/cell]" % [roundi(player.crit_chance * 100.0), player.crit_multiplier]
-	stats_text.text += "[cell][color=#8d9aa5]ARMADURA[/color][/cell][cell][right][color=#8fb4dd]%d[/color][/right][/cell]" % roundi(player.armor)
-	stats_text.text += "[cell][color=#8d9aa5]SUERTE[/color][/cell][cell][right][color=#8ef0a8]%d[/color][/right][/cell]" % roundi(player.luck)
-	stats_text.text += "[cell][color=#8d9aa5]CADENCIA[/color][/cell][cell][right]%.2f s[/right][/cell]" % cadence
-	stats_text.text += "[cell][color=#8d9aa5]ALCANCE[/color][/cell][cell][right]%d px[/right][/cell]" % reach
-	stats_text.text += "[cell][color=#8d9aa5]ARMAS[/color][/cell][cell][right][color=#55e6ff]%d / 6[/color][/right][/cell]" % guns
-	stats_text.text += "[cell][color=#8d9aa5]MATERIALES[/color][/cell][cell][right][color=#66ff8a]%d[/color][/right][/cell][/table]" % player.materials
-	stats_text.tooltip_text = "Personaje: %s | Nivel: %d | Vida: %d/%d | Velocidad: %d | Daño: %d | Crítico: %d%% | Armadura: %d | Cadencia: %.2f | Alcance: %d | Armas: %d/6 | Materiales: %d" % [
-		player.character_name,
-		player.level,
-		player.health,
-		player.max_health,
-		roundi(player.move_speed),
-		damage,
-		roundi(player.crit_chance * 100.0),
-		roundi(player.armor),
-		cadence,
-		reach,
-		guns,
-		player.materials,
-	]
+	stats_text.text = "[table=2]"
+	stats_text.text += _stat_row(&"character", "PERSONAJE", player.character_name, "f1f6fa")
+	stats_text.text += _stat_row(&"level", "NIVEL", str(player.level), "55e6ff")
+	stats_text.text += _stat_row(&"health", "VIDA", "%d / %d" % [player.health, player.max_health], "ff6b72")
+	stats_text.text += _stat_row(&"speed", "VELOCIDAD", "%d px/s" % roundi(player.move_speed), "f1f6fa")
+	stats_text.text += _stat_row(&"damage", "DAÑO", str(damage), "ffe36e")
+	stats_text.text += _stat_row(&"crit", "CRÍTICO", "%d%% · ×%.1f" % [roundi(player.crit_chance * 100.0), player.crit_multiplier], "ffb02e")
+	stats_text.text += _stat_row(&"armor", "ARMADURA", str(roundi(player.armor)), "8fb4dd")
+	stats_text.text += _stat_row(&"luck", "SUERTE", str(roundi(player.luck)), "8ef0a8")
+	stats_text.text += _stat_row(&"trees", "ÁRBOLES", str(player.tree_bonus), "79d66f")
+	stats_text.text += _stat_row(&"cadence", "CADENCIA", "%.2f s" % cadence, "f1f6fa")
+	stats_text.text += _stat_row(&"range", "ALCANCE", "%d px" % reach, "f1f6fa")
+	stats_text.text += _stat_row(&"weapons", "ARMAS", "%d / 6" % guns, "55e6ff")
+	stats_text.text += _stat_row(&"materials", "ORO", str(player.materials), "66ff8a")
+	stats_text.text += "[/table]"
+	%StatsWeaponsTitle.text = "ARMAS  %d / 6" % guns
+	_rebuild_weapon_grid(player)
+
+func _stat_row(id: StringName, label: String, value: String, value_color: String) -> String:
+	# `right` crea un párrafo adicional dentro de la celda y duplicaba la altura
+	# de cada fila. La segunda columna ya aporta separación suficiente.
+	return "[cell][url=%s][color=#8d9aa5]%s[/color][/url][/cell][cell][url=%s][color=#%s]%s[/color][/url][/cell]" % [id, label, id, value_color, value]
+
+func _on_stat_hover_started(meta: Variant) -> void:
+	stats_text.tooltip_text = String(STAT_TOOLTIPS.get(StringName(str(meta)), ""))
+	stats_text.mouse_default_cursor_shape = Control.CURSOR_HELP
+
+func _on_stat_hover_ended(_meta: Variant) -> void:
+	stats_text.tooltip_text = "Pasa el cursor sobre una estadística para ver su función."
+	stats_text.mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+func _rebuild_weapon_grid(player: Player) -> void:
+	for child in stats_weapons_grid.get_children():
+		stats_weapons_grid.remove_child(child)
+		child.queue_free()
+	var weapon_nodes := player.get_node("Weapons").get_children()
+	for slot in 6:
+		var badge := Button.new()
+		badge.custom_minimum_size = Vector2(68.0, 46.0)
+		badge.focus_mode = Control.FOCUS_NONE
+		badge.mouse_default_cursor_shape = Control.CURSOR_HELP
+		badge.add_theme_font_size_override("font_size", 10)
+		if slot < weapon_nodes.size() and weapon_nodes[slot] is AutoGun:
+			var gun := weapon_nodes[slot] as AutoGun
+			# En 68 px, los nombres largos expulsaban el icono de la ranura. El
+			# arsenal prioriza ahora la silueta y el tier; el tooltip conserva todo.
+			badge.text = "T%d" % gun.tier
+			badge.icon = gun.inventory_icon if gun.inventory_icon else gun.weapon_texture
+			badge.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			badge.expand_icon = true
+			badge.tooltip_text = "%s\nDaño: %.1f · Cadencia: %.2f s\nAlcance: %d px · Tier %d" % [gun.display_name, gun.effective_damage(), gun.effective_interval(), roundi(gun.effective_range()), gun.tier]
+		else:
+			badge.text = "—"
+			badge.disabled = true
+			badge.tooltip_text = "Espacio de arma vacío"
+		stats_weapons_grid.add_child(badge)
+
+func _short_weapon_name(value: String) -> String:
+	var clean := value.replace(" I", "").replace(" II", "").replace(" III", "").replace(" IV", "")
+	return clean.left(11)
 
 func show_wave_completed(wave: int) -> void:
 	dimmer.visible = true
 	completion_panel.visible = true
 	stats_panel.visible = true
 	%CompletionLabel.text = "¡OLEADA %d COMPLETADA!" % wave
+	completion_panel.pivot_offset = completion_panel.size * 0.5
+	completion_panel.scale = Vector2(0.78, 0.78)
+	completion_panel.modulate.a = 0.0
+	var completion_tween := create_tween().set_parallel(true)
+	completion_tween.tween_property(completion_panel, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	completion_tween.tween_property(completion_panel, "modulate:a", 1.0, 0.14)
 
 func show_upgrades(options: Array[Dictionary], pending: int = 1, materials: int = 0, reroll_cost: int = 1) -> void:
 	completion_panel.visible = false
@@ -174,7 +319,7 @@ func show_upgrades(options: Array[Dictionary], pending: int = 1, materials: int 
 	stats_panel.visible = true
 	wave_timeline.visible = true
 	%UpgradeTitle.text = "¡SUBIDA DE NIVEL!"
-	%UpgradeSubtitle.text = "ELIGE UNA MEJORA PERMANENTE · %d PENDIENTE(S)" % pending
+	%UpgradeSubtitle.text = "ELIGE UNA MEJORA PERMANENTE · %d PENDIENTE(S)  ·  TECLAS 1–4" % pending
 	for index in upgrade_buttons.size():
 		var option: Dictionary = options[index]
 		var button := upgrade_buttons[index]
@@ -198,12 +343,21 @@ func hide_transition() -> void:
 	dimmer.visible = false
 
 func show_pause(player: Player) -> void:
+	_pause_previous_dimmer_visible = dimmer.visible
+	_pause_previous_stats_visible = stats_panel.visible
+	_pause_previous_timeline_visible = wave_timeline.visible
 	update_stats(player)
 	dimmer.visible = true
 	pause_panel.visible = true
 	stats_panel.visible = true
 	wave_timeline.visible = true
 	%ResumeButton.grab_focus()
+
+func hide_pause() -> void:
+	pause_panel.visible = false
+	dimmer.visible = _pause_previous_dimmer_visible
+	stats_panel.visible = _pause_previous_stats_visible
+	wave_timeline.visible = _pause_previous_timeline_visible
 
 func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: Dictionary, reroll_cost: int) -> void:
 	upgrade_panel.visible = false
@@ -212,7 +366,7 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 	dimmer.visible = true
 	wave_timeline.visible = false
 	%ShopTitle.text = "TIENDA · OLEADA %d" % wave
-	%ShopBalanceLabel.text = "◆  %d MATERIALES" % player.materials
+	%ShopBalanceLabel.text = "◆  %d ORO" % player.materials
 	%ShopWeaponsLabel.text = _weapon_inventory_text(player)
 	%NextWaveButton.text = "COMENZAR OLEADA %d" % (wave + 1)
 	for index in shop_buttons.size():
@@ -232,7 +386,14 @@ func show_shop(wave: int, offers: Array[Dictionary], player: Player, purchased: 
 	%ShopRerollButton.text = "REROLL · %d M" % reroll_cost
 	%ShopRerollButton.disabled = player.materials < reroll_cost
 	update_stats(player)
-	%NextWaveButton.grab_focus()
+	var focused_offer := false
+	for button in shop_buttons:
+		if button.visible and not button.disabled:
+			button.grab_focus()
+			focused_offer = true
+			break
+	if not focused_offer:
+		%NextWaveButton.grab_focus()
 
 func _weapon_inventory_text(player: Player) -> String:
 	var names: PackedStringArray = []

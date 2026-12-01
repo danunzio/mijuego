@@ -11,10 +11,14 @@ const COLOR_TEXT := Color(0.88, 0.92, 0.96)
 const COLOR_MUTED := Color(0.55, 0.62, 0.69)
 
 var _play_button: Button
+var _continue_button: Button
 var _settings_overlay: Control
 var _volume_slider: HSlider
 var _volume_value: Label
+var _music_slider: HSlider
+var _music_value: Label
 var _fullscreen_check: CheckButton
+var _screen_shake_check: CheckButton
 var _settings_open: bool = false
 
 func _ready() -> void:
@@ -22,7 +26,13 @@ func _ready() -> void:
 	get_tree().paused = false
 	_build_ui()
 	_build_settings()
-	_play_button.grab_focus()
+	var music := get_node_or_null("/root/MusicManager")
+	if music:
+		music.set_mode(&"menu")
+	if _continue_button:
+		_continue_button.grab_focus()
+	else:
+		_play_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _settings_open:
@@ -34,7 +44,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Marcar el evento primero: _start_run cambia de escena y deja al menú
 		# fuera del árbol, con lo que get_viewport() pasaría a ser null.
 		get_viewport().set_input_as_handled()
-		_start_run()
+		if _continue_button and get_viewport().gui_get_focus_owner() == _continue_button:
+			_continue_run()
+		else:
+			_start_run()
 
 func _build_ui() -> void:
 	var backdrop := ColorRect.new()
@@ -48,6 +61,9 @@ func _build_ui() -> void:
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vignette)
+
+	var animated_background := MenuBackground.new()
+	add_child(animated_background)
 
 	var layout := VBoxContainer.new()
 	layout.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -67,7 +83,13 @@ func _build_ui() -> void:
 	spacer.custom_minimum_size = Vector2(0.0, 26.0)
 	layout.add_child(spacer)
 
-	_play_button = _make_button("JUGAR", true)
+	var save := get_node_or_null("/root/SaveData")
+	if save and save.has_active_run():
+		_continue_button = _make_button("CONTINUAR PARTIDA", true)
+		_continue_button.pressed.connect(_continue_run)
+		layout.add_child(_continue_button)
+
+	_play_button = _make_button("NUEVA PARTIDA", _continue_button == null)
 	_play_button.pressed.connect(_start_run)
 	layout.add_child(_play_button)
 
@@ -102,8 +124,8 @@ func _build_settings() -> void:
 	panel.custom_minimum_size = Vector2(560.0, 0.0)
 	panel.offset_left = -280.0
 	panel.offset_right = 280.0
-	panel.offset_top = -190.0
-	panel.offset_bottom = 190.0
+	panel.offset_top = -255.0
+	panel.offset_bottom = 255.0
 	panel.add_theme_stylebox_override("panel", _settings_panel_style())
 	_settings_overlay.add_child(panel)
 
@@ -133,6 +155,25 @@ func _build_settings() -> void:
 	volume_row.add_child(_volume_value)
 	content.add_child(volume_row)
 
+	var music_row := HBoxContainer.new()
+	music_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	music_row.add_theme_constant_override("separation", 14)
+	var music_title := _make_label("MÚSICA", 18, COLOR_MUTED, false)
+	music_title.custom_minimum_size = Vector2(130.0, 0.0)
+	music_row.add_child(music_title)
+	_music_slider = HSlider.new()
+	_music_slider.min_value = 0.0
+	_music_slider.max_value = 1.0
+	_music_slider.step = 0.05
+	_music_slider.custom_minimum_size = Vector2(240.0, 28.0)
+	_music_slider.value = _current_music_volume()
+	_music_slider.value_changed.connect(_on_music_volume_changed)
+	music_row.add_child(_music_slider)
+	_music_value = _make_label("%d%%" % roundi(_current_music_volume() * 100.0), 18, COLOR_TEXT, false)
+	_music_value.custom_minimum_size = Vector2(70.0, 0.0)
+	music_row.add_child(_music_value)
+	content.add_child(music_row)
+
 	_fullscreen_check = CheckButton.new()
 	_fullscreen_check.text = "PANTALLA COMPLETA"
 	_fullscreen_check.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -141,6 +182,15 @@ func _build_settings() -> void:
 	_fullscreen_check.add_theme_color_override("font_color", COLOR_TEXT)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	content.add_child(_fullscreen_check)
+
+	_screen_shake_check = CheckButton.new()
+	_screen_shake_check.text = "VIBRACIÓN DE PANTALLA"
+	_screen_shake_check.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_screen_shake_check.button_pressed = _current_screen_shake()
+	_screen_shake_check.add_theme_font_size_override("font_size", 20)
+	_screen_shake_check.add_theme_color_override("font_color", COLOR_TEXT)
+	_screen_shake_check.toggled.connect(_on_screen_shake_toggled)
+	content.add_child(_screen_shake_check)
 
 	var back_button := _make_button("VOLVER", false)
 	back_button.pressed.connect(_close_settings)
@@ -184,6 +234,14 @@ func _current_fullscreen() -> bool:
 	var save := get_node_or_null("/root/SaveData")
 	return bool(save.fullscreen) if save else true
 
+func _current_music_volume() -> float:
+	var save := get_node_or_null("/root/SaveData")
+	return float(save.music_volume) if save else 0.45
+
+func _current_screen_shake() -> bool:
+	var save := get_node_or_null("/root/SaveData")
+	return bool(save.screen_shake) if save else true
+
 func _on_volume_changed(value: float) -> void:
 	_volume_value.text = "%d%%" % roundi(value * 100.0)
 	var save := get_node_or_null("/root/SaveData")
@@ -194,6 +252,17 @@ func _on_fullscreen_toggled(enabled: bool) -> void:
 	var save := get_node_or_null("/root/SaveData")
 	if save:
 		save.set_fullscreen(enabled)
+
+func _on_music_volume_changed(value: float) -> void:
+	_music_value.text = "%d%%" % roundi(value * 100.0)
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.set_music_volume(value)
+
+func _on_screen_shake_toggled(enabled: bool) -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.set_screen_shake(enabled)
 
 func _open_settings() -> void:
 	_settings_open = true
@@ -257,4 +326,14 @@ func _vignette_material() -> ShaderMaterial:
 	return material
 
 func _start_run() -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.clear_active_run()
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+func _continue_run() -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save == null or not save.has_active_run():
+		return
+	save.resume_requested = true
 	get_tree().change_scene_to_file(GAME_SCENE)

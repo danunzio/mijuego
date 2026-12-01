@@ -37,6 +37,16 @@ func _build_sound_bank() -> void:
 			_layer(260.0, 150.0, 0.055, 0.16, 0.05, &"sine"),
 			_layer(2200.0, 1100.0, 0.018, 0.18, 0.82, &"noise"),
 		], 0.065),
+		&"smg": _make_layered([
+			_layer(1750.0, 920.0, 0.034, 0.25, 0.04, &"square"),
+			_layer(310.0, 175.0, 0.044, 0.14, 0.05, &"sine"),
+			_layer(2600.0, 1200.0, 0.015, 0.16, 0.88, &"noise"),
+		], 0.052),
+		&"shotgun": _make_layered([
+			_layer(120.0, 48.0, 0.25, 0.72, 0.02, &"sine"),
+			_layer(84.0, 38.0, 0.20, 0.48, 0.04, &"square"),
+			_layer(900.0, 100.0, 0.11, 0.62, 0.86, &"noise"),
+		], 0.28),
 		&"cannon": _make_layered([
 			_layer(145.0, 54.0, 0.23, 0.68, 0.02, &"sine"),
 			_layer(72.0, 42.0, 0.28, 0.46, 0.01, &"square"),
@@ -55,6 +65,18 @@ func _build_sound_bank() -> void:
 			_layer(310.0, 170.0, 0.055, 0.24, 0.12, &"triangle"),
 			_layer(1200.0, 420.0, 0.035, 0.22, 0.86, &"noise"),
 		], 0.075),
+		&"kill": _make_layered([
+			_layer(240.0, 78.0, 0.13, 0.42, 0.08, &"triangle"),
+			_layer(1500.0, 260.0, 0.065, 0.28, 0.78, &"noise"),
+		], 0.16),
+		&"heal": _make_layered([
+			_layer(520.0, 920.0, 0.16, 0.20, 0.01, &"sine"),
+			_layer(780.0, 1260.0, 0.18, 0.15, 0.01, &"sine", 0.06),
+		], 0.25),
+		&"armor": _make_layered([
+			_layer(420.0, 210.0, 0.09, 0.28, 0.03, &"square"),
+			_layer(1900.0, 800.0, 0.045, 0.16, 0.72, &"noise"),
+		], 0.12),
 		&"hurt": _make_layered([
 			_layer(155.0, 72.0, 0.24, 0.64, 0.08, &"square"),
 			_layer(430.0, 115.0, 0.14, 0.34, 0.44, &"noise"),
@@ -81,6 +103,9 @@ func _build_sound_bank() -> void:
 			_layer(620.0, 820.0, 0.10, 0.25, 0.01, &"sine"),
 			_layer(920.0, 1180.0, 0.12, 0.22, 0.01, &"sine", 0.075),
 		], 0.21),
+		&"ui_move": _make_layered([
+			_layer(520.0, 680.0, 0.045, 0.13, 0.01, &"sine"),
+		], 0.055),
 	}
 
 func play_weapon(style: StringName) -> void:
@@ -92,6 +117,15 @@ func play_enemy_shot() -> void:
 
 func play_hit() -> void:
 	play_sound(&"hit", _runtime_rng.randf_range(0.9, 1.1), impact_volume, 24)
+
+func play_kill() -> void:
+	play_sound(&"kill", _runtime_rng.randf_range(0.94, 1.06), impact_volume * 0.9, 45)
+
+func play_heal() -> void:
+	play_sound(&"heal", 1.0, interface_volume * 0.75, 80)
+
+func play_armor() -> void:
+	play_sound(&"armor", _runtime_rng.randf_range(0.97, 1.03), impact_volume * 0.75, 70)
 
 func play_hurt() -> void:
 	play_sound(&"hurt", _runtime_rng.randf_range(0.97, 1.03), 1.0, 90)
@@ -110,6 +144,9 @@ func play_wave() -> void:
 
 func play_purchase() -> void:
 	play_sound(&"purchase", _runtime_rng.randf_range(0.98, 1.02), interface_volume, 70)
+
+func play_ui_move() -> void:
+	play_sound(&"ui_move", 1.0, interface_volume * 0.38, 45)
 
 func play_sound(sound_id: StringName, pitch: float = 1.0, gain: float = 1.0, cooldown_ms: int = 0) -> void:
 	if _players.is_empty() or not _sounds.has(sound_id):

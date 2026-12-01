@@ -18,6 +18,10 @@ var attack_speed_percent: float = 0.0
 @export var projectile_speed: float = 720.0
 @export var projectile_style: StringName = &"bullet"
 @export var weapon_texture: Texture2D
+var inventory_icon: Texture2D
+@export_range(1, 12, 1) var projectiles_per_shot: int = 1
+@export_range(0.0, 45.0, 0.5) var spread_degrees: float = 0.0
+@export_range(0.5, 2.5, 0.05) var recoil_strength: float = 1.0
 
 ## Identidad para la combinación: dos armas del mismo id y tier se fusionan.
 var weapon_id: StringName = &""
@@ -96,20 +100,36 @@ func _find_nearest_enemy() -> Enemy:
 func fire(target: Enemy) -> void:
 	if not projectile_scene:
 		return
-	var bullet := projectile_scene.instantiate() as Bullet
-	bullet.global_position = global_position
-	bullet.direction = global_position.direction_to(target.global_position)
 	var crit := randf() < effective_crit_chance()
-	bullet.damage = effective_damage() * (effective_crit_multiplier() if crit else 1.0)
-	bullet.is_crit = crit
-	bullet.speed = projectile_speed
-	bullet.projectile_color = projectile_color
-	bullet.projectile_radius = projectile_radius
-	bullet.projectile_style = projectile_style
-	bullet.rotation = bullet.direction.angle()
-	get_tree().current_scene.add_child(bullet)
+	var base_direction := global_position.direction_to(target.global_position)
+	for index in projectiles_per_shot:
+		var bullet := projectile_scene.instantiate() as Bullet
+		bullet.global_position = global_position
+		var spread := 0.0
+		if projectiles_per_shot > 1:
+			var normalized_index := float(index) / float(projectiles_per_shot - 1) - 0.5
+			spread = normalized_index * deg_to_rad(spread_degrees)
+		elif spread_degrees > 0.0:
+			spread = deg_to_rad(randf_range(-spread_degrees, spread_degrees))
+		bullet.direction = base_direction.rotated(spread)
+		bullet.damage = effective_damage() * (effective_crit_multiplier() if crit else 1.0)
+		bullet.is_crit = crit
+		bullet.speed = projectile_speed * randf_range(0.94, 1.03)
+		bullet.projectile_color = projectile_color
+		bullet.projectile_radius = projectile_radius
+		bullet.projectile_style = projectile_style
+		bullet.rotation = bullet.direction.angle()
+		get_tree().current_scene.add_child(bullet)
 	get_tree().call_group("sfx", "play_weapon", weapon_style)
-	_recoil = 1.0
+	var kick_strength := 0.45
+	match weapon_style:
+		&"smg": kick_strength = 0.22
+		&"shotgun": kick_strength = 4.0
+		&"cannon": kick_strength = 3.2
+	get_tree().call_group("game", "weapon_kick", kick_strength)
+	get_tree().call_group("game", "spawn_weapon_discharge", global_position, base_direction, weapon_style, projectile_color)
+	_recoil = recoil_strength
+	queue_redraw()
 
 func _draw() -> void:
 	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))
@@ -117,9 +137,16 @@ func _draw() -> void:
 		draw_texture_rect(weapon_texture, Rect2(-27, -27, 54, 54), false)
 	else:
 		match weapon_style:
-			&"repeater":
+			&"smg":
 				draw_rect(Rect2(-10, -5, 20, 10), weapon_color)
 				draw_rect(Rect2(5, -2, 12, 4), weapon_color.lightened(0.25))
+				draw_colored_polygon(PackedVector2Array([Vector2(-5, 4), Vector2(3, 4), Vector2(0, 12), Vector2(-7, 10)]), weapon_color.darkened(0.4))
+			&"shotgun":
+				draw_rect(Rect2(-13, -7, 23, 5), weapon_color.darkened(0.35))
+				draw_rect(Rect2(-13, 2, 23, 5), weapon_color.darkened(0.35))
+				draw_rect(Rect2(7, -6, 14, 3), weapon_color.lightened(0.25))
+				draw_rect(Rect2(7, 3, 14, 3), weapon_color.lightened(0.25))
+				draw_colored_polygon(PackedVector2Array([Vector2(-10, 5), Vector2(-1, 5), Vector2(-7, 15), Vector2(-14, 12)]), Color("8b5b3d"))
 			&"cannon":
 				draw_circle(Vector2.ZERO, 10.0, weapon_color.darkened(0.35))
 				draw_rect(Rect2(0, -5, 18, 10), weapon_color)
@@ -131,4 +158,9 @@ func _draw() -> void:
 		var ring_color: Color = TIER_RING_COLORS[clampi(tier, 1, TIER_RING_COLORS.size() - 1)]
 		draw_arc(Vector2.ZERO, 27.0, 0.0, TAU, 32, Color(ring_color.r, ring_color.g, ring_color.b, 0.75), 2.5, true)
 	if _recoil > 0.2:
-		draw_circle(Vector2(15.0, 0.0), 3.5 + 2.0 * _recoil, Color(projectile_color.r, projectile_color.g, projectile_color.b, _recoil * 0.9))
+		if weapon_style == &"shotgun":
+			var flash := PackedVector2Array([Vector2(18, -11), Vector2(38, 0), Vector2(18, 11), Vector2(24, 0)])
+			draw_colored_polygon(flash, Color(projectile_color.r, projectile_color.g, projectile_color.b, minf(_recoil, 1.0) * 0.75))
+			draw_circle(Vector2(24, 0), 7.0, Color(1.0, 0.95, 0.72, minf(_recoil, 1.0)))
+		else:
+			draw_circle(Vector2(15.0, 0.0), 3.5 + 2.0 * _recoil, Color(projectile_color.r, projectile_color.g, projectile_color.b, minf(_recoil, 1.0) * 0.9))

@@ -4,13 +4,13 @@
 
 [resource]
 script = ExtResource("1")
-id = &"repeater"
-title = "REPETIDORA"
-description = "Dispara rápido a corta distancia"
-cost = 10
+id = &"smg"
+title = "SMG"
+description = "Ráfaga continua, ligera e imprecisa"
+cost = 12
 damage = 1
-interval = 0.24
-attack_range = 210
+interval = 0.17
+attack_range = 260
 tier = 1
 reference_path = "weapons/smg.png"
 icon_path = "weapons/smg_icon.png"

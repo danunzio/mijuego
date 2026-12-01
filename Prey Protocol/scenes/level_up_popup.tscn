@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/level_up_popup.gd" id="1"]
+
+[node name="LevelUpPopup" type="Label"]
+z_index = 80
+offset_right = 164.0
+offset_bottom = 42.0
+mouse_filter = 2
+text = "LEVEL UP!"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("1")

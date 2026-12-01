@@ -3,6 +3,9 @@ extends CharacterBody2D
 
 signal stats_changed
 signal damaged(amount: int, world_position: Vector2)
+signal leveled_up(new_level: int, levels_gained: int, world_position: Vector2)
+signal healed(amount: int, world_position: Vector2)
+signal armor_blocked(amount: int, world_position: Vector2)
 
 @export_category("Movement")
 @export var move_speed: float = 300.0
@@ -28,10 +31,10 @@ var bot_direction: Vector2 = Vector2.ZERO
 
 @export_category("Survival")
 @export var starting_max_health: int = 10
-@export var contact_invulnerability: float = 0.65
+@export var contact_invulnerability: float = 0.78
 @export var experience_base: int = 5
 @export var experience_growth: int = 5
-@export var wave_recovery_ratio: float = 0.15
+@export var wave_recovery_ratio: float = 0.22
 
 var max_health: int
 var health: int
@@ -49,6 +52,7 @@ var crit_chance: float = 0.0
 var crit_multiplier: float = 2.0
 var armor: float = 0.0
 var luck: float = 0.0
+var tree_bonus: int = 0
 var wave_regen_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
@@ -141,12 +145,15 @@ func take_contact_damage(amount: int) -> void:
 	if _invulnerability_left > 0.0 or health <= 0:
 		return
 	var received := damage_after_armor(amount)
+	var blocked := maxi(amount - received, 0)
 	health = maxi(health - received, 0)
 	_invulnerability_left = contact_invulnerability
 	_flash_left = 0.12
 	_hit_pop = 1.0
 	get_tree().call_group("sfx", "play_hurt")
 	damaged.emit(received, global_position)
+	if blocked > 0:
+		armor_blocked.emit(blocked, global_position)
 	stats_changed.emit()
 	if health == 0:
 		get_tree().call_group("game", "finish_game", false)
@@ -154,16 +161,17 @@ func take_contact_damage(amount: int) -> void:
 func collect_material(value: int) -> void:
 	materials += value
 	experience += value
-	var leveled_up := false
+	var levels_gained: int = 0
 	while experience >= experience_needed():
 		experience -= experience_needed()
 		level += 1
 		pending_upgrades += 1
 		max_health += 1
 		health += 1
-		leveled_up = true
-	if leveled_up:
+		levels_gained += 1
+	if levels_gained > 0:
 		get_tree().call_group("sfx", "play_level")
+		leveled_up.emit(level, levels_gained, global_position)
 	stats_changed.emit()
 
 func experience_needed() -> int:
@@ -173,7 +181,9 @@ func recover_between_waves() -> void:
 	if health >= max_health:
 		return
 	var amount := maxi(1, ceili(max_health * wave_recovery_ratio) + roundi(wave_regen_bonus))
+	var previous_health := health
 	health = mini(health + amount, max_health)
+	healed.emit(health - previous_health, global_position)
 	stats_changed.emit()
 
 func weapon_count() -> int:
@@ -236,6 +246,7 @@ func apply_character(data: Dictionary) -> void:
 		gun.weapon_color = weapon["color"]
 		gun.projectile_color = weapon["color"]
 		gun.weapon_texture = weapon.get("texture") as Texture2D
+		gun.inventory_icon = gun.weapon_texture
 		gun.weapon_style = StringName(weapon.get("style", &"sidearm"))
 		# El arma inicial entra en el sistema de combinación con el mismo id que
 		# su estilo, para que dos pistolas iguales sí se fusionen.
@@ -285,6 +296,8 @@ func apply_found_item(item_id: StringName) -> void:
 			armor += 3.0
 		&"clover":
 			luck += 8.0
+		&"field_seed":
+			tree_bonus += 1
 		&"regen_core":
 			wave_regen_bonus += 1.0
 		&"combat_boots":

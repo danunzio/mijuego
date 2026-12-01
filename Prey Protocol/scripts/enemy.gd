@@ -11,9 +11,14 @@ signal died
 @export var body_texture: Texture2D
 @export var size_scale: float = 1.0
 
+@export_category("Crowd Movement")
+@export_range(20.0, 90.0, 1.0) var separation_radius: float = 40.0
+@export_range(0.0, 1.0, 0.05) var separation_weight: float = 0.25
+
 @export_category("Drops")
 @export var material_scene: PackedScene
 @export var material_amount: int = 1
+@export_range(0.0, 1.0, 0.01) var material_drop_chance: float = 1.0
 @export var item_scene: PackedScene
 @export var item_drop_chance: float = 0.03
 @export var burst_scene: PackedScene
@@ -61,6 +66,8 @@ var _charge_cooldown: float = 0.0
 var _dash_direction: Vector2 = Vector2.ZERO
 var _volley_cooldown: float = 0.0
 var _volley_windup: float = 0.0
+var _separation_velocity: Vector2 = Vector2.ZERO
+var _separation_slot: int = 0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var _telegraph: TelegraphRing = $Telegraph
@@ -69,6 +76,9 @@ var _sprite_base_scale: Vector2
 func _ready() -> void:
 	health = max_health
 	add_to_group("enemies")
+	if behavior == &"tree":
+		add_to_group("trees")
+		sprite.visible = false
 	if body_texture:
 		sprite.texture = body_texture
 		var longest_side := maxf(float(body_texture.get_width()), float(body_texture.get_height()))
@@ -76,6 +86,7 @@ func _ready() -> void:
 	_sprite_base_scale = sprite.scale
 	scale = Vector2.ONE * maxf(size_scale, 0.1)
 	_wobble_phase = randf() * TAU
+	_separation_slot = get_instance_id() % 4
 	_telegraph.visible = false
 
 func _physics_process(delta: float) -> void:
@@ -85,6 +96,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var distance := global_position.distance_to(target.global_position)
 	match behavior:
+		&"tree":
+			velocity = Vector2.ZERO
 		&"shooter":
 			_update_shooter(delta, distance)
 		&"charger":
@@ -93,11 +106,43 @@ func _physics_process(delta: float) -> void:
 			_update_boss(delta, distance)
 		_:
 			velocity = global_position.direction_to(target.global_position) * move_speed
+	_apply_crowd_separation()
 	move_and_slide()
 	for index in get_slide_collision_count():
 		var collision := get_slide_collision(index)
 		if collision.get_collider() is Player:
 			(collision.get_collider() as Player).take_contact_damage(contact_damage)
+
+func _apply_crowd_separation() -> void:
+	if behavior == &"tree" or behavior == &"boss" or (behavior == &"charger" and _charge_state == &"dash"):
+		return
+	# Repartir la consulta O(n) entre cuatro fotogramas mantiene estable el
+	# movimiento y reduce mucho el coste cuando se alcanza el límite de enemigos.
+	if Engine.get_physics_frames() % 4 != _separation_slot:
+		velocity += _separation_velocity
+		return
+	var repulsion := Vector2.ZERO
+	var neighbor_count := 0
+	var radius := separation_radius * maxf(size_scale, 0.7)
+	var radius_squared := radius * radius
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var other := node as Enemy
+		if other == null or other == self or other.behavior == &"tree" or other._dead:
+			continue
+		var offset := global_position - other.global_position
+		var distance_squared := offset.length_squared()
+		if distance_squared <= 0.001 or distance_squared >= radius_squared:
+			continue
+		var distance := sqrt(distance_squared)
+		repulsion += offset / distance * (1.0 - distance / radius)
+		neighbor_count += 1
+	if neighbor_count == 0:
+		_separation_velocity = Vector2.ZERO
+		return
+	repulsion /= float(neighbor_count)
+	var separation_speed := maxf(move_speed, 100.0) * separation_weight
+	_separation_velocity = repulsion.limit_length(1.0) * separation_speed
+	velocity += _separation_velocity
 
 func _update_shooter(delta: float, distance: float) -> void:
 	if distance > preferred_range:
@@ -157,6 +202,9 @@ func _update_boss(delta: float, distance: float) -> void:
 		_volley_windup = boss_volley_windup
 
 func _process(delta: float) -> void:
+	if behavior == &"tree":
+		queue_redraw()
+		return
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_hit_pop = maxf(_hit_pop - delta * 6.0, 0.0)
 	var wobble := sin(Time.get_ticks_msec() * 0.012 + _wobble_phase) * 0.07
@@ -182,6 +230,9 @@ func _process(delta: float) -> void:
 		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
 func _draw() -> void:
+	if behavior == &"tree":
+		_draw_tree()
+		return
 	# Sombra de contacto; se escala con el tamaño del rol por la escala del nodo.
 	draw_set_transform(Vector2(0.0, 11.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.45))
@@ -191,6 +242,18 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 40, Color(1.0, 0.78, 0.25, 0.55), 3.0, true)
 	if show_health_bar and max_health > 0.0:
 		_draw_health_bar()
+
+func _draw_tree() -> void:
+	draw_set_transform(Vector2(0.0, 18.0), 0.0, Vector2(1.0, 0.36))
+	draw_circle(Vector2.ZERO, 24.0, Color(0.0, 0.0, 0.0, 0.34))
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(-7.0, -5.0, 14.0, 35.0), Color("6f4630"))
+	draw_polyline(PackedVector2Array([Vector2(-7, 30), Vector2(-7, -5), Vector2(7, -5), Vector2(7, 30)]), Color("2b211d"), 3.0)
+	var canopy := Color("517f4d")
+	for crown in [Vector2(-16, -18), Vector2(15, -20), Vector2(0, -34), Vector2(0, -12)]:
+		draw_circle(crown, 18.0, Color("233a2b"))
+		draw_circle(crown, 14.5, canopy)
+	draw_circle(Vector2(-5, -37), 5.0, Color("79a95f"))
 
 ## Barra sobre el enemigo para roles de élite: leer la amenaza sin apartar la
 ## vista del combate. El color cambia con el porcentaje restante.
@@ -223,21 +286,31 @@ func take_damage(amount: float, crit: bool = false) -> void:
 	if show_health_bar:
 		queue_redraw()
 	if applied_damage > 0:
-		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id(), crit)
+		get_tree().call_group("game", "notify_enemy_damage", maxi(roundi(applied_damage), 1), global_position, get_instance_id(), crit, blood_color, lethal, lethal and (elite or behavior == &"boss"))
 		get_tree().call_group("game", "spawn_blood", global_position, blood_color, applied_damage, lethal)
 		get_tree().call_group("sfx", "play_hit")
 	if lethal:
+		get_tree().call_group("sfx", "play_kill")
 		die()
 
 func die() -> void:
 	if _dead:
 		return
 	_dead = true
+	remove_from_group("enemies")
+	add_to_group("dying_enemies")
+	set_physics_process(false)
+	collision_layer = 0
+	collision_mask = 0
 	died.emit()
 	var game := get_tree().get_first_node_in_group("game") as Game
+	if game:
+		game.notify_enemy_died(behavior)
 	for index in material_amount:
 		if not material_scene:
 			break
+		if randf() > material_drop_chance:
+			continue
 		var drop := material_scene.instantiate() as MaterialPickup
 		var drop_position := position + Vector2.from_angle(TAU * float(index) / maxf(material_amount, 1.0)) * 7.0
 		if game:
@@ -253,7 +326,11 @@ func die() -> void:
 		var burst := burst_scene.instantiate() as Node2D
 		burst.position = position
 		get_parent().call_deferred("add_child", burst)
-	queue_free()
+	var death_tween := create_tween().set_parallel(true)
+	death_tween.tween_property(sprite, "scale", _sprite_base_scale * Vector2(1.45, 0.22), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	death_tween.tween_property(sprite, "rotation", sprite.rotation + randf_range(-0.42, 0.42), 0.16)
+	death_tween.tween_property(sprite, "modulate:a", 0.0, 0.16)
+	death_tween.chain().tween_callback(queue_free)
 
 func _shoot_at_player() -> void:
 	if not projectile_scene or not is_instance_valid(target):
@@ -261,6 +338,7 @@ func _shoot_at_player() -> void:
 	var projectile := projectile_scene.instantiate() as EnemyProjectile
 	projectile.global_position = global_position
 	projectile.direction = global_position.direction_to(target.global_position)
+	projectile.rotation = projectile.direction.angle()
 	projectile.damage = projectile_damage
 	get_tree().current_scene.add_child(projectile)
 	get_tree().call_group("sfx", "play_enemy_shot")
@@ -272,6 +350,7 @@ func _fire_volley() -> void:
 		var projectile := projectile_scene.instantiate() as EnemyProjectile
 		projectile.global_position = global_position
 		projectile.direction = Vector2.from_angle(TAU * float(index) / float(boss_projectile_count))
+		projectile.rotation = projectile.direction.angle()
 		projectile.damage = projectile_damage
 		projectile.speed = 230.0
 		get_tree().current_scene.add_child(projectile)

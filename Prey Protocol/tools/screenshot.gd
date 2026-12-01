@@ -35,6 +35,11 @@ func _process(_delta: float) -> bool:
 		game._open_settings()
 		return false
 	if frame == 3 and scene_path.ends_with("main.tscn"):
+		if OS.get_cmdline_user_args().has("--arsenal"):
+			game.player.materials = 300
+			for weapon in game.weapon_catalog:
+				if weapon.id == &"smg" or weapon.id == &"shotgun":
+					game._buy_weapon(weapon, 0)
 		if OS.get_cmdline_user_args().has("--fuse"):
 			game.player.materials = 300
 			game._buy_weapon(game.weapon_catalog[0], 0)
@@ -45,6 +50,8 @@ func _process(_delta: float) -> bool:
 		if OS.get_cmdline_user_args().has("--crit"):
 			game.player.crit_chance = 1.0
 			game.player.armor = 6.0
+		if OS.get_cmdline_user_args().has("--levelup"):
+			game.player.collect_material(game.player.experience_needed())
 		game.wave_number = target_wave
 		game._refresh_arena_theme()
 		_populate()
@@ -54,8 +61,14 @@ func _process(_delta: float) -> bool:
 			game.player.pending_upgrades = 1
 			game.player.materials = 12
 			game._begin_upgrades()
+		elif OS.get_cmdline_user_args().has("--complete"):
+			game.get_tree().paused = true
+			game.hud.update_stats(game.player)
+			game.hud.show_wave_completed(game.wave_number)
 		return false
-	if frame == 45:
+	var early_capture := OS.get_cmdline_user_args().has("--levelup") or OS.get_cmdline_user_args().has("--intro") or OS.get_cmdline_user_args().has("--complete")
+	var capture_frame := 12 if early_capture else 45
+	if frame == capture_frame:
 		var image := root.get_texture().get_image()
 		image.save_png(output)
 		print("captura guardada: " + output)

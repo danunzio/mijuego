@@ -3,7 +3,7 @@ extends Node2D
 
 @export_category("Arena")
 @export var arena_size: Vector2 = Vector2(1344.0, 1024.0)
-@export var spawn_margin: float = 32.0
+@export var spawn_margin: float = 46.0
 @export var minimum_spawn_distance: float = 220.0
 @export_range(0.2, 1.5, 0.05) var spawn_warning_time: float = 0.7
 
@@ -20,6 +20,10 @@ extends Node2D
 @export var enemy_spawn_interval: float = 1.15
 @export var spawn_interval_reduction_per_wave: float = 0.045
 @export var minimum_spawn_interval: float = 0.40
+@export_range(1, 12, 1) var first_wave_group_min: int = 4
+@export_range(1, 12, 1) var first_wave_group_max: int = 5
+@export_range(0.5, 6.0, 0.1) var first_wave_group_interval: float = 3.0
+@export_range(0.0, 5.0, 0.1) var first_wave_first_spawn_delay: float = 1.0
 @export var maximum_enemies: int = 100
 @export_range(0.2, 1.5, 0.05) var batch_scale: float = 1.0
 @export_range(1.0, 3.0, 0.05) var opening_spawn_interval_multiplier: float = 1.65
@@ -41,9 +45,12 @@ extends Node2D
 @export_range(0.0, 0.2, 0.01) var shop_wave_cost_growth: float = 0.08
 
 @export_category("Feedback")
-@export var maximum_damage_numbers: int = 40
+@export var maximum_damage_numbers: int = 24
 @export var maximum_blood_decals: int = 48
-@export var maximum_blood_effects: int = 28
+@export var maximum_blood_effects: int = 20
+@export_range(4, 30, 1) var maximum_impact_effects: int = 14
+@export_range(0, 40, 1) var maximum_weapon_effects: int = 24
+@export var enable_hit_stop: bool = true
 
 @export_category("Reference art")
 @export_global_dir var reference_root: String = "C:/Users/Matias/Desktop/Juego/BrotatoAssetsOriginales"
@@ -59,9 +66,17 @@ extends Node2D
 
 var _time_left: float
 var _spawn_cooldown: float = 0.0
+var _wave_elapsed: float = 0.0
+var _wave_director: Variant
+var _next_tree_check: float = 10.0
+var wave_enemies_spawned: int = 0
+var wave_enemies_defeated: int = 0
+var wave_trees_spawned: int = 0
+var wave_crates_collected: int = 0
 var _material_bag: int = 0
 var _boss: Enemy
 enum Phase { CHARACTER_SELECT, COMBAT, PAUSED, WAVE_COMPLETE, ITEMS, UPGRADES, SHOP, VICTORY, DEFEAT }
+var _phase_before_pause: Phase = Phase.COMBAT
 
 const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"max_health", "title": "VIDA REFORZADA", "description": "+2 vida máxima"},
@@ -76,8 +91,13 @@ const UPGRADE_POOL: Array[Dictionary] = [
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
 const DAMAGE_NUMBER_SCENE: PackedScene = preload("res://scenes/damage_number.tscn")
+const LEVEL_UP_POPUP_SCENE: PackedScene = preload("res://scenes/level_up_popup.tscn")
+const IMPACT_FLASH_SCENE: PackedScene = preload("res://scenes/impact_flash.tscn")
+const COMBAT_POPUP_SCENE: PackedScene = preload("res://scenes/combat_popup.tscn")
+const WEAPON_DISCHARGE_SCENE: PackedScene = preload("res://scenes/weapon_discharge.tscn")
 const BLOOD_SPLATTER_SCENE: PackedScene = preload("res://scenes/blood_splatter.tscn")
 const SPAWN_WARNING_SCENE: PackedScene = preload("res://scenes/spawn_warning.tscn")
+const WAVE_DIRECTOR_SCRIPT: Script = preload("res://scripts/wave_director.gd")
 const REFERENCE_MIRROR: String = "res://assets/reference_brotato/"
 
 const RARITIES: Array[Dictionary] = [
@@ -98,7 +118,7 @@ const ARENA_THEMES: Array[Dictionary] = [
 const ENEMY_TYPES: Array[Dictionary] = [
 	{
 		"id": &"chaser", "base_health": 3, "health_per_wave": 1.5,
-		"base_damage": 1, "damage_per_wave": 0.10, "speed": 112.0,
+		"base_damage": 1, "damage_per_wave": 0.10, "speed": 168.0,
 		"size": 1.0, "behavior": &"chase", "first_wave": 1, "weight": 55,
 		"texture": preload("res://assets/sprites/enemy.png"),
 		"reference_path": "enemies/baby_alien.png",
@@ -157,6 +177,7 @@ const TIER_DAMAGE_FACTOR: Array[float] = [1.0, 2.0, 4.0, 8.0]
 const WEAPON_PATHS: Array[String] = [
 	"res://resources/weapons/sidearm.tres",
 	"res://resources/weapons/repeater.tres",
+	"res://resources/weapons/shotgun.tres",
 	"res://resources/weapons/cannon.tres",
 	"res://resources/weapons/marksman.tres",
 	"res://resources/weapons/machinegun.tres",
@@ -174,6 +195,7 @@ const ITEM_PATHS: Array[String] = [
 	"res://resources/items/crit_lens.tres",
 	"res://resources/items/ceramic_armor.tres",
 	"res://resources/items/clover.tres",
+	"res://resources/items/field_seed.tres",
 	"res://resources/items/regen_core.tres",
 	"res://resources/items/combat_boots.tres",
 	"res://resources/items/incendiary_ammo.tres",
@@ -248,10 +270,15 @@ var _arena_theme_index: int = -1
 var _run_recorded: bool = false
 var _elite_enemy: Enemy
 var _elite_waves: Array[int] = []
+var _hit_stop_token: int = 0
 var weapon_catalog: Array[WeaponData] = []
 var item_pool: Array[ItemData] = []
 
 func _ready() -> void:
+	_wave_director = WAVE_DIRECTOR_SCRIPT.new()
+	var music := get_node_or_null("/root/MusicManager")
+	if music:
+		music.set_mode(&"combat")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("game")
 	_load_catalogs()
@@ -267,6 +294,12 @@ func _ready() -> void:
 	enemies.y_sort_enabled = true
 	player.stats_changed.connect(_on_player_stats_changed)
 	player.damaged.connect(_on_player_damaged)
+	player.leveled_up.connect(_on_player_leveled_up)
+	player.healed.connect(_on_player_healed)
+	player.armor_blocked.connect(_on_player_armor_blocked)
+	var save_settings := get_node_or_null("/root/SaveData")
+	if save_settings:
+		camera_shake.shake_enabled = bool(save_settings.screen_shake)
 	hud.upgrade_selected.connect(_on_upgrade_selected)
 	hud.upgrade_reroll_requested.connect(_on_upgrade_reroll_requested)
 	hud.resume_requested.connect(_resume_game)
@@ -284,6 +317,8 @@ func _ready() -> void:
 	_phase = Phase.CHARACTER_SELECT
 	get_tree().paused = true
 	hud.show_character_select(_resolved_characters())
+	if save_settings and bool(save_settings.resume_requested) and save_settings.has_active_run():
+		call_deferred("_restore_active_run", save_settings.active_run.duplicate(true))
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -297,21 +332,25 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_boss):
 		hud.update_boss(_boss.health, _boss.max_health)
 	_time_left -= delta
-	_spawn_cooldown -= delta
-	if _spawn_cooldown <= 0.0:
-		spawn_enemy()
-		_spawn_cooldown = _current_spawn_interval()
+	_wave_elapsed += delta
+	for event in _wave_director.poll(_wave_elapsed):
+		spawn_enemy_group(StringName(event["enemy_id"]), int(event["count"]))
+	_update_tree_spawns()
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	if _time_left <= 0.0:
 		complete_wave()
 
-## Brotato no aparece de a uno: spawnear por tandas da oleadas pobladas y sube
-## el ingreso temprano, que era lo que dejaba al jugador sin armas.
-## El hueco estaba sólo al principio: las oleadas 1 a 7 eran demasiado vacías y
-## dejaban al jugador sin materiales ni armas. La segunda mitad ya tenía densidad
-## suficiente, así que vuelve a spawn individual para no inflar la experiencia.
+## La primera oleada usa el patrón legible de la referencia: grupos pequeños y
+## espaciados, en vez de un goteo de enemigos individuales. Esto genera entre
+## 28 y 35 perseguidores durante 20 segundos antes de modificadores.
 func _batch_size() -> int:
-	var base := 2 if wave_number <= 7 else 1
+	if wave_number == 1:
+		var lower := mini(first_wave_group_min, first_wave_group_max)
+		var upper := maxi(first_wave_group_min, first_wave_group_max)
+		return maxi(1, roundi(float(randi_range(lower, upper)) * batch_scale))
+	# Tandas dobles de la 2 a la 4. Desde la quinta la frecuencia y los nuevos
+	# roles sostienen la dificultad sin duplicar de golpe todas las amenazas.
+	var base := 2 if wave_number >= 2 and wave_number <= 4 else 1
 	return maxi(1, roundi(float(base) * batch_scale))
 
 func spawn_enemy() -> void:
@@ -323,7 +362,7 @@ func spawn_enemy() -> void:
 	var batch := _batch_size()
 	var count := batch + int(type.get("group_size", 1)) - 1
 	var origin := _random_spawn_position()
-	var spread := 12.0 + 3.0 * float(count)
+	var spread := 42.0 + 10.0 * float(count)
 	for index in count:
 		if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
 			return
@@ -332,13 +371,42 @@ func spawn_enemy() -> void:
 			offset = Vector2.from_angle(TAU * float(index) / float(count)) * spread
 		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
 		var spawn_position := (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
-		_queue_enemy_spawn(type, spawn_position)
+		_queue_enemy_spawn(type, spawn_position, float(index) * 0.08)
+
+func spawn_enemy_group(enemy_id: StringName, count: int) -> void:
+	if not enemy_scene or count <= 0:
+		return
+	var type := _enemy_type_by_id(enemy_id)
+	if type.is_empty():
+		return
+	if not _enemy_type_has_capacity(type):
+		return
+	var chosen_positions: Array[Vector2] = []
+	for index in count:
+		if get_tree().get_nodes_in_group("enemies").size() + get_tree().get_nodes_in_group("spawn_warnings").size() >= maximum_enemies:
+			return
+		if not _enemy_type_has_capacity(type):
+			return
+		var spawn_position := _random_spawn_position()
+		# Una tanda sigue perteneciendo al mismo evento temporal, pero sus miembros
+		# se reparten por el perímetro para no aparecer como una bola de 3–5 sprites.
+		for attempt in 8:
+			var separated := true
+			for existing in chosen_positions:
+				if spawn_position.distance_to(existing) < 150.0:
+					separated = false
+					break
+			if separated:
+				break
+			spawn_position = _random_spawn_position()
+		chosen_positions.append(spawn_position)
+		_queue_enemy_spawn(type, spawn_position, float(index) * 0.12)
 
 
-func _queue_enemy_spawn(type: Dictionary, spawn_position: Vector2) -> void:
+func _queue_enemy_spawn(type: Dictionary, spawn_position: Vector2, stagger: float = 0.0) -> void:
 	var warning := SPAWN_WARNING_SCENE.instantiate()
 	warning.position = spawn_position
-	warning.set("warning_time", spawn_warning_time)
+	warning.set("warning_time", spawn_warning_time + stagger)
 	warning.connect("spawn_ready", _materialize_enemy.bind(type, spawn_position))
 	spawn_warnings.add_child(warning)
 
@@ -348,9 +416,12 @@ func _materialize_enemy(type: Dictionary, spawn_position: Vector2) -> void:
 		return
 	if get_tree().get_nodes_in_group("enemies").size() >= maximum_enemies:
 		return
+	if not _enemy_type_has_capacity(type):
+		return
 	var enemy := _build_enemy(type)
 	enemy.position = spawn_position
 	enemies.add_child(enemy)
+	wave_enemies_spawned += 1
 
 ## Carga los catálogos desde recursos. Si un .tres falta o está roto, avisa y
 ## sigue: el juego no debe romperse por un archivo de datos.
@@ -386,6 +457,12 @@ func _pick_enemy_type() -> Dictionary:
 			return type
 	return candidates[0]
 
+func _enemy_type_by_id(enemy_id: StringName) -> Dictionary:
+	for type in ENEMY_TYPES:
+		if StringName(type["id"]) == enemy_id:
+			return type
+	return {}
+
 func _enemy_type_has_capacity(type: Dictionary) -> bool:
 	var behavior := StringName(type.get("behavior", &"chase"))
 	var limit := -1
@@ -413,8 +490,49 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	enemy.contact_damage = _scaled_damage(type)
 	enemy.projectile_damage = enemy.contact_damage
 	enemy.move_speed = float(type["speed"])
+	# La economía empieza siendo completamente legible y baja de forma gradual
+	# hasta 70 % en la oleada 20, como la curva general de la referencia.
+	enemy.material_drop_chance = lerpf(1.0, 0.70, clampf(float(wave_number - 1) / 19.0, 0.0, 1.0))
 	enemy.blood_color = type.get("blood_color", Color("75f05a"))
 	return enemy
+
+func _update_tree_spawns() -> void:
+	while _wave_elapsed >= _next_tree_check:
+		var expected := tree_spawn_expectation()
+		var guaranteed := int(floorf(expected))
+		for index in guaranteed:
+			_spawn_tree()
+		if randf() < expected - float(guaranteed):
+			_spawn_tree()
+		_next_tree_check += 10.0
+
+func tree_spawn_expectation() -> float:
+	# Cada punto de Árbol suma 0,33 apariciones esperadas por comprobación.
+	# La base 0,50 conserva el ritmo anterior cuando no hay objetos.
+	return 0.50 + 0.33 * float(player.tree_bonus if player else 0)
+
+func _spawn_tree() -> void:
+	if not enemy_scene:
+		return
+	var tree := enemy_scene.instantiate() as Enemy
+	tree.target = player
+	tree.behavior = &"tree"
+	tree.move_speed = 0.0
+	tree.contact_damage = 0
+	tree.max_health = 10.0 + 5.0 * float(maxi(wave_number - 1, 0))
+	tree.material_amount = 3
+	tree.material_drop_chance = 1.0
+	tree.item_drop_chance = clampf(0.20 * (1.0 + player.luck / 100.0), 0.0, 0.75)
+	tree.blood_color = Color("79a95f")
+	tree.size_scale = 1.0
+	var margin := 90.0
+	for attempt in 8:
+		var candidate := Vector2(randf_range(margin, arena_size.x - margin), randf_range(margin, arena_size.y - margin))
+		if candidate.distance_to(player.global_position) >= 180.0:
+			tree.position = candidate
+			break
+	enemies.add_child(tree)
+	wave_trees_spawned += 1
 
 func _scaled_health(type: Dictionary) -> int:
 	return Game.scaled_enemy_health(type, wave_number, enemy_health_growth)
@@ -484,6 +602,8 @@ func _on_boss_died() -> void:
 		complete_wave()
 
 func _current_spawn_interval() -> float:
+	if wave_number == 1:
+		return first_wave_group_interval
 	var base_interval := enemy_spawn_interval - float(wave_number - 1) * spawn_interval_reduction_per_wave
 	var duration := _wave_duration_for(wave_number)
 	var progress := clampf(1.0 - (_time_left / maxf(duration, 0.01)), 0.0, 1.0)
@@ -563,10 +683,15 @@ func complete_wave() -> void:
 	_boss = null
 	hud.hide_boss()
 	_bag_uncollected_materials()
+	_collect_remaining_crates()
 	_clear_combat_nodes()
 	hud.update_stats(player)
 	hud.show_wave_completed(wave_number)
 	await get_tree().create_timer(wave_complete_display_time, true).timeout
+	# Si Escape se pulsa durante el cartel, la transición espera a que la pausa
+	# termine en lugar de abandonar el flujo y dejar la partida bloqueada.
+	while _phase == Phase.PAUSED and _phase_before_pause == Phase.WAVE_COMPLETE:
+		await get_tree().process_frame
 	if _phase != Phase.WAVE_COMPLETE:
 		return
 	if wave_number >= total_waves and not _endless_mode:
@@ -594,7 +719,7 @@ func _continue_after_victory() -> void:
 	_advance_after_wave()
 
 func _build_run_summary() -> String:
-	return "PERSONAJE   %s\n\nNIVEL   %d\n\nARMAS   %d / 6\n\nMATERIALES   %d" % [
+	return "PERSONAJE   %s\n\nNIVEL   %d\n\nARMAS   %d / 6\n\nORO   %d" % [
 		player.character_name,
 		player.level,
 		player.weapon_count(),
@@ -659,10 +784,11 @@ func _on_character_selected(character_id: StringName) -> void:
 	_active_character = character_id
 	hud.hide_transition()
 	_time_left = _wave_duration_for(wave_number)
-	_spawn_cooldown = minf(1.5, _current_spawn_interval())
+	_begin_wave_schedule()
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
+	hud.show_wave_intro(wave_number, _is_elite_wave())
 
 func _bag_uncollected_materials() -> void:
 	for node in get_tree().get_nodes_in_group("pickups"):
@@ -670,6 +796,14 @@ func _bag_uncollected_materials() -> void:
 		if pickup:
 			_material_bag += pickup.value
 	hud.update_player(player, _material_bag)
+
+func _collect_remaining_crates() -> void:
+	for node in get_tree().get_nodes_in_group("pickups"):
+		if node is ItemPickup:
+			_pending_item_count += 1
+			wave_crates_collected += 1
+			node.queue_free()
+	hud.update_crates(_pending_item_count)
 
 func claim_bagged_material() -> int:
 	if _material_bag <= 0:
@@ -695,7 +829,12 @@ func register_material_drop(drop: MaterialPickup, at: Vector2) -> void:
 func collect_item_drop() -> void:
 	if _phase == Phase.COMBAT:
 		_pending_item_count += 1
+		wave_crates_collected += 1
 		hud.update_crates(_pending_item_count)
+
+func notify_enemy_died(behavior: StringName) -> void:
+	if behavior != &"tree":
+		wave_enemies_defeated += 1
 
 func _prepare_pending_items() -> void:
 	_pending_items.clear()
@@ -913,7 +1052,7 @@ func _make_sell_offer() -> Dictionary:
 	var offer := {
 		"kind": &"sell",
 		"title": "VENDER · %s" % weapon.display_name,
-		"description": "Recuperas %d materiales" % weapon.sell_value,
+		"description": "Recuperas %d de oro" % weapon.sell_value,
 		"cost": 0,
 		"payout": weapon.sell_value,
 		"weapon_path": weapon.get_path(),
@@ -1001,6 +1140,7 @@ func _buy_weapon(weapon: WeaponData, cost: int) -> void:
 	gun.attack_range = weapon.attack_range + float(final_tier - 1) * 10.0
 	gun.sell_value = maxi(cost / 2, 1)
 	gun.weapon_texture = _reference_texture(weapon.reference_path, null)
+	gun.inventory_icon = _reference_texture(weapon.icon_path, gun.weapon_texture)
 	_configure_weapon_presentation(gun, weapon.id)
 	player.get_node("Weapons").add_child(gun)
 	player.refresh_weapon_layout()
@@ -1028,13 +1168,24 @@ func _sell_weapon(weapon_path: NodePath, payout: int) -> bool:
 
 func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
 	match offer_id:
-		&"repeater":
-			gun.weapon_style = &"repeater"
+		&"smg":
+			gun.weapon_style = &"smg"
 			gun.weapon_color = Color("54d9ff")
-			gun.projectile_color = Color("54d9ff")
-			gun.projectile_style = &"rapid"
-			gun.projectile_speed = 920.0
-			gun.projectile_radius = 3.0
+			gun.projectile_color = Color("fff06a")
+			gun.projectile_style = &"smg_tracer"
+			gun.projectile_speed = 980.0
+			gun.projectile_radius = 2.4
+			gun.spread_degrees = 5.0
+		&"shotgun":
+			gun.weapon_style = &"shotgun"
+			gun.weapon_color = Color("d7d0bc")
+			gun.projectile_color = Color("ffd84d")
+			gun.projectile_style = &"pellet"
+			gun.projectile_speed = 760.0
+			gun.projectile_radius = 3.6
+			gun.projectiles_per_shot = 4
+			gun.spread_degrees = 22.0
+			gun.recoil_strength = 1.55
 		&"cannon":
 			gun.weapon_style = &"cannon"
 			gun.weapon_color = Color("ff7b3d")
@@ -1043,7 +1194,7 @@ func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
 			gun.projectile_speed = 520.0
 			gun.projectile_radius = 7.0
 		&"machinegun":
-			gun.weapon_style = &"repeater"
+			gun.weapon_style = &"smg"
 			gun.weapon_color = Color("9ef0ff")
 			gun.projectile_color = Color("b8f6ff")
 			gun.projectile_style = &"rapid"
@@ -1065,6 +1216,18 @@ func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
 			gun.projectile_radius = 5.0
 	gun.queue_redraw()
 
+func weapon_kick(strength: float = 3.0) -> void:
+	camera_shake.shake(strength * 0.65, 0.08)
+
+func spawn_weapon_discharge(world_position: Vector2, direction: Vector2, style: StringName, color: Color) -> void:
+	if get_tree().get_nodes_in_group("weapon_effects").size() >= maximum_weapon_effects:
+		return
+	var discharge := WEAPON_DISCHARGE_SCENE.instantiate() as Node2D
+	discharge.add_to_group("weapon_effects")
+	discharge.position = world_position
+	combat_effects.add_child(discharge)
+	discharge.call("setup", direction, style, color)
+
 func _start_next_wave() -> void:
 	if _phase != Phase.SHOP:
 		return
@@ -1072,16 +1235,33 @@ func _start_next_wave() -> void:
 	_refresh_arena_theme()
 	player.recover_between_waves()
 	_time_left = _wave_duration_for(wave_number)
-	_spawn_cooldown = minf(1.5, _current_spawn_interval())
+	_begin_wave_schedule()
 	player.position = arena_size * 0.5
 	hud.hide_transition()
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
+	hud.show_wave_intro(wave_number, _is_elite_wave())
 	if wave_number == total_waves:
 		_spawn_boss()
 	elif _is_elite_wave():
 		_spawn_elite()
+
+func _begin_wave_schedule() -> void:
+	_wave_elapsed = 0.0
+	_next_tree_check = 10.0
+	wave_enemies_spawned = 0
+	wave_enemies_defeated = 0
+	wave_trees_spawned = 0
+	wave_crates_collected = 0
+	_wave_director.begin_wave(
+		wave_number,
+		_time_left,
+		first_wave_group_min,
+		first_wave_group_max,
+		first_wave_first_spawn_delay,
+		first_wave_group_interval
+	)
 
 ## Se usa _input y no polling en _process: el evento llega aunque un Control
 ## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
@@ -1096,17 +1276,16 @@ func _input(event: InputEvent) -> void:
 		)
 	if not escape_pressed and not event.is_action_pressed("ui_cancel", false):
 		return
-	if _phase == Phase.COMBAT:
-		_pause_game()
-	elif _phase == Phase.PAUSED:
+	if _phase == Phase.PAUSED:
 		_resume_game()
 	else:
-		return
+		_pause_game()
 	get_viewport().set_input_as_handled()
 
 func _pause_game() -> void:
-	if _phase != Phase.COMBAT:
+	if _phase == Phase.PAUSED:
 		return
+	_phase_before_pause = _phase
 	_phase = Phase.PAUSED
 	get_tree().paused = true
 	hud.show_pause(player)
@@ -1114,17 +1293,154 @@ func _pause_game() -> void:
 func _resume_game() -> void:
 	if _phase != Phase.PAUSED:
 		return
-	hud.hide_transition()
-	_phase = Phase.COMBAT
-	get_tree().paused = false
+	hud.hide_pause()
+	_phase = _phase_before_pause
+	# Las pantallas de selección, transición, mejoras, tienda y resultado deben
+	# seguir pausadas; únicamente el combate vuelve a procesar el mundo.
+	get_tree().paused = _phase != Phase.COMBAT
 
 func _restart_game() -> void:
+	Engine.time_scale = 1.0
 	get_tree().paused = false
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.clear_active_run()
 	get_tree().reload_current_scene()
 
 func _on_menu_requested() -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save and _phase != Phase.DEFEAT:
+		save.save_active_run(_build_active_run_state())
+	Engine.time_scale = 1.0
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+func _build_active_run_state() -> Dictionary:
+	var logical_phase: int = _phase_before_pause if _phase == Phase.PAUSED else _phase
+	var weapon_states: Array[Dictionary] = []
+	for child in player.get_node("Weapons").get_children():
+		var gun := child as AutoGun
+		if gun == null:
+			continue
+		weapon_states.append({
+			"id": String(gun.weapon_id), "tier": gun.tier, "name": gun.display_name,
+			"damage": gun.damage, "damage_percent": gun.damage_percent,
+			"attack_speed_percent": gun.attack_speed_percent, "interval": gun.fire_interval,
+			"range": gun.attack_range, "sell_value": gun.sell_value,
+			"weapon_style": String(gun.weapon_style), "weapon_color": gun.weapon_color,
+			"projectile_color": gun.projectile_color, "projectile_radius": gun.projectile_radius,
+			"projectile_speed": gun.projectile_speed, "projectile_style": String(gun.projectile_style),
+			"projectiles": gun.projectiles_per_shot, "spread": gun.spread_degrees,
+			"recoil": gun.recoil_strength,
+		})
+	var transition_crates := _pending_item_count
+	if logical_phase == Phase.ITEMS:
+		transition_crates += _pending_items.size() + (0 if _current_item.is_empty() else 1)
+	return {
+		"version": 1, "phase": logical_phase, "wave": wave_number,
+		"time_left": _time_left, "wave_elapsed": _wave_elapsed,
+		"character": String(_active_character), "position": player.position,
+		"elite_waves": _elite_waves.duplicate(), "endless": _endless_mode,
+		"material_bag": _material_bag, "pending_items": transition_crates,
+		"player": {
+			"health": player.health, "max_health": player.max_health, "level": player.level,
+			"experience": player.experience, "materials": player.materials,
+			"pending_upgrades": player.pending_upgrades, "move_speed": player.move_speed,
+			"damage_bonus": player.damage_bonus, "damage_percent": player.damage_percent,
+			"attack_speed_percent": player.attack_speed_percent, "range_bonus": player.range_bonus,
+			"crit_chance": player.crit_chance, "crit_multiplier": player.crit_multiplier,
+			"armor": player.armor, "luck": player.luck, "tree_bonus": player.tree_bonus,
+			"pickup_range_multiplier": player.pickup_range_multiplier,
+			"wave_regen_bonus": player.wave_regen_bonus,
+		},
+		"weapons": weapon_states,
+	}
+
+func _restore_active_run(state: Dictionary) -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.resume_requested = false
+	var character_id := StringName(state.get("character", "vanguard"))
+	var character := _find_character(character_id)
+	if character.is_empty():
+		return
+	player.apply_character(character)
+	_active_character = character_id
+	wave_number = maxi(int(state.get("wave", 1)), 1)
+	var saved_elites: Array = state.get("elite_waves", [])
+	_elite_waves.clear()
+	for elite_wave in saved_elites:
+		_elite_waves.append(int(elite_wave))
+	if _elite_waves.is_empty():
+		_roll_elite_calendar()
+	_endless_mode = bool(state.get("endless", false))
+	_material_bag = int(state.get("material_bag", 0))
+	_pending_item_count = int(state.get("pending_items", 0))
+	var player_state: Dictionary = state.get("player", {})
+	for property_name in ["health", "max_health", "level", "experience", "materials", "pending_upgrades", "move_speed", "damage_bonus", "damage_percent", "attack_speed_percent", "range_bonus", "crit_chance", "crit_multiplier", "armor", "luck", "tree_bonus", "pickup_range_multiplier", "wave_regen_bonus"]:
+		if player_state.has(property_name):
+			player.set(property_name, player_state[property_name])
+	_restore_weapons(state.get("weapons", []))
+	player.position = state.get("position", arena_size * 0.5)
+	_refresh_arena_theme()
+	hud.hide_transition()
+	hud.update_player(player, _material_bag)
+	hud.update_crates(_pending_item_count)
+	var saved_phase := int(state.get("phase", Phase.COMBAT))
+	if saved_phase == Phase.COMBAT:
+		_time_left = maxf(float(state.get("time_left", _wave_duration_for(wave_number))), 1.0)
+		_begin_wave_schedule()
+		_wave_elapsed = clampf(float(state.get("wave_elapsed", 0.0)), 0.0, _wave_duration_for(wave_number))
+		_next_tree_check = (floorf(_wave_elapsed / 10.0) + 1.0) * 10.0
+		_phase = Phase.COMBAT
+		get_tree().paused = false
+		hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
+		if wave_number == total_waves:
+			_spawn_boss()
+		elif _is_elite_wave():
+			_spawn_elite()
+	else:
+		get_tree().paused = true
+		if saved_phase == Phase.SHOP:
+			_open_shop()
+		elif saved_phase == Phase.ITEMS and _pending_item_count > 0:
+			_prepare_pending_items()
+			_show_next_item()
+		else:
+			_begin_upgrades()
+	player.stats_changed.emit()
+
+func _restore_weapons(states: Array) -> void:
+	for child in player.get_node("Weapons").get_children():
+		child.free()
+	for raw_state in states:
+		var state: Dictionary = raw_state
+		var gun := GUN_SCENE.instantiate() as AutoGun
+		gun.weapon_id = StringName(state.get("id", "sidearm"))
+		gun.tier = int(state.get("tier", 1))
+		gun.display_name = String(state.get("name", "ARMA"))
+		gun.damage = float(state.get("damage", 1.0))
+		gun.damage_percent = float(state.get("damage_percent", 0.0))
+		gun.attack_speed_percent = float(state.get("attack_speed_percent", 0.0))
+		gun.fire_interval = float(state.get("interval", 0.4))
+		gun.attack_range = float(state.get("range", 250.0))
+		gun.sell_value = int(state.get("sell_value", 1))
+		gun.weapon_style = StringName(state.get("weapon_style", "sidearm"))
+		gun.weapon_color = state.get("weapon_color", Color("ffe36e"))
+		gun.projectile_color = state.get("projectile_color", Color("ffe36e"))
+		gun.projectile_radius = float(state.get("projectile_radius", 5.0))
+		gun.projectile_speed = float(state.get("projectile_speed", 720.0))
+		gun.projectile_style = StringName(state.get("projectile_style", "bullet"))
+		gun.projectiles_per_shot = int(state.get("projectiles", 1))
+		gun.spread_degrees = float(state.get("spread", 0.0))
+		gun.recoil_strength = float(state.get("recoil", 1.0))
+		for weapon in weapon_catalog:
+			if weapon.id == gun.weapon_id:
+				gun.weapon_texture = _reference_texture(weapon.reference_path, null)
+				gun.inventory_icon = _reference_texture(weapon.icon_path, gun.weapon_texture)
+				break
+		player.get_node("Weapons").add_child(gun)
+	player.refresh_weapon_layout()
 
 ## Registra la partida una sola vez: en modo sin fin se gana y después se puede
 ## perder, y no corresponde contarla dos veces.
@@ -1137,7 +1453,7 @@ func _record_run(victory: bool) -> void:
 		save.record_run(wave_number, victory)
 
 func _clear_combat_nodes() -> void:
-	for group_name in [&"enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals", &"spawn_warnings"]:
+	for group_name in [&"enemies", &"dying_enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals", &"spawn_warnings", &"weapon_effects", &"impact_effects", &"combat_feedback"]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			node.queue_free()
 
@@ -1145,13 +1461,49 @@ func _on_player_stats_changed() -> void:
 	hud.update_player(player, _material_bag)
 
 func _on_player_damaged(amount: int, world_position: Vector2) -> void:
-	camera_shake.shake(7.0, 0.2)
+	camera_shake.shake(4.5, 0.16)
 	spawn_blood(world_position, Color("e32636"), float(amount) * 0.7, false)
 	if get_tree().get_nodes_in_group("damage_numbers").size() >= maximum_damage_numbers:
 		return
 	var number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	add_child(number)
 	number.setup(amount, world_position, true)
+
+func _on_player_leveled_up(new_level: int, levels_gained: int, world_position: Vector2) -> void:
+	var popup := LEVEL_UP_POPUP_SCENE.instantiate() as Label
+	add_child(popup)
+	popup.call("setup", new_level, levels_gained, world_position)
+
+func _on_player_healed(amount: int, world_position: Vector2) -> void:
+	if amount > 0:
+		_spawn_combat_popup("+%d HP" % amount, Color("6dff83"), world_position, false)
+		get_tree().call_group("sfx", "play_heal")
+
+func _on_player_armor_blocked(amount: int, world_position: Vector2) -> void:
+	_spawn_combat_popup("ARMADURA  -%d" % amount, Color("8fc8ff"), world_position + Vector2(0.0, 18.0), false)
+	get_tree().call_group("sfx", "play_armor")
+
+func notify_material_collected(value: int, world_position: Vector2) -> void:
+	if value > 1:
+		_spawn_combat_popup("DOBLE  +%d ORO" % value, Color("75f58b"), world_position, true)
+	hud.pulse_materials(value)
+
+func _spawn_combat_popup(message: String, color: Color, world_position: Vector2, strong: bool) -> void:
+	if get_tree().get_nodes_in_group("combat_feedback").size() >= 24:
+		return
+	var popup := COMBAT_POPUP_SCENE.instantiate() as Label
+	add_child(popup)
+	popup.call("setup", message, color, world_position, strong)
+
+func _request_hit_stop(duration: float) -> void:
+	if not enable_hit_stop or get_tree().paused:
+		return
+	_hit_stop_token += 1
+	var token := _hit_stop_token
+	Engine.time_scale = 0.12
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if token == _hit_stop_token:
+		Engine.time_scale = 1.0
 
 func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, lethal: bool = false) -> void:
 	if get_tree().get_nodes_in_group("blood_effects").size() < maximum_blood_effects:
@@ -1171,7 +1523,23 @@ func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, let
 	decal.position = world_position
 	blood_decals.add_child(decal)
 
-func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false) -> void:
+func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false, impact_color: Color = Color("fff4b0"), lethal: bool = false, elite_kill: bool = false) -> void:
+	if get_tree().get_nodes_in_group("impact_effects").size() < maximum_impact_effects:
+		var impact := IMPACT_FLASH_SCENE.instantiate() as Node2D
+		impact.add_to_group("impact_effects")
+		impact.position = world_position
+		combat_effects.add_child(impact)
+		impact.call("setup", impact_color.lightened(0.35), 1.25 if crit or lethal else 0.75)
+	var shake_strength := 0.65 + minf(float(amount) * 0.08, 0.75)
+	if crit:
+		shake_strength += 0.9
+	if lethal:
+		shake_strength += 1.2
+	if elite_kill:
+		shake_strength += 1.8
+	camera_shake.shake(shake_strength * 0.65, 0.08 if not lethal else 0.12)
+	if crit or lethal:
+		_request_hit_stop(0.09 if elite_kill else (0.025 if crit and not lethal else 0.045))
 	for node in get_tree().get_nodes_in_group("damage_numbers"):
 		var existing := node as DamageNumber
 		if existing and not existing.received_by_player and existing.target_instance_id == target_id:

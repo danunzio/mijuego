@@ -80,12 +80,12 @@ func _start() -> void:
 	var gun := player.primary_weapon()
 	var chaser: Dictionary = Game.ENEMY_TYPES[0]
 	game.enemy_health_growth = float(overrides.get("hpgrowth", game.enemy_health_growth))
-	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d spawn=%.2f rec=%.2f hpgrowth=%.2f oleadas=%d" % [
+	print("SIM  escenario=%s personaje=%s vida=%d vel=%d dano=%d cad=%.2f alc=%d enemHP=%d director=grupos rec=%.2f hpgrowth=%.2f oleadas=%d" % [
 		overrides.get("name", "base"), player.character_name, player.max_health, roundi(player.move_speed),
 		roundi(gun.effective_damage()) if gun else 0,
 		gun.effective_interval() if gun else 0.0,
 		roundi(gun.effective_range()) if gun else 0,
-		Game.scaled_enemy_health(chaser, 1, game.enemy_health_growth), game.enemy_spawn_interval,
+		Game.scaled_enemy_health(chaser, 1, game.enemy_health_growth),
 		player.wave_recovery_ratio, game.enemy_health_growth, max_waves,
 	])
 
@@ -215,9 +215,11 @@ func _log_wave() -> void:
 		var gun := node as AutoGun
 		dps += float(gun.effective_damage()) / maxf(gun.effective_interval(), 0.01)
 	var ttk := float(enemy_health) / maxf(dps, 0.01)
-	print("W%02d nivel=%d hp=%d/%d armas=%d mat=%d enemHP=%d dps=%.1f ttk=%.2fs dur=%.1fs" % [
+	print("W%02d nivel=%d hp=%d/%d armas=%d mat=%d spawn=%d bajas=%d arboles=%d cajas=%d enemHP=%d dps=%.1f ttk=%.2fs dur=%.1fs" % [
 		game.wave_number, player.level, player.health, player.max_health,
-		player.weapon_count(), player.materials, enemy_health, dps, ttk,
+		player.weapon_count(), player.materials,
+		game.wave_enemies_spawned, game.wave_enemies_defeated, game.wave_trees_spawned, game.wave_crates_collected,
+		enemy_health, dps, ttk,
 		elapsed - wave_start,
 	])
 

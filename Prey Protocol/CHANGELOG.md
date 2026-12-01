@@ -1,10 +1,42 @@
 # Changelog
 
+## 2026-12-01
+
+- La oleada 1 ahora reproduce una estructura de aparición por grupos: 4–5 perseguidores desde el segundo 1 y cada 3 segundos, para alcanzar aproximadamente 28–35 enemigos potenciales en lugar de unas diez apariciones aisladas.
+- Se elevó la velocidad del perseguidor de 112 a 168 px/s. Conserva una proporción jugable respecto de los 270–375 px/s de los personajes, pero se acerca al ritmo de persecución observado en la referencia.
+- Los valores del grupo inicial, su intervalo y su demora quedaron exportados al Inspector para facilitar el balance.
+- Se añadió `WaveDirector`, con guiones temporizados propios para las 20 oleadas. Perseguidores, enjambres, tiradores, cargadores y brutos ahora entran en grupos independientes con cantidades, comienzos e intervalos definidos.
+- La progresión enseña roles gradualmente: densidad básica en las primeras oleadas, proyectiles desde la cuarta, cargas desde la cuarta/sexta, brutos desde la octava, composiciones mixtas en el tramo medio y refuerzos controlados durante el jefe.
+- La probabilidad de material desciende gradualmente de 100 % en la oleada 1 a 70 % en la 20, compensando la nueva densidad sin alterar la claridad económica del inicio.
+- Los grupos aparecen más separados y con 0,08 s de escalonamiento por unidad, evitando columnas de sprites perfectamente superpuestas.
+- Se añadieron árboles neutrales cada 10 segundos: tienen vida creciente, entregan tres materiales y pueden dejar cajas según Suerte.
+- Las cajas redujeron su atracción de 170 a 70 px y las no recogidas se acreditan automáticamente al terminar la oleada, como en la referencia.
+- El arsenal guarda un icono de inventario independiente del sprite de combate; escopeta, lanzadores, cañón, rifle y ametralladora ya no muestran espacios visuales vacíos.
+- Las seis ranuras del arsenal priorizan icono y tier; el nombre completo y estadísticas permanecen en el tooltip para evitar que textos largos oculten la imagen.
+- El simulador informa por oleada enemigos materializados, bajas, árboles y cajas, y deja de mostrar el intervalo antiguo que ya no gobierna las apariciones.
+- Se añadió SEMILLA DE CAMPO y la estadística Árbol: cada punto suma 0,33 apariciones esperadas cada 10 segundos sobre la base de 0,50, conectando los árboles con la progresión y la economía.
+- El panel de estadísticas muestra ahora ÁRBOLES y explica su efecto al pasar el cursor, para que la compra tenga una consecuencia visible y verificable.
+- La vibración de cámara redujo desplazamiento, rotación, duración y fuerza de impactos para conservar contundencia sin perjudicar la lectura.
+- El menú principal ofrece CONTINUAR PARTIDA: al volver al menú se guarda oleada, tiempo, personaje, posición, estadísticas, economía, mejoras pendientes y las seis armas con sus tiers y mejoras.
+- Se añadió música procedural original diferenciada para menú y combate, con volumen propio persistente en Ajustes.
+- El menú principal incorpora retícula animada, anillos ambientales y mayor profundidad visual sin recursos externos.
+- El jugador muestra cuatro segmentos cian discretos que conservan su posición legible dentro de grupos densos.
+- Se retiraron los segmentos cian alrededor del jugador: competían visualmente con proyectiles y materiales y no encajaban con la silueta existente.
+- Las tandas temporales de 3–5 enemigos ahora distribuyen cada integrante por distintos puntos del perímetro, con 0,12 s de escalonamiento, en vez de crear una única bola de sprites.
+- Los enemigos incorporan separación local suave para formar grupos legibles sin perder la persecución ni alterar las embestidas.
+- Mejoras y tienda admiten accesos 1–4, `R` para reroll, foco inicial en la primera oferta comprable y confirmación sonora discreta al navegar.
+- El panel de Ajustes creció para alojar volumen maestro y musical sin recortes; los bucles procedurales redujeron su coste de generación para acelerar el arranque.
+
 Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios indicados como «Sin publicar» todavía forman parte del prototipo en desarrollo.
 
 ## [Sin publicar]
 
 ### Cambiado
+
+- Primera oleada con spawn individual para ofrecer una apertura legible; tandas dobles sólo entre la segunda y la cuarta, invulnerabilidad de contacto de 0,78 s y recuperación entre oleadas del 22 %.
+- Margen seguro de aparición ampliado a 46 px para que las `X` no se recorten; límites separados para números, sangre e impactos durante configuraciones de seis armas.
+- Panel de Estadísticas redistribuido para mostrar las doce filas y las seis ranuras sin recortes.
+- Los materiales permanecen donde muere el enemigo: el radio magnético inicial baja de 260 a 70 px y sólo aceleran hacia el jugador al entrar en su radio real de recolección. Conservan una breve caída visual y siguen persistentes hasta recogerlos o embolsarlos al terminar la oleada.
 
 - La pausa reconoce directamente la tecla física `Esc`, incluso cuando `ui_cancel` no está serializada o un control de la interfaz tiene el foco.
 - Jugador, armas, enemigos, proyectiles, pickups y efectos de combate usan procesamiento pausable explícito; el menú ya no deja la partida ejecutándose detrás.
@@ -15,6 +47,15 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - El daño enemigo usa escalones enteros conservadores: la densidad y los nuevos roles aumentan primero la presión antes de sumar otro punto por impacto.
 
 ### Añadido
+
+- Aviso flotante `LEVEL UP!` sobre el personaje al subir de nivel, con rebote, ascenso, desvanecimiento y contador cuando se obtienen varios niveles a la vez.
+- El HUD distingue explícitamente **ORO** (saldo gastable obtenido al recoger materiales) de **BOLSA** (materiales no recogidos que duplicarán futuras recolecciones hasta agotarse).
+- Feedback de combate reforzado tras comparar el original: vibración de cámara suave por arma e impacto, mayor impulso en críticos y muertes, rotación mínima de cámara y estrella procedural de impacto con el color del enemigo.
+- Pausa microscópica en críticos y eliminaciones, más marcada en élites y jefe; muerte animada con squash, giro y desvanecimiento en lugar de desaparición instantánea.
+- Descarga procedural de armas con humo, casquillos y ondas expansivas para escopeta/cañón; proyectiles enemigos con pulso y estela direccional.
+- Feedback contextual para curación, armadura y materiales dobles de la bolsa, acompañado por pulsos en las barras de vida y oro.
+- Cartel animado al comenzar cada oleada y entrada reforzada de `OLEADA COMPLETADA`.
+- Opción persistente `VIBRACIÓN DE PANTALLA` en Ajustes, aplicada al sistema de cámara.
 
 - Superficie procedural tipo coto de caza: base clara pintada, manchas acuareladas, piedras, arañazos, restos pequeños y perímetro irregular de múltiples trazos sin cambiar la arena rectangular.
 - Sombras de contacto para materiales y cajas, coherentes con las sombras existentes de jugador y enemigos.
@@ -227,3 +268,25 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Se agregó reroll funcional con coste creciente en materiales.
 - Se compactó el panel lateral de estadísticas para aproximar la jerarquía visual de la referencia.
 - Se añadió una línea inferior con las 20 oleadas, progreso actual, hitos y jefe final.
+
+### SMG y escopeta doble
+
+- La SMG entra en la tienda con alta cadencia, ligera imprecisión, trazadoras finas y sonido propio.
+- La escopeta dispara cuatro perdigones en cono y cuenta con fogonazo ancho, retroceso, sacudida y audio contundente.
+- Ambas armas conservan la combinación por tiers y ocupan uno de los seis espacios disponibles.
+
+### Pausa global
+
+- Escape abre y cierra la pausa desde combate, selección, fin de oleada, objetos, mejoras, tienda, victoria y derrota.
+- Al continuar se restaura exactamente la sección anterior y el mundo solo vuelve a ejecutarse si era combate.
+
+### HUD superior
+
+- Se eliminó la banda de sombreado que cubría toda la parte superior durante el combate.
+- Las barras y textos conservan sus fondos y contornos locales para mantener la legibilidad.
+
+### Estadísticas, armas y bolsa
+
+- Cada fila del panel de estadísticas ofrece una explicación contextual al pasar el cursor.
+- El panel muestra los seis espacios de armas con nombre, tier, daño, cadencia y alcance.
+- Materiales disponibles y materiales guardados en la bolsa usan filas, iconos y ayudas separados.

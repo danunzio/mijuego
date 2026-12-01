@@ -34,6 +34,14 @@ func _on_body_entered(body: Node) -> void:
 func _draw() -> void:
 	var pulse := 0.85 + sin(_visual_time * 24.0) * 0.15
 	match projectile_style:
+		&"smg_tracer":
+			draw_line(Vector2(-28.0, 0.0), Vector2(-4.0, 0.0), Color(projectile_color, 0.12), 6.0, true)
+			draw_line(Vector2(-20.0, 0.0), Vector2(4.0, 0.0), Color(projectile_color, 0.72), 2.2, true)
+			draw_circle(Vector2(4.0, 0.0), 2.2, Color.WHITE)
+		&"pellet":
+			draw_line(Vector2(-12.0, 0.0), Vector2(2.0, 0.0), Color(projectile_color, 0.28), 5.0, true)
+			draw_circle(Vector2(3.0, 0.0), projectile_radius + 1.5, projectile_color.darkened(0.35))
+			draw_circle(Vector2(3.0, 0.0), projectile_radius, Color("fff4ad"))
 		&"rapid":
 			draw_line(Vector2(-22.0, 0.0), Vector2(5.0, 0.0), Color(projectile_color, 0.16), 9.0, true)
 			draw_line(Vector2(-17.0, 0.0), Vector2(7.0, 0.0), Color(projectile_color, 0.55), 4.0, true)

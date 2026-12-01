@@ -62,7 +62,7 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 | Profundidad | Orden por Y entre jugador y enemigos; viñeteado de pantalla | — |
 | Interfaz | Texto claro con contorno, iconos vectoriales de vida, nivel y materiales, y banda superior de contraste | — |
 
-El prototipo incluye además efectos sonoros sintéticos originales generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo.
+El prototipo incluye además efectos sonoros y dos bucles musicales sintéticos originales —menú y combate— generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo. Música y volumen maestro tienen controles separados; la vibración de cámara es deliberadamente corta y moderada, y puede desactivarse desde Ajustes.
 
 Estas referencias son guías de diseño, no autorización para reproducir recursos protegidos.
 
@@ -77,6 +77,8 @@ Estas referencias son guías de diseño, no autorización para reproducir recurs
 | Pausa | Esc (solo durante el combate; también reanuda) |
 | Menú principal | `MENÚ PRINCIPAL` en el panel de pausa |
 | Reinicio tras derrota | R o Enter |
+| Elegir carta de mejora/tienda | 1–4 o flechas + Enter |
+| Reroll en mejora/tienda | R |
 
 El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
 
@@ -100,25 +102,31 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 
 | Rol | Desde | Vida base | +Vida/oleada | Daño base | +Daño/oleada | Velocidad | Tamaño |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Perseguidor | 1 | 3 | 1,5 | 1 | 0,10 | 112 | 1,0× |
+| Perseguidor | 1 | 3 | 1,5 | 1 | 0,10 | 168 | 1,0× |
 | Enjambre | 3 | 1 | 1,0 | 1 | 0,06 | 160 | 0,72× |
 | Cargador | 4 | 6 | 2,5 | 1 | 0,14 | 125 | 1,12× |
 | Tirador | 4 | 8 | 1,0 | 1 | 0,10 | 100 | 1,0× |
 | Bruto | 7 | 14 | 5,0 | 2 | 0,20 | 85 | 1,4× |
 
 - El **enjambre** aparece en tríos.
+- La **oleada 1** genera grupos de 4–5 perseguidores desde el segundo 1 y repite cada 3 segundos (aproximadamente 28–35 apariciones). El patrón, el tamaño de grupo y el intervalo son propiedades exportadas.
+- Las 20 oleadas usan grupos temporizados independientes definidos por `WaveDirector`: cada grupo establece rol, cantidad mínima/máxima, segundo inicial, intervalo y segundo final. Esto permite introducir una conducta por vez y superponer refuerzos sin depender de una tirada aleatoria global.
+- Los enemigos aplican separación local suave durante la persecución: conservan la presión colectiva, pero sus siluetas no se apilan todas en el mismo punto.
+- La probabilidad de material es 100 % en la primera oleada y desciende gradualmente hasta 70 % en la oleada 20, evitando que la mayor densidad multiplique descontroladamente la economía.
+- Los árboles son unidades neutrales inmóviles: desde el segundo 10 se comprueba su aparición cada 10 segundos, dejan tres materiales y tienen una probabilidad base del 20 % de entregar una caja, aumentada por Suerte. La frecuencia esperada parte de 0,50 árboles por comprobación y suma 0,33 por cada punto de Árbol obtenido mediante objetos.
+- Las cajas deben recogerse físicamente durante el combate, con un radio magnético corto; las que queden en el suelo se recogen automáticamente al finalizar la oleada.
 - El **cargador** avisa con un anillo pulsante antes de embestir.
 - El **tirador** destella y crece ligeramente antes de disparar.
 La vida de cada rol combina el tramo lineal de la tabla con un factor multiplicativo común (`enemy_health_growth`, 1,10): `(vida base + crecimiento × (oleada − 1)) × 1,06^(oleada − 1)`. El tramo lineal sostiene las primeras oleadas y el factor multiplicativo persigue la escalada del jugador, que crece sobre todo al sumar armas y mejoras.
 
-- Cada cuatro oleadas aparece una **oleada de élite**: un bruto con doble vida, más daño y tamaño, aura dorada, barra dorada y una caja garantizada al morir.
+- En dificultad alta aparecen tres **oleadas desafiantes**: la primera se sortea entre 11 o 12, la segunda entre 14 o 15 y la tercera entre 17 o 18. El prototipo usa un bruto élite con doble vida, más daño y tamaño, aura dorada, barra dorada y una caja garantizada al morir.
 - Los **brutos** y el **jefe** muestran una barra de vida sobre el sprite, con color según el porcentaje restante (verde, amarillo, rojo). El rol se marca con `elite` en los datos.
 - El **bruto** es lento, grande y resistente.
 - El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
 
 ## Menú y progreso
 
-La escena de arranque es `main_menu.tscn`. Desde ahí se inicia la partida, se abren los ajustes o se sale del juego. Los ajustes incluyen volumen maestro y pantalla completa, y se guardan junto al progreso. El progreso se guarda en `user://progress.cfg` —fuera del repositorio— y registra la mejor oleada alcanzada, las partidas jugadas y las victorias. Una partida se cuenta una sola vez, tanto si se cierra al ganar como si se continúa en modo sin fin y después se pierde.
+La escena de arranque es `main_menu.tscn`. Desde ahí se inicia una partida, se continúa el último checkpoint, se abren los ajustes o se sale del juego. Los ajustes incluyen volumen maestro, vibración y pantalla completa, y se guardan junto al progreso. Al volver al menú desde la pausa se conserva oleada, tiempo restante, personaje, posición, estadísticas, economía, mejoras pendientes y arsenal. El progreso se guarda en `user://progress.cfg` —fuera del repositorio— y registra además la mejor oleada alcanzada, las partidas jugadas y las victorias. Una partida se cuenta una sola vez, tanto si se cierra al ganar como si se continúa en modo sin fin y después se pierde.
 
 ## Ciclo de juego previsto
 
@@ -131,6 +139,8 @@ La escena de arranque es `main_menu.tscn`. Desde ahí se inicia la partida, se a
 7. Repetir hasta completar la partida o morir.
 
 En la versión completa se prevén 20 oleadas, hasta seis armas simultáneas, cuatro niveles de rareza, combinación de armas y diferentes personajes. Las mejoras de nivel se eligen entre tres opciones al finalizar la oleada. Gastar moneda no reduce la experiencia. Los materiales sin recoger al terminar una oleada pasan a una bolsa y se entregan con los drops de oleadas posteriores; recogerlos durante el combate los acredita al instante.
+
+La armería del prototipo incluye armas con comportamientos diferenciados: la SMG prioriza cadencia y trazadoras rápidas, mientras que la escopeta doble dispara cuatro perdigones en cono con fuerte retroceso visual.
 
 ## Prototipo v0.0.1
 
@@ -160,6 +170,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |
 | Aparición de enemigos | 1,15 s, −0,045 s por oleada, mínimo 0,40 s |
+| Aparición en oleada 1 | 4–5 enemigos al segundo 1 y cada 3 s |
 | Presión intra-oleada | ×1,65 al inicio y ×0,80 al cierre sobre el intervalo base, con curva de potencia 1,35 |
 | Tope de tiradores / cargadores simultáneos | 6 / 5 |
 | Coste de arma por espacio ocupado | +55 % por arma adicional |

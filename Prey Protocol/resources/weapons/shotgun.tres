@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shotgun"
+title = "ESCOPETA DOBLE"
+description = "4 perdigones en cono, lenta y contundente"
+cost = 14
+damage = 1
+interval = 1.05
+attack_range = 230
+tier = 1
+reference_path = "weapons/double_barrel_shotgun.png"
+icon_path = "weapons/double_barrel_shotgun_icon.png"
