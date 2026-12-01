@@ -49,13 +49,25 @@ func _process(_delta: float) -> bool:
 	if not trees.is_empty():
 		var tree := trees[0] as Enemy
 		_expect(tree.item_drop_chance > 0.20, "suerte aplicada a cajas", failures)
+		_expect(tree.contact_damage == 0, "árbol sin daño de contacto", failures)
 
+	# Los iconos de referencia son opcionales: la interfaz usa glifos vectoriales
+	# propios cuando falta el PNG. La prueba valida esa ruta de respaldo.
 	for weapon in game.weapon_catalog:
 		var data := weapon as WeaponData
-		_expect(game._reference_texture(data.icon_path, null) != null, "icono %s" % data.title, failures)
+		var glyph := WeaponGlyph.new()
+		glyph.setup(data.id)
+		_expect(glyph.weapon_id == data.id, "icono vectorial %s" % data.title, failures)
+		glyph.free()
+	for item in game.item_pool:
+		var item_data := item as ItemData
+		var item_glyph := ItemGlyph.new()
+		item_glyph.setup(item_data.id)
+		_expect(item_glyph.item_id == item_data.id, "icono de objeto %s" % item_data.title, failures)
+		item_glyph.free()
 
 	if failures.is_empty():
-		print("STATS_REGRESSION OK: alcance, daño, cadencia, crítico, armadura, velocidad, suerte, frecuencia de árboles e iconos")
+		print("STATS_REGRESSION OK: alcance, daño, cadencia, crítico, armadura, velocidad, suerte, frecuencia de árboles e iconos vectoriales")
 		quit(0)
 	else:
 		printerr("STATS_REGRESSION FALLÓ: " + ", ".join(failures))

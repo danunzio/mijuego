@@ -1,9 +1,10 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/hud_icon.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/upgrade_card.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/wave_timeline.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/hud_meter.gd" id="5"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 14.0
@@ -22,12 +23,12 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_health_bg"]
-bg_color = Color(0.07, 0.075, 0.085, 0.96)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.02, 0.025, 0.03, 1)
+bg_color = Color(0.022, 0.032, 0.04, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.26, 0.35, 0.41, 0.95)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -41,7 +42,7 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_xp_fill"]
-bg_color = Color(0.2, 0.85, 0.28, 1)
+bg_color = Color(0.26, 0.82, 0.94, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -96,124 +97,268 @@ corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_upgrade_surface"]
-content_margin_left = 6.0
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.012, 0.02, 0.026, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.65, 0.75, 0.4)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hud_capsule"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.015, 0.03, 0.042, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.7, 0.82, 0.4)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_wallet"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.015, 0.03, 0.042, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.7, 0.82, 0.32)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_boss_panel"]
+content_margin_left = 10.0
 content_margin_top = 6.0
-content_margin_right = 6.0
+content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(0.015, 0.018, 0.021, 0.88)
+bg_color = Color(0.02, 0.03, 0.045, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.4, 0.75, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_boss_fill"]
+bg_color = Color(0.72, 0.35, 0.92, 1)
+border_width_top = 2
+border_color = Color(0.93, 0.78, 1, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
-
-[node name="TopScrim" type="ColorRect" parent="."]
-visible = false
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 118.0
-grow_horizontal = 2
-mouse_filter = 2
-color = Color(0.02, 0.03, 0.045, 0)
 
 [node name="WaveAnnouncement" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
 offset_left = 390.0
-offset_top = 176.0
+offset_top = 168.0
 offset_right = 890.0
-offset_bottom = 252.0
+offset_bottom = 228.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.01, 0.015, 0.02, 0.96)
-theme_override_constants/outline_size = 9
-theme_override_font_sizes/font_size = 38
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 36
 text = "OLEADA 1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TopLeft" type="VBoxContainer" parent="."]
-offset_left = 48.0
-offset_top = 20.0
-offset_right = 378.0
-offset_bottom = 136.0
-theme_override_constants/separation = 4
-
-[node name="HealthLabel" type="Label" parent="TopLeft"]
+[node name="BiomeFlash" type="ColorRect" parent="."]
 unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="WaveAnnouncementSub" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 390.0
+offset_top = 226.0
+offset_right = 890.0
+offset_bottom = 258.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.72, 0.82, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.01, 0.015, 0.02, 0.95)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "BIOMA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TopLeft" type="VBoxContainer" parent="."]
+offset_left = 32.0
+offset_top = 14.0
+offset_right = 330.0
+offset_bottom = 112.0
+theme_override_constants/separation = 5
+
+[node name="HealthRow" type="HBoxContainer" parent="TopLeft"]
+theme_override_constants/separation = 9
+
+[node name="HeartIcon" type="Control" parent="TopLeft/HealthRow"]
+custom_minimum_size = Vector2(20, 20)
+size_flags_vertical = 4
+script = ExtResource("2")
+icon = "heart"
+color = Color(1, 0.36, 0.43, 1)
+
+[node name="HealthStack" type="VBoxContainer" parent="TopLeft/HealthRow"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="HealthLabel" type="Label" parent="TopLeft/HealthRow/HealthStack"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 text = "10 / 10 HP"
 
-[node name="HealthBar" type="ProgressBar" parent="TopLeft"]
+[node name="HealthPlate" type="Control" parent="TopLeft/HealthRow/HealthStack"]
+custom_minimum_size = Vector2(264, 18)
+size_flags_horizontal = 3
+
+[node name="HealthBar" type="ProgressBar" parent="TopLeft/HealthRow/HealthStack/HealthPlate"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(330, 22)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 max_value = 10.0
 value = 10.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBox_health_bg")
 theme_override_styles/fill = SubResource("StyleBox_health_fill")
 
-[node name="HeartIcon" type="Control" parent="TopLeft/HealthBar"]
-custom_minimum_size = Vector2(20, 20)
-offset_left = -26.0
-offset_top = 1.0
-offset_right = -6.0
-offset_bottom = 21.0
-script = ExtResource("2")
-icon = "heart"
-color = Color(1, 0.36, 0.43, 1)
-
-[node name="LevelLabel" type="Label" parent="TopLeft"]
+[node name="HealthMeter" type="Control" parent="TopLeft/HealthRow/HealthStack/HealthPlate"]
 unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")
+accent = Color(1, 0.36, 0.43, 1)
+
+[node name="LevelRow" type="HBoxContainer" parent="TopLeft"]
+theme_override_constants/separation = 9
+
+[node name="StarIcon" type="Control" parent="TopLeft/LevelRow"]
+custom_minimum_size = Vector2(16, 16)
+size_flags_vertical = 4
+script = ExtResource("2")
+icon = "star"
+color = Color(0.36, 0.88, 0.95, 1)
+
+[node name="LevelStack" type="VBoxContainer" parent="TopLeft/LevelRow"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="LevelLabel" type="Label" parent="TopLeft/LevelRow/LevelStack"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.62, 0.71, 0.78, 1)
+theme_override_font_sizes/font_size = 11
 text = "NIVEL 1"
 
-[node name="ExperienceBar" type="ProgressBar" parent="TopLeft"]
+[node name="XpPlate" type="Control" parent="TopLeft/LevelRow/LevelStack"]
+custom_minimum_size = Vector2(264, 7)
+size_flags_horizontal = 3
+
+[node name="ExperienceBar" type="ProgressBar" parent="TopLeft/LevelRow/LevelStack/XpPlate"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(330, 16)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 max_value = 5.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBox_health_bg")
 theme_override_styles/fill = SubResource("StyleBox_xp_fill")
 
-[node name="StarIcon" type="Control" parent="TopLeft/ExperienceBar"]
-custom_minimum_size = Vector2(18, 18)
-offset_left = -24.0
-offset_top = -1.0
-offset_right = -6.0
-offset_bottom = 17.0
-script = ExtResource("2")
-icon = "star"
-color = Color(0.49, 0.9, 1, 1)
+[node name="XpMeter" type="Control" parent="TopLeft/LevelRow/LevelStack/XpPlate"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")
+accent = Color(0.36, 0.88, 0.95, 1)
+segments = 4
+show_ghost = false
 
-[node name="TopCenter" type="VBoxContainer" parent="."]
-offset_left = 565.0
-offset_top = 18.0
-offset_right = 715.0
-offset_bottom = 80.0
-theme_override_constants/separation = 2
+[node name="TopCenter" type="PanelContainer" parent="."]
+offset_left = 505.0
+offset_top = 12.0
+offset_right = 775.0
+offset_bottom = 52.0
+theme_override_styles/panel = SubResource("StyleBox_hud_capsule")
+
+[node name="CenterRow" type="HBoxContainer" parent="TopCenter"]
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="WaveLabel" type="Label" parent="TopCenter"]
+[node name="WaveLabel" type="Label" parent="TopCenter/CenterRow"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.7, 0.82, 0.89, 1)
+theme_override_font_sizes/font_size = 14
 text = "OLEADA 1"
-horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="TimeLabel" type="Label" parent="TopCenter"]
+[node name="CenterDivider" type="ColorRect" parent="TopCenter/CenterRow"]
+custom_minimum_size = Vector2(1, 14)
+size_flags_vertical = 4
+color = Color(0.35, 0.6, 0.68, 0.55)
+
+[node name="TimeLabel" type="Label" parent="TopCenter/CenterRow"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-text = "TIEMPO  30"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "TIEMPO 30"
+vertical_alignment = 1
 
 [node name="BossPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 430.0
-offset_top = 84.0
-offset_right = 850.0
-offset_bottom = 148.0
-theme_override_styles/panel = SubResource("StyleBox_panel")
+offset_left = 500.0
+offset_top = 76.0
+offset_right = 780.0
+offset_bottom = 128.0
+theme_override_styles/panel = SubResource("StyleBox_boss_panel")
 
 [node name="BossLayout" type="VBoxContainer" parent="BossPanel"]
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="BossName" type="Label" parent="BossPanel/BossLayout"]
 unique_name_in_owner = true
@@ -223,66 +368,82 @@ horizontal_alignment = 1
 
 [node name="BossBar" type="ProgressBar" parent="BossPanel/BossLayout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 18)
+custom_minimum_size = Vector2(260, 12)
+size_flags_horizontal = 4
 max_value = 320.0
 value = 320.0
 show_percentage = false
+theme_override_styles/background = SubResource("StyleBox_health_bg")
+theme_override_styles/fill = SubResource("StyleBox_boss_fill")
 
-[node name="MaterialsRow" type="HBoxContainer" parent="."]
+[node name="Wallet" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-offset_left = 850.0
-offset_top = 22.0
+offset_left = 1136.0
+offset_top = 12.0
 offset_right = 1256.0
-offset_bottom = 54.0
-theme_override_constants/separation = 6
+offset_bottom = 58.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_wallet")
+
+[node name="WalletLayout" type="VBoxContainer" parent="Wallet"]
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="MaterialsRow" type="HBoxContainer" parent="Wallet/WalletLayout"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
 alignment = 2
 
-[node name="MaterialIcon" type="Control" parent="MaterialsRow"]
-custom_minimum_size = Vector2(20, 20)
+[node name="MaterialIcon" type="Control" parent="Wallet/WalletLayout/MaterialsRow"]
+custom_minimum_size = Vector2(18, 18)
 size_flags_vertical = 4
 script = ExtResource("2")
 icon = "diamond"
 color = Color(0.45, 0.94, 0.54, 1)
 
-[node name="MaterialsLabel" type="Label" parent="MaterialsRow"]
+[node name="MaterialsLabel" type="Label" parent="Wallet/WalletLayout/MaterialsRow"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 18
 text = "ORO  0"
+vertical_alignment = 1
 
-[node name="BagRow" type="HBoxContainer" parent="."]
+[node name="BagRow" type="HBoxContainer" parent="Wallet/WalletLayout"]
 unique_name_in_owner = true
 visible = false
-offset_left = 850.0
-offset_top = 55.0
-offset_right = 1256.0
-offset_bottom = 83.0
-theme_override_constants/separation = 6
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
 alignment = 2
 
-[node name="BagIcon" type="Control" parent="BagRow"]
-custom_minimum_size = Vector2(22, 22)
+[node name="BagIcon" type="Control" parent="Wallet/WalletLayout/BagRow"]
+custom_minimum_size = Vector2(20, 20)
 size_flags_vertical = 4
 script = ExtResource("2")
 icon = "bag"
 color = Color(0.78, 0.68, 0.43, 1)
 
-[node name="BagLabel" type="Label" parent="BagRow"]
+[node name="BagLabel" type="Label" parent="Wallet/WalletLayout/BagRow"]
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.9, 0.82, 0.6, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "BOLSA  0"
 
-[node name="CratesLabel" type="Label" parent="."]
+[node name="CratesLabel" type="Label" parent="Wallet/WalletLayout"]
 unique_name_in_owner = true
 visible = false
-offset_left = 1030.0
-offset_top = 86.0
-offset_right = 1250.0
-offset_bottom = 113.0
 theme_override_colors/font_color = Color(0.84, 0.55, 1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 text = "CAJAS  0"
 horizontal_alignment = 2
+
+[node name="ArsenalRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_left = 38.0
+offset_top = 646.0
+offset_right = 520.0
+offset_bottom = 694.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 
 [node name="ItemNotification" type="Label" parent="."]
 unique_name_in_owner = true
@@ -396,6 +557,7 @@ theme_override_constants/separation = 22
 alignment = 1
 
 [node name="ItemFoundTitle" type="Label" parent="ItemPanel/ItemLayout"]
+unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.84, 0.55, 1, 1)
 theme_override_font_sizes/font_size = 32
 text = "OBJETO ENCONTRADO"
@@ -438,9 +600,9 @@ text = "TOMAR"
 [node name="UpgradePanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 18.0
+offset_left = 60.0
 offset_top = 100.0
-offset_right = 995.0
+offset_right = 1220.0
 offset_bottom = 620.0
 theme_override_styles/panel = SubResource("StyleBox_upgrade_surface")
 
@@ -530,7 +692,7 @@ visible = false
 offset_left = 25.0
 offset_top = 25.0
 offset_right = 930.0
-offset_bottom = 695.0
+offset_bottom = 672.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="ShopLayout" type="VBoxContainer" parent="ShopPanel"]
@@ -544,6 +706,7 @@ text = "TIENDA · OLEADA 1"
 horizontal_alignment = 1
 
 [node name="ShopSubtitle" type="Label" parent="ShopPanel/ShopLayout"]
+unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.72, 0.78, 0.82, 1)
 theme_override_font_sizes/font_size = 17
 text = "Armas, objetos y servicios a cambio de oro  ·  1–4 COMPRAR  ·  R REROLL"
@@ -666,8 +829,8 @@ scroll_active = false
 meta_underlined = false
 theme_override_colors/font_color = Color(0.88, 0.93, 0.96, 1)
 theme_override_constants/outline_size = 2
-theme_override_constants/table_v_separation = 0
-theme_override_font_sizes/font_size = 12
+theme_override_constants/table_v_separation = 1
+theme_override_font_sizes/font_size = 13
 text = "[table=2][cell]NIVEL[/cell][cell][right]1[/right][/cell][cell]VIDA[/cell][cell][right]10 / 10[/right][/cell][cell]VELOCIDAD[/cell][cell][right]300 px/s[/right][/cell][cell]DAÑO[/cell][cell][right]1[/right][/cell][cell]CADENCIA[/cell][cell][right]0.40 s[/right][/cell][cell]ALCANCE[/cell][cell][right]250 px[/right][/cell][cell]ARMAS[/cell][cell][right]1 / 6[/right][/cell][cell]ORO[/cell][cell][right]0[/right][/cell][/table]"
 
 [node name="StatsWeaponsTitle" type="Label" parent="StatsPanel/StatsLayout"]
@@ -686,9 +849,9 @@ columns = 3
 [node name="WaveTimeline" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 18.0
+offset_left = 60.0
 offset_top = 625.0
-offset_right = 995.0
+offset_right = 1220.0
 offset_bottom = 715.0
 mouse_filter = 2
 script = ExtResource("4")
@@ -738,9 +901,9 @@ text = "MENÚ PRINCIPAL"
 unique_name_in_owner = true
 visible = false
 offset_left = 80.0
-offset_top = 30.0
+offset_top = 26.0
 offset_right = 1200.0
-offset_bottom = 690.0
+offset_bottom = 706.0
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
 [node name="SelectLayout" type="VBoxContainer" parent="CharacterSelectPanel"]

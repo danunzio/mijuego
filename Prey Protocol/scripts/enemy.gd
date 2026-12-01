@@ -26,11 +26,14 @@ signal died
 @export_category("Elite")
 @export var show_health_bar: bool = false
 @export var elite: bool = false
-@export var health_bar_width: float = 54.0
-@export var health_bar_height: float = 6.0
+@export var health_bar_width: float = 44.0
+@export var health_bar_height: float = 4.0
 
 @export_category("Feedback")
 @export var flash_time: float = 0.08
+## Si es mayor que cero, el objeto muere por cantidad de impactos y no por daño.
+## Los árboles usan 8 golpes, como la referencia.
+@export var hit_limit: int = 0
 
 @export_category("Shooter")
 @export var projectile_scene: PackedScene
@@ -53,6 +56,7 @@ signal died
 
 var health: float
 var target: Player
+var _hits_taken: int = 0
 var _dead: bool = false
 
 var _flash_left: float = 0.0
@@ -88,6 +92,8 @@ func _ready() -> void:
 	_wobble_phase = randf() * TAU
 	_separation_slot = get_instance_id() % 4
 	_telegraph.visible = false
+	if behavior == &"boss":
+		_telegraph.line_width = 5.0
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
@@ -108,6 +114,8 @@ func _physics_process(delta: float) -> void:
 			velocity = global_position.direction_to(target.global_position) * move_speed
 	_apply_crowd_separation()
 	move_and_slide()
+	if contact_damage <= 0:
+		return
 	for index in get_slide_collision_count():
 		var collision := get_slide_collision(index)
 		if collision.get_collider() is Player:
@@ -195,14 +203,22 @@ func _update_boss(delta: float, distance: float) -> void:
 	if _volley_windup > 0.0:
 		_volley_windup -= delta
 		velocity = Vector2.ZERO
+		_telegraph.visible = true
 		if _volley_windup <= 0.0:
 			_fire_volley()
 			_volley_cooldown = boss_volley_interval
+			_telegraph.visible = false
 	elif _volley_cooldown <= 0.0 and distance < 460.0:
 		_volley_windup = boss_volley_windup
+		_telegraph.radius = 90.0
+		_telegraph.ring_color = Color("c17dff")
+		_telegraph.visible = true
 
 func _process(delta: float) -> void:
 	if behavior == &"tree":
+		# Los árboles también se destruyen: el golpe debe sacudir la copa.
+		_flash_left = maxf(_flash_left - delta, 0.0)
+		_hit_pop = maxf(_hit_pop - delta * 6.0, 0.0)
 		queue_redraw()
 		return
 	_flash_left = maxf(_flash_left - delta, 0.0)
@@ -225,7 +241,11 @@ func _process(delta: float) -> void:
 	if sprite.material:
 		var glow := 0.0
 		if warning:
-			glow = 0.45 + 0.35 * absf(sin(Time.get_ticks_msec() * 0.02))
+			# El jefe ya tiene anillo y pulso de escala: no necesita blanquearse.
+			if behavior == &"boss":
+				glow = 0.2 + 0.14 * absf(sin(Time.get_ticks_msec() * 0.02))
+			else:
+				glow = 0.42 + 0.3 * absf(sin(Time.get_ticks_msec() * 0.02))
 		var flash := maxf(_flash_left / maxf(flash_time, 0.01), glow)
 		sprite.material.set_shader_parameter("flash", clampf(flash, 0.0, 1.0))
 
@@ -244,22 +264,39 @@ func _draw() -> void:
 		_draw_health_bar()
 
 func _draw_tree() -> void:
+	var seconds := float(Time.get_ticks_msec()) * 0.001
+	var sway := sin(seconds * 1.6 + _wobble_phase) * 1.6
+	var shake := sin(seconds * 42.0) * 6.0 * _hit_pop
+	var flash := clampf(_flash_left / maxf(flash_time, 0.01), 0.0, 1.0)
+	var trunk := Color("6f4630").lerp(Color.WHITE, flash * 0.5)
+	var trunk_edge := Color("2b211d").lerp(Color.WHITE, flash * 0.45)
+	var crown_dark := Color("233a2b").lerp(Color.WHITE, flash * 0.35)
+	var canopy := Color("517f4d").lerp(Color.WHITE, flash * 0.4)
+	var highlight := Color("79a95f").lerp(Color.WHITE, flash * 0.35)
 	draw_set_transform(Vector2(0.0, 18.0), 0.0, Vector2(1.0, 0.36))
 	draw_circle(Vector2.ZERO, 24.0, Color(0.0, 0.0, 0.0, 0.34))
+	draw_set_transform(Vector2(shake * 0.35, 0.0))
+	draw_rect(Rect2(-7.0, -5.0, 14.0, 35.0), trunk)
+	draw_polyline(PackedVector2Array([Vector2(-7, 30), Vector2(-7, -5), Vector2(7, -5), Vector2(7, 30)]), trunk_edge, 3.0)
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(-7.0, -5.0, 14.0, 35.0), Color("6f4630"))
-	draw_polyline(PackedVector2Array([Vector2(-7, 30), Vector2(-7, -5), Vector2(7, -5), Vector2(7, 30)]), Color("2b211d"), 3.0)
-	var canopy := Color("517f4d")
+	var offset := Vector2(sway + shake, 0.0)
 	for crown in [Vector2(-16, -18), Vector2(15, -20), Vector2(0, -34), Vector2(0, -12)]:
-		draw_circle(crown, 18.0, Color("233a2b"))
-		draw_circle(crown, 14.5, canopy)
-	draw_circle(Vector2(-5, -37), 5.0, Color("79a95f"))
+		draw_circle(crown + offset, 18.0, crown_dark)
+		draw_circle(crown + offset, 14.5, canopy)
+	draw_circle(Vector2(-5, -37) + offset, 5.0, highlight)
+	# Hojas que caen: comunican que el árbol es un objeto vivo y destructible.
+	for index in 3:
+		var phase := fmod(seconds * 0.24 + float(index) * 0.31 + _wobble_phase, 1.0)
+		var leaf := Vector2(-20.0 + float(index) * 18.0 + sin(seconds * 1.3 + float(index)) * 4.0, -26.0 + phase * 52.0)
+		draw_circle(leaf, 2.0, Color(0.56, 0.74, 0.46, (1.0 - phase) * 0.55))
+	if _hit_pop > 0.05:
+		draw_circle(offset + Vector2(0.0, -20.0), 26.0 + (1.0 - _hit_pop) * 10.0, Color(0.85, 1.0, 0.75, _hit_pop * 0.12))
 
 ## Barra sobre el enemigo para roles de élite: leer la amenaza sin apartar la
 ## vista del combate. El color cambia con el porcentaje restante.
 func _draw_health_bar() -> void:
 	var ratio := clampf(health / max_health, 0.0, 1.0)
-	var top_left := Vector2(-health_bar_width * 0.5, -50.0)
+	var top_left := Vector2(-health_bar_width * 0.5, -46.0)
 	var back := Rect2(top_left, Vector2(health_bar_width, health_bar_height))
 	draw_rect(Rect2(back.position - Vector2(2.0, 2.0), back.size + Vector2(4.0, 4.0)), Color(0.0, 0.0, 0.0, 0.85))
 	draw_rect(back, Color(0.09, 0.10, 0.12, 0.95))
@@ -279,8 +316,16 @@ func take_damage(amount: float, crit: bool = false) -> void:
 	if _dead:
 		return
 	var applied_damage := minf(amount, maxf(health, 0.0))
-	health -= amount
-	var lethal := health <= 0.0
+	var lethal := false
+	if hit_limit > 0:
+		# Árboles: ocho impactos sin importar el daño del arma, como en la
+		# referencia. La vida restante sólo alimenta la lectura visual.
+		_hits_taken += 1
+		health = maxf(max_health * (1.0 - float(_hits_taken) / float(hit_limit)), 0.0)
+		lethal = _hits_taken >= hit_limit
+	else:
+		health -= amount
+		lethal = health <= 0.0
 	_flash_left = flash_time
 	_hit_pop = 1.0
 	if show_health_bar:
@@ -325,6 +370,8 @@ func die() -> void:
 	if burst_scene:
 		var burst := burst_scene.instantiate() as Node2D
 		burst.position = position
+		if burst is DeathBurst:
+			(burst as DeathBurst).burst_color = blood_color
 		get_parent().call_deferred("add_child", burst)
 	var death_tween := create_tween().set_parallel(true)
 	death_tween.tween_property(sprite, "scale", _sprite_base_scale * Vector2(1.45, 0.22), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)

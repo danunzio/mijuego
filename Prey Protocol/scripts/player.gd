@@ -130,19 +130,30 @@ func _update_visual(delta: float, input_direction: Vector2) -> void:
 		sprite.material.set_shader_parameter("flash", clampf(_flash_left / 0.12, 0.0, 1.0))
 
 func _draw() -> void:
-	# Sombra de contacto: sin ella el sprite parece flotar sobre el piso.
+	# Halo y anillo de selección: el jugador conserva una lectura propia incluso
+	# dentro de grupos densos y sobre biomas claros.
+	draw_circle(Vector2(0.0, 6.0), 27.0, Color(0.32, 0.88, 1.0, 0.055))
+	draw_circle(Vector2(0.0, 6.0), 21.0, Color(0.32, 0.88, 1.0, 0.05))
 	draw_set_transform(Vector2(0.0, 19.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 25.0, Color(0.0, 0.0, 0.0, 0.42))
+	draw_set_transform(Vector2(0.0, 20.0), 0.0, Vector2(1.0, 0.45))
+	draw_arc(Vector2.ZERO, 35.0, 0.0, TAU, 48, Color(0.42, 0.92, 1.0, 0.48), 1.8, true)
+	draw_arc(Vector2.ZERO, 35.0, -0.55, 0.55, 16, Color(0.85, 0.99, 1.0, 0.8), 2.4, true)
+	draw_set_transform(Vector2.ZERO)
 
 ## La armadura reduce con rendimientos decrecientes: 15 puntos equivalen a la
 ## mitad del daño recibido y nunca se llega a la inmunidad.
 func damage_after_armor(amount: int) -> int:
+	if amount <= 0:
+		return 0
 	if armor <= 0.0:
 		return amount
 	return maxi(1, roundi(float(amount) * 15.0 / (15.0 + armor)))
 
 func take_contact_damage(amount: int) -> void:
-	if _invulnerability_left > 0.0 or health <= 0:
+	# Golpe sin daño (árboles, decoración): no debe sonar, destellar ni marcar
+	# invulnerabilidad. La armadura convertía 0 en 1 por el mínimo de daño.
+	if amount <= 0 or _invulnerability_left > 0.0 or health <= 0:
 		return
 	var received := damage_after_armor(amount)
 	var blocked := maxi(amount - received, 0)

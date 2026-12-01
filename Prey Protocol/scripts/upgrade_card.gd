@@ -5,13 +5,15 @@ var upgrade_id: StringName = &"max_health"
 var upgrade_title: String = "VIDA REFORZADA"
 var upgrade_description: String = "+2 vida máxima"
 
-var _font: Font
+var _title_font: Font
+var _body_font: Font
 
 
 func _ready() -> void:
 	text = ""
 	clip_text = true
-	_font = ThemeDB.fallback_font
+	_title_font = UIKit.DISPLAY
+	_body_font = UIKit.BODY_MEDIUM
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 	focus_entered.connect(queue_redraw)
@@ -32,21 +34,27 @@ func _draw() -> void:
 	var height := size.y
 	var active := is_hovered() or has_focus()
 	var accent := _accent_color()
-	var icon_rect := Rect2(16.0, 16.0, 58.0, 58.0)
-	var icon_bg := Color(0.14, 0.15, 0.16, 1.0) if not active else Color(0.18, 0.21, 0.22, 1.0)
-	draw_style_box(_flat_box(icon_bg, Color(0.24, 0.26, 0.28, 1.0), 6), icon_rect)
-	_draw_icon(icon_rect.get_center(), accent)
-	draw_string(_font, Vector2(86.0, 39.0), upgrade_title, HORIZONTAL_ALIGNMENT_LEFT, width - 96.0, 14, Color.WHITE)
-	draw_string(_font, Vector2(86.0, 64.0), "MEJORA", HORIZONTAL_ALIGNMENT_LEFT, width - 100.0, 15, Color("e8df9a"))
-	var description_lines := _wrap_description(upgrade_description, 22)
+	var icon_size := minf(width - 42.0, 96.0)
+	var icon_rect := Rect2((width - icon_size) * 0.5, 22.0, icon_size, icon_size)
+	var icon_bg := Color(accent.r, accent.g, accent.b, 0.13 if active else 0.07)
+	draw_style_box(_flat_box(icon_bg, Color(accent, 0.5 if active else 0.28), 12), icon_rect)
+	draw_set_transform(icon_rect.get_center(), 0.0, Vector2.ONE * (icon_size / 54.0))
+	_draw_icon(Vector2.ZERO, accent)
+	draw_set_transform(Vector2.ZERO)
+	var content_top := icon_rect.end.y
+	draw_string(_title_font, Vector2(12.0, content_top + 32.0), upgrade_title, HORIZONTAL_ALIGNMENT_CENTER, width - 24.0, 18, Color.WHITE)
+	draw_string(_title_font, Vector2(12.0, content_top + 52.0), "MEJORA", HORIZONTAL_ALIGNMENT_CENTER, width - 24.0, 10, Color("8fa3b0"))
+	draw_line(Vector2(24.0, content_top + 64.0), Vector2(width - 24.0, content_top + 64.0), Color(accent, 0.25), 1.0)
+	var description_lines := _wrap_description(upgrade_description, 25)
 	for index in description_lines.size():
-		draw_string(_font, Vector2(17.0, 116.0 + float(index) * 23.0), description_lines[index], HORIZONTAL_ALIGNMENT_LEFT, width - 34.0, 16, accent)
+		draw_string(_body_font, Vector2(14.0, content_top + 92.0 + float(index) * 24.0), description_lines[index], HORIZONTAL_ALIGNMENT_CENTER, width - 28.0, 16, accent)
 
-	var action_rect := Rect2(14.0, height - 58.0, width - 28.0, 44.0)
-	var action_color := Color(0.82, 0.82, 0.82, 1.0) if active else Color(0.12, 0.12, 0.12, 1.0)
-	draw_style_box(_flat_box(action_color, Color(0.16, 0.16, 0.16, 1.0), 5), action_rect)
-	var text_color := Color(0.04, 0.04, 0.04, 1.0) if active else Color(0.92, 0.92, 0.92, 1.0)
-	draw_string(_font, Vector2(action_rect.position.x, action_rect.position.y + 30.0), "ELEGIR", HORIZONTAL_ALIGNMENT_CENTER, action_rect.size.x, 23, text_color)
+	var action_rect := Rect2(14.0, height - 56.0, width - 28.0, 42.0)
+	var action_color := Color(0.05, 0.14, 0.17, 1.0) if active else Color(0.016, 0.026, 0.034, 1.0)
+	var action_edge := accent if active else Color(0.2, 0.26, 0.3, 1.0)
+	draw_style_box(_flat_box(action_color, action_edge, 5), action_rect)
+	var text_color := accent if active else Color(0.6, 0.68, 0.73, 1.0)
+	draw_string(_title_font, Vector2(action_rect.position.x, action_rect.position.y + 28.0), "ELEGIR", HORIZONTAL_ALIGNMENT_CENTER, action_rect.size.x, 18, text_color)
 
 
 func _flat_box(background: Color, border: Color, radius: int) -> StyleBoxFlat:

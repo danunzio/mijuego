@@ -32,5 +32,7 @@ func _draw() -> void:
 	draw_line(Vector2(-24.0, 0.0), Vector2(-3.0, 0.0), Color(1.0, 0.08, 0.2, 0.16), 8.0, true)
 	draw_line(Vector2(-17.0, 0.0), Vector2(1.0, 0.0), Color(1.0, 0.18, 0.28, 0.5), 3.0, true)
 	draw_circle(Vector2.ZERO, 8.0 * pulse, Color(0.5, 0.05, 0.12, 0.35))
+	# Contorno oscuro: el rojo del proyectil se perdía sobre el piso marrón.
+	draw_circle(Vector2.ZERO, 6.4, Color(0.05, 0.015, 0.025, 0.95))
 	draw_circle(Vector2.ZERO, 5.0, Color("ff365f"))
 	draw_circle(Vector2.ZERO, 2.0, Color("fff1f4"))

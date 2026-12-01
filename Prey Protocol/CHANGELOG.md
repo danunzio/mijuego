@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-12-01 · Feedback de combate
+
+- Se agregó una **viñeta roja de vida baja** (≤ 30 %) que pulsa sólo en los bordes, reutilizando el shader de viñeta con un tinte configurable. El centro queda intacto para no tapar la acción.
+- Los **críticos** ahora aparecen más grandes (31 px), con rebote de escala y el signo de exclamación; se distinguen de un golpe normal de un vistazo.
+- El **jefe** muestra un anillo violeta de carga, con trazo reforzado, antes de la volea radial; su destello de aviso se redujo para no blanquear la silueta.
+- El shader de viñeta acepta un color de tinte; se corrigió un error de compilación introducido al añadirlo.
+- `tools/screenshot.gd` incorpora `--lowhp`, `--boss` y `--bosstelegraph` para revisar estos estados.
+- Validación de balance: 9 corridas automáticas completadas, con **4 victorias y 5 derrotas**. Vanguardia: victoria en 20, derrotas en 4 y 3. Explorador: derrota en 10 y dos victorias en 20. Tirador: victoria en 20, derrota en 19 y derrota en 3. Las derrotas tempranas llegan con sólo dos armas y poco oro, mientras que las corridas que superan esa etapa suelen llegar al final. No se cambiaron valores todavía: hace falta una muestra mayor o pruebas humanas.
+
+## 2026-12-01 · Árboles, oleadas y jefe
+
+- Los árboles ahora mueren en **8 impactos**, como la referencia, en lugar de usar vida escalada por oleada. Conservan el botín de tres materiales y la probabilidad de caja, y suman sacudida, destello y hojas al recibir cada golpe.
+- Las armas priorizan enemigos de combate: sólo apuntan a un árbol si no queda ninguna amenaza dentro del alcance, para no gastar DPS en el botín opcional.
+- El cartel de oleada suma una segunda línea con el bioma. Cuando cambia el bioma cada cinco oleadas muestra **NUEVO BIOMA** con un destello del color del terreno; las oleadas de élite usan oro y las del jefe, violeta.
+- La oleada 20 presenta a **El Coloso** con cartel propio, barra violeta y entrada animada. El jefe ahora aparece dentro del encuadre y no asomando desde el borde superior.
+- El jefe y las oleadas de élite tienen carteles y destellos propios, y el panel de jefe entra con una animación breve.
+- `tools/screenshot.gd` permite revisar los carteles con `--intro`, `--biome` y `--elite`.
+- Se retiró el sombreado superior que oscurecía el tercio alto de la pantalla y se compactó el HUD: barras de vida y XP más cortas y bajas, cápsula de oleada, billetera y barra de jefe reducidas, y barras de élite de 44 × 4, junto con el cartel de oleada más chico. La viñeta bajó a 0,20 para recuperar superficie visible del personaje.
+- Se corrigió el subtítulo de la tienda para que reciba la tipografía y el color del nuevo sistema visual, y las regresiones de estadísticas ahora validan los iconos vectoriales en lugar de los PNG de referencia opcionales.
+- `tools/tree_regression.gd` comprueba que un árbol sobreviva siete impactos, caiga al octavo y que el contacto sin daño no quite vida ni active invulnerabilidad, incluso con armadura.
+- Los árboles ya no aplican daño, sonido, destello ni invulnerabilidad al contacto: el golpe de 0 daño se filtra antes de llegar al jugador y la armadura dejó de convertir 0 en 1 por el mínimo de daño.
+
+## 2026-12-01 · Siluetas, rarezas y biomas
+
+- El enjambre pasó a ser un insecto volador con alas, antenas y aguijón; el cargador, una mole inclinada con cuernos y patas; el bruto, una estrella ancha con hombreras y cuernos. Ahora los roles se distinguen por silueta además de por color.
+- Se agregaron hitos de gran tamaño por bioma: empalizadas, tótems y jaulas rotas en Coto de Caza; barriles, placas y tuberías en Óxido; troncos, hongos y helechos en Vegetación; cristales, rocas nevadas y fisuras en Crio. Se retiraron los árboles decorativos para no confundirlos con los árboles destructibles.
+- Los árboles ahora reaccionan al daño con sacudida, destello y hojas que caen, y su estallido de muerte usa el color verde propio. Siguen siendo destruibles y conservan el botín de tres materiales con probabilidad de caja.
+- La rareza dejó de depender solo del color: círculo, rombo y estrella aparecen en las cartas de tienda, la leyenda del panel de estadísticas y el aviso de objeto encontrado. El panel de objeto usa el icono vectorial cuando falta el PNG de referencia y muestra la rareza en el título.
+- Las ranuras vacías del arsenal son opacas para que los props de la arena no se lean a través de ellas.
+- El estallido de muerte de cada enemigo toma su color de sangre, en lugar de usar siempre rojo.
+- `tools/screenshot.gd` incorpora `--item` y `--trees` para revisar el panel de botín y los árboles sin jugar la partida completa.
+
+## 2026-12-01 · Revisión visual e interfaz
+
+- Se incorporaron las tipografías OFL **Chakra Petch** (títulos y cifras) y **Barlow** (texto corrido), con un tema global y una jerarquía de tamaños común a HUD, menú y paneles. Los archivos y sus licencias viven en `assets/fonts/`.
+- El HUD de combate se rediseñó: barra de vida con marco, brillo y estela de daño; experiencia cian segmentada; oleada y tiempo en una cápsula superior; billetera con contorno; y una tira de seis ranuras que muestra el arsenal con icono y tier durante la partida.
+- La arena ganó profundidad: props propios por bioma (chatarra, maleza, cristales y rastros de caza), partículas ambientales, grilla con líneas maestras, anillo interior degradado, banda exterior y corchetes de esquina. La viñeta bajó de 0,42 a 0,28 para no apagar el centro.
+- El jugador incorpora halo y anillo de selección cian, y los proyectiles enemigos un contorno oscuro para no perderse sobre pisos marrones.
+- La tienda muestra iconos vectoriales de armas y objetos, borde y etiqueta de rareza, precio en placa y estados `FALTAN N M` / `ARSENAL COMPLETO` / `FUSIONA`. Se retiró la línea duplicada de armas al pie.
+- Las cartas de subida de nivel usan un icono grande, título centrado y un botón `ELEGIR` integrado a la paleta. El panel se ensanchó y las estadísticas se ocultan durante la elección para concentrar el foco.
+- El panel de estadísticas suma DPS del arsenal y un pie con la leyenda de rarezas y la ayuda de interacción. La grilla de armas usa iconos vectoriales con tier.
+- El menú principal estrena fondo animado con retícula, anillos, partículas y marcas de esquina, además de versión, mayor contraste y botones jerarquizados. Ajustes reemplaza sliders y toggles por defecto por controles con el tema del juego.
+- La selección de personaje se rediseñó con tarjetas, retrato, modificadores y arma inicial; el HUD de combate se oculta hasta empezar.
+
 ## 2026-12-01
 
 - La oleada 1 ahora reproduce una estructura de aparición por grupos: 4–5 perseguidores desde el segundo 1 y cada 3 segundos, para alcanzar aproximadamente 28–35 enemigos potenciales en lugar de unas diez apariciones aisladas.

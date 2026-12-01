@@ -28,7 +28,7 @@ func _process(_delta: float) -> bool:
 		game = (load(scene_path) as PackedScene).instantiate()
 		root.add_child(game)
 		current_scene = game
-		if scene_path.ends_with("main.tscn"):
+		if scene_path.ends_with("main.tscn") and not OS.get_cmdline_user_args().has("--select"):
 			game._on_character_selected(&"vanguard")
 		return false
 	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--settings"):
@@ -55,6 +55,30 @@ func _process(_delta: float) -> bool:
 		game.wave_number = target_wave
 		game._refresh_arena_theme()
 		_populate()
+		if OS.get_cmdline_user_args().has("--lowhp"):
+			game.player.health = maxi(1, roundi(game.player.max_health * 0.18))
+			game.player.stats_changed.emit()
+		if OS.get_cmdline_user_args().has("--intro"):
+			if game.wave_number == game.total_waves:
+				game._spawn_boss()
+				if OS.get_cmdline_user_args().has("--bosstelegraph") and is_instance_valid(game._boss):
+					game._boss._volley_cooldown = 0.0
+					game._boss._volley_windup = game._boss.boss_volley_windup
+					game._boss._telegraph.radius = 90.0
+					game._boss._telegraph.ring_color = Color("c17dff")
+					game._boss._telegraph.visible = true
+			var tint: Color = game._arena_theme.get("border", Color.WHITE)
+			var elite_intro: bool = game._is_elite_wave() or OS.get_cmdline_user_args().has("--elite")
+			game.hud.show_wave_intro(game.wave_number, elite_intro, game._biome_name(), OS.get_cmdline_user_args().has("--biome"), tint, game.wave_number == game.total_waves)
+		if OS.get_cmdline_user_args().has("--boss") and not OS.get_cmdline_user_args().has("--intro"):
+			game._spawn_boss()
+			if OS.get_cmdline_user_args().has("--bosstelegraph") and is_instance_valid(game._boss):
+				game._boss._volley_cooldown = 0.0
+				game._boss._volley_windup = game._boss.boss_volley_windup
+				game._boss._telegraph.visible = true
+		if OS.get_cmdline_user_args().has("--trees"):
+			for index in 3:
+				game._spawn_tree()
 		if OS.get_cmdline_user_args().has("--shop"):
 			game._open_shop()
 		elif OS.get_cmdline_user_args().has("--upgrade"):
@@ -65,8 +89,14 @@ func _process(_delta: float) -> bool:
 			game.get_tree().paused = true
 			game.hud.update_stats(game.player)
 			game.hud.show_wave_completed(game.wave_number)
+		elif OS.get_cmdline_user_args().has("--pause"):
+			game._pause_game()
+		elif OS.get_cmdline_user_args().has("--item"):
+			game.get_tree().paused = true
+			game.hud.update_stats(game.player)
+			game.hud.show_found_item({"id": &"iron_heart", "title": "CORAZÓN DE HIERRO", "description": "+3 vida máxima y recuperación pasiva", "rarity": 2, "icon": null}, 1, game.player)
 		return false
-	var early_capture := OS.get_cmdline_user_args().has("--levelup") or OS.get_cmdline_user_args().has("--intro") or OS.get_cmdline_user_args().has("--complete")
+	var early_capture := OS.get_cmdline_user_args().has("--levelup") or OS.get_cmdline_user_args().has("--intro") or OS.get_cmdline_user_args().has("--complete") or OS.get_cmdline_user_args().has("--select") or OS.get_cmdline_user_args().has("--pause") or OS.get_cmdline_user_args().has("--item") or OS.get_cmdline_user_args().has("--boss")
 	var capture_frame := 12 if early_capture else 45
 	if frame == capture_frame:
 		var image := root.get_texture().get_image()

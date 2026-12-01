@@ -23,6 +23,8 @@ func setup(amount: int, world_position: Vector2, player_damage: bool = true, tar
 	_refresh_text()
 	position = world_position + Vector2(-14, -42 if player_damage else -28)
 	_apply_style()
+	if is_crit:
+		scale = Vector2(1.4, 1.4)
 
 func add_damage(amount: int, world_position: Vector2, crit: bool = false) -> void:
 	total_damage += amount
@@ -40,8 +42,8 @@ func _apply_style() -> void:
 		add_theme_color_override("font_color", Color("ff365f"))
 		add_theme_font_size_override("font_size", 24)
 	elif is_crit:
-		add_theme_color_override("font_color", Color("ffb02e"))
-		add_theme_font_size_override("font_size", 28)
+		add_theme_color_override("font_color", Color("ffc94a"))
+		add_theme_font_size_override("font_size", 31)
 	else:
 		add_theme_color_override("font_color", Color("fff09a"))
 		add_theme_font_size_override("font_size", 18)

@@ -47,20 +47,20 @@ Estos pilares guían las decisiones gráficas y de UI del proyecto.
 
 ### 4. Interfaz limpia y directa
 
-- **Tipografías gruesas y redondeadas**, legibles a distancia.
-- **Iconos reconocibles junto a los números** de estadísticas, en lugar de párrafos largos durante las pausas entre oleadas.
+- **Tipografías de sistema legibles a distancia**: Chakra Petch para títulos y cifras, Barlow para texto corrido (SIL Open Font License).
+- **Iconos reconocibles junto a los números** de estadísticas, en lugar de párrafos largos durante las pausas entre oleadas. Las armas y objetos usan iconos vectoriales propios que heredan color y silueta del combate.
 
 ### Estado en el prototipo
 
 | Pilar | Implementado | Pendiente |
 |---|---|---|
 | Contornos y colores planos | Sprites de 128 × 128 con borde oscuro | — |
-| Fondos sobrios | Arena de tono medio con escombros y manchas de terreno; cuatro biomas que rotan cada cinco oleadas | Más biomas |
+| Fondos sobrios | Arena de tono medio con escombros, manchas, partículas ambientales e hitos propios por bioma; cuatro biomas que rotan cada cinco oleadas | Más biomas |
 | Armas modulares | Armas independientes que apuntan solas, con retroceso y destello | — |
-| Variación sobre una base | Tres personajes con la misma silueta y rasgos distintos | Más accesorios y expresiones |
-| Feedback | Flash, onda de muerte, números flotantes con contorno, sangre procedural, sacudida, sombras de contacto y avisos de ataque | — |
+| Variación sobre una base | Tres personajes con rasgos propios y cinco roles enemigos con siluetas diferenciadas (insecto, mole con cuernos, estrella ancha, engranaje y jefe) | Más accesorios y expresiones |
+| Feedback | Flash, onda de muerte, números flotantes con contorno, críticos con rebote, viñeta de vida baja, sangre procedural, sacudida, sombras de contacto y avisos de ataque | — |
 | Profundidad | Orden por Y entre jugador y enemigos; viñeteado de pantalla | — |
-| Interfaz | Texto claro con contorno, iconos vectoriales de vida, nivel y materiales, y banda superior de contraste | — |
+| Interfaz | Tipografías OFL, HUD compacto sin sombreado superior, barra de vida con estela, billetera, arsenal de seis ranuras, iconos vectoriales de armas y objetos y rarezas codificadas por forma | — |
 
 El prototipo incluye además efectos sonoros y dos bucles musicales sintéticos originales —menú y combate— generados en tiempo de ejecución. Son deliberadamente simples y sirven para validar ritmo, legibilidad y respuesta antes de producir audio definitivo. Música y volumen maestro tienen controles separados; la vibración de cámara es deliberadamente corta y moderada, y puede desactivarse desde Ajustes.
 
@@ -113,7 +113,8 @@ Veinte oleadas de 20 s que crecen +5 s por oleada hasta 60 s. La oleada 20 dura 
 - Las 20 oleadas usan grupos temporizados independientes definidos por `WaveDirector`: cada grupo establece rol, cantidad mínima/máxima, segundo inicial, intervalo y segundo final. Esto permite introducir una conducta por vez y superponer refuerzos sin depender de una tirada aleatoria global.
 - Los enemigos aplican separación local suave durante la persecución: conservan la presión colectiva, pero sus siluetas no se apilan todas en el mismo punto.
 - La probabilidad de material es 100 % en la primera oleada y desciende gradualmente hasta 70 % en la oleada 20, evitando que la mayor densidad multiplique descontroladamente la economía.
-- Los árboles son unidades neutrales inmóviles: desde el segundo 10 se comprueba su aparición cada 10 segundos, dejan tres materiales y tienen una probabilidad base del 20 % de entregar una caja, aumentada por Suerte. La frecuencia esperada parte de 0,50 árboles por comprobación y suma 0,33 por cada punto de Árbol obtenido mediante objetos.
+- Los árboles son unidades neutrales inmóviles y destructibles: desde el segundo 10 se comprueba su aparición cada 10 segundos, **mueren en 8 impactos** y dejan tres materiales y una probabilidad base del 20 % de entregar una caja, aumentada por Suerte. La frecuencia esperada parte de 0,50 árboles por comprobación y suma 0,33 por cada punto de Árbol obtenido mediante objetos. Las armas priorizan a los enemigos de combate y sólo apuntan a un árbol cuando no queda ninguna amenaza dentro del alcance. El contacto con un árbol no hace daño ni otorga invulnerabilidad.
+- Cada golpe a un árbol lo sacude, lo destella y suelta hojas; al romperse estalla con su color verde.
 - Las cajas deben recogerse físicamente durante el combate, con un radio magnético corto; las que queden en el suelo se recogen automáticamente al finalizar la oleada.
 - El **cargador** avisa con un anillo pulsante antes de embestir.
 - El **tirador** destella y crece ligeramente antes de disparar.
@@ -122,7 +123,7 @@ La vida de cada rol combina el tramo lineal de la tabla con un factor multiplica
 - En dificultad alta aparecen tres **oleadas desafiantes**: la primera se sortea entre 11 o 12, la segunda entre 14 o 15 y la tercera entre 17 o 18. El prototipo usa un bruto élite con doble vida, más daño y tamaño, aura dorada, barra dorada y una caja garantizada al morir.
 - Los **brutos** y el **jefe** muestran una barra de vida sobre el sprite, con color según el porcentaje restante (verde, amarillo, rojo). El rol se marca con `elite` en los datos.
 - El **bruto** es lento, grande y resistente.
-- El **jefe** de la oleada 20 tiene 320 de vida, barra propia y lanza una volea radial de ocho proyectiles.
+- El **jefe** de la oleada 20 se llama **El Coloso**, tiene 320 de vida, barra propia, cartel de entrada y lanza una volea radial de ocho proyectiles.
 
 ## Menú y progreso
 
@@ -179,6 +180,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Límites de enemigos especiales | 6 tiradores y 5 cargadores simultáneos |
 | Duración de oleada | 20 s, +5 s por oleada, tope 60 s; oleada 20: 90 s |
 | Materiales por enemigo | 1 |
+| Impactos para talar un árbol | 8 |
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
 | Recuperación entre oleadas | 15 % de la vida máxima, más la regeneración extra de objetos |
@@ -203,11 +205,11 @@ En el repositorio se incluye Godot 4.7.2 estándar (`Godot_v4.7.2-stable_win64.e
 3. Pulsar **F5** para ejecutar el proyecto.
 4. Utilizar las flechas para jugar y comprobar el comportamiento del prototipo.
 
-Se usa el renderizador Compatibility, sin dependencias externas.
+Se usa el renderizador Compatibility, sin dependencias externas salvo las tipografías OFL incluidas en `assets/fonts/`.
 
 ### Arte provisional
 
-Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. La animación se resuelve por código: respiración y balanceo en reposo; rebote, inclinación, compresión y volteo horizontal al desplazarse; transición suave entre estados y destello blanco al recibir daño. Como los PNG actuales ya incluyen piernas, se anima el cuerpo completo sin superponer extremidades adicionales. Las armas acompañan parcialmente el rebote sin alterar su puntería. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. Los cinco roles enemigos tienen siluetas distintas: estrella enfadada, insecto volador, mole con cuernos y patas, engranaje con un ojo y bruto ancho con hombreras. La animación se resuelve por código: respiración y balanceo en reposo; rebote, inclinación, compresión y volteo horizontal al desplazarse; transición suave entre estados y destello blanco al recibir daño. Como los PNG actuales ya incluyen piernas, se anima el cuerpo completo sin superponer extremidades adicionales. Las armas acompañan parcialmente el rebote sin alterar su puntería. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
 ### Arte de referencia local
 
@@ -251,6 +253,8 @@ Para comparar dos configuraciones con las mismas tiradas, pasar `--seed=N` **des
 Godot_v4.7.2-stable_win64_console.exe --path "Prey Protocol" --script res://tools/screenshot.gd -- --out=captura.png
 ```
 
+Opciones útiles después de `--`: `--wave=12` cambia la oleada y el bioma, `--shop` abre la tienda, `--upgrade` abre la subida de nivel, `--select` deja la selección de personaje, `--arsenal` compra armas extra para revisar la tira de combate, `--trees` siembra árboles destructibles, `--item` abre el aviso de objeto encontrado, y `--intro` (con `--biome` o `--elite`) muestra los carteles de oleada, bioma y élite; `--lowhp` fuerza el aviso de vida baja, `--crit` activa críticos y `--boss` con `--bosstelegraph` muestra la carga del jefe.
+
 ### Organización técnica propuesta
 
 ```text
@@ -260,6 +264,13 @@ Prey Protocol/
 ├── CHANGELOG.md
 ├── icon.svg
 ├── assets/
+│   ├── fonts/
+│   │   ├── ChakraPetch-SemiBold.ttf
+│   │   ├── ChakraPetch-Bold.ttf
+│   │   ├── Barlow-Regular.ttf
+│   │   ├── Barlow-Medium.ttf
+│   │   ├── Barlow-SemiBold.ttf
+│   │   └── OFL-*.txt
 │   └── sprites/
 │       ├── player.png
 │       ├── enemy.png
@@ -296,6 +307,9 @@ Prey Protocol/
     ├── balance_sim.gd
     ├── check_reference.gd
     ├── pause_regression.gd
+    ├── save_regression.gd
+    ├── stats_regression.gd
+    ├── tree_regression.gd
     ├── screenshot.gd
     └── make_sprites.py
 ```
@@ -343,8 +357,12 @@ No avanzar a la siguiente fase hasta validar la jugabilidad de la anterior. Las 
 - [Materiales](https://brotato.wiki.spellsandguns.com/Materials)
 - [Mejoras](https://brotato.wiki.spellsandguns.com/Upgrades)
 - [Oleadas](https://brotato.wiki.spellsandguns.com/Waves)
+- [Chakra Petch (OFL 1.1)](https://fonts.google.com/specimen/Chakra+Petch)
+- [Barlow (OFL 1.1)](https://fonts.google.com/specimen/Barlow)
 - [Documentación de Godot](https://docs.godotengine.org/)
 
 ## Propiedad intelectual
+
+Las tipografías Chakra Petch y Barlow se distribuyen bajo SIL Open Font License 1.1; sus licencias están en `assets/fonts/OFL-*.txt`. El resto de los recursos gráficos es original o se genera por código.
 
 Las referencias son guías de diseño, no autorizaciones para reproducir recursos protegidos. No copiar código, sprites, música, sonidos, textos, personajes ni diseños distintivos de otras franquicias. Usar recursos originales o con licencias compatibles y documentar su procedencia. La disponibilidad comercial y marcaria del título provisional no ha sido verificada. La licencia del proyecto queda pendiente de definición.

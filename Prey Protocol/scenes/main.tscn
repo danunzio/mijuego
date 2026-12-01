@@ -10,6 +10,8 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("7")
+shader_parameter/strength = 0.2
+shader_parameter/inner = 0.55
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
 size = Vector2(1280, 20)

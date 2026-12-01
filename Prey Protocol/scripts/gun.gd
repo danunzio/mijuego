@@ -85,17 +85,25 @@ func _physics_process(delta: float) -> void:
 		_cooldown = effective_interval()
 
 func _find_nearest_enemy() -> Enemy:
+	# Los árboles son botín opcional: el arma sólo los apunta si no hay ningún
+	# enemigo de combate dentro del alcance. Así no se pierde DPS en la horda.
 	var nearest: Enemy
+	var nearest_tree: Enemy
 	var nearest_distance_squared := effective_range() * effective_range()
+	var tree_distance_squared := nearest_distance_squared
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Enemy
 		if not is_instance_valid(enemy):
 			continue
 		var distance_squared := global_position.distance_squared_to(enemy.global_position)
-		if distance_squared <= nearest_distance_squared:
+		if enemy.behavior == &"tree":
+			if distance_squared <= tree_distance_squared:
+				tree_distance_squared = distance_squared
+				nearest_tree = enemy
+		elif distance_squared <= nearest_distance_squared:
 			nearest_distance_squared = distance_squared
 			nearest = enemy
-	return nearest
+	return nearest if nearest else nearest_tree
 
 func fire(target: Enemy) -> void:
 	if not projectile_scene:

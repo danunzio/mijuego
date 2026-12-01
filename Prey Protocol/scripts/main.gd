@@ -110,10 +110,10 @@ const RARITIES: Array[Dictionary] = [
 ## progresión visual además de progresión mecánica. Todos los pisos mantienen
 ## un valor medio: si se oscurecen, las siluetas dejan de leerse.
 const ARENA_THEMES: Array[Dictionary] = [
-	{"name": "COTO DE CAZA", "floor": Color("d8bd91"), "patch": Color("b98f70"), "prop": Color("745f4f"), "grid": Color("9d7d67"), "grid_alpha": 0.045, "border": Color("8f3f35")},
-	{"name": "ÓXIDO", "floor": Color("6b5145"), "patch": Color("3f2b25"), "prop": Color("2f2420"), "grid": Color("9c7865"), "grid_alpha": 0.07, "border": Color("b34f39")},
-	{"name": "VEGETACIÓN", "floor": Color("526354"), "patch": Color("304638"), "prop": Color("253b2d"), "grid": Color("7d967f"), "grid_alpha": 0.055, "border": Color("81513d")},
-	{"name": "CRIO", "floor": Color("69788a"), "patch": Color("42566c"), "prop": Color("34485b"), "grid": Color("a7c2d8"), "grid_alpha": 0.065, "border": Color("526f8a")},
+	{"name": "COTO DE CAZA", "floor": Color("d8bd91"), "patch": Color("b98f70"), "prop": Color("745f4f"), "grid": Color("9d7d67"), "grid_alpha": 0.05, "border": Color("8f3f35"), "prop_style": &"hunt", "ambient": Color(0.95, 0.82, 0.58, 0.16)},
+	{"name": "ÓXIDO", "floor": Color("6b5145"), "patch": Color("3f2b25"), "prop": Color("2f2420"), "grid": Color("9c7865"), "grid_alpha": 0.075, "border": Color("b34f39"), "prop_style": &"scrap", "ambient": Color(0.95, 0.5, 0.28, 0.18)},
+	{"name": "VEGETACIÓN", "floor": Color("526354"), "patch": Color("304638"), "prop": Color("253b2d"), "grid": Color("7d967f"), "grid_alpha": 0.06, "border": Color("81513d"), "prop_style": &"bush", "ambient": Color(0.7, 0.95, 0.65, 0.14)},
+	{"name": "CRIO", "floor": Color("69788a"), "patch": Color("42566c"), "prop": Color("34485b"), "grid": Color("a7c2d8"), "grid_alpha": 0.07, "border": Color("526f8a"), "prop_style": &"shard", "ambient": Color(0.8, 0.92, 1.0, 0.2)},
 ]
 const ENEMY_TYPES: Array[Dictionary] = [
 	{
@@ -263,10 +263,12 @@ var _pending_items: Array[Dictionary] = []
 var _current_item: Dictionary = {}
 var _texture_cache: Dictionary = {}
 var _arena_props: Array[Dictionary] = []
+var _arena_landmarks: Array[Dictionary] = []
 var _arena_patches: Array[Dictionary] = []
 var _arena_border_strokes: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
+var _ambient: CPUParticles2D
 var _run_recorded: bool = false
 var _elite_enemy: Enemy
 var _elite_waves: Array[int] = []
@@ -519,7 +521,8 @@ func _spawn_tree() -> void:
 	tree.behavior = &"tree"
 	tree.move_speed = 0.0
 	tree.contact_damage = 0
-	tree.max_health = 10.0 + 5.0 * float(maxi(wave_number - 1, 0))
+	tree.max_health = 8.0
+	tree.hit_limit = 8
 	tree.material_amount = 3
 	tree.material_drop_chance = 1.0
 	tree.item_drop_chance = clampf(0.20 * (1.0 + player.luck / 100.0), 0.0, 0.75)
@@ -589,11 +592,13 @@ func _spawn_boss() -> void:
 	if not enemy_scene:
 		return
 	var boss := _build_enemy(BOSS_TYPE)
-	boss.position = Vector2(arena_size.x * 0.5, spawn_margin + 48.0)
+	# Dentro del encuadre inicial: el jefe se presenta completo, no asomando
+	# desde el borde superior del mapa.
+	boss.position = Vector2(arena_size.x * 0.5, arena_size.y * 0.2)
 	enemies.add_child(boss)
 	boss.died.connect(_on_boss_died)
 	_boss = boss
-	hud.show_boss("JEFE DE ARENA", boss.max_health)
+	hud.show_boss("EL COLOSO", boss.max_health)
 
 func _on_boss_died() -> void:
 	_boss = null
@@ -788,7 +793,7 @@ func _on_character_selected(character_id: StringName) -> void:
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
-	hud.show_wave_intro(wave_number, _is_elite_wave())
+	hud.show_wave_intro(wave_number, _is_elite_wave(), _biome_name(), true, _arena_theme.get("border", Color.WHITE), wave_number == total_waves)
 
 func _bag_uncollected_materials() -> void:
 	for node in get_tree().get_nodes_in_group("pickups"):
@@ -1037,6 +1042,7 @@ func _make_upgrade_offer() -> Dictionary:
 		"description": "+15% daño" if damage_route else "−10% de cadencia",
 		"cost": _scaled_shop_cost(weapon_upgrade_cost),
 		"weapon_path": weapon.get_path(),
+		"weapon_id": weapon.weapon_id,
 		"stat": &"damage" if damage_route else &"speed",
 	}
 	return _with_rarity(offer, 1)
@@ -1056,6 +1062,7 @@ func _make_sell_offer() -> Dictionary:
 		"cost": 0,
 		"payout": weapon.sell_value,
 		"weapon_path": weapon.get_path(),
+		"weapon_id": weapon.weapon_id,
 	}
 	return _with_rarity(offer, 0)
 
@@ -1232,7 +1239,7 @@ func _start_next_wave() -> void:
 	if _phase != Phase.SHOP:
 		return
 	wave_number += 1
-	_refresh_arena_theme()
+	var biome_changed := _refresh_arena_theme()
 	player.recover_between_waves()
 	_time_left = _wave_duration_for(wave_number)
 	_begin_wave_schedule()
@@ -1241,7 +1248,7 @@ func _start_next_wave() -> void:
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
 	_phase = Phase.COMBAT
 	get_tree().paused = false
-	hud.show_wave_intro(wave_number, _is_elite_wave())
+	hud.show_wave_intro(wave_number, _is_elite_wave(), _biome_name(), biome_changed, _arena_theme.get("border", Color.WHITE), wave_number == total_waves)
 	if wave_number == total_waves:
 		_spawn_boss()
 	elif _is_elite_wave():
@@ -1557,14 +1564,15 @@ func _biome_name() -> String:
 
 ## Cambia de bioma cada cinco oleadas: recolorea el piso y regenera los
 ## escombros con otra semilla, así también cambia la forma del terreno.
-func _refresh_arena_theme() -> void:
+func _refresh_arena_theme() -> bool:
 	var index := ((wave_number - 1) / 5) % ARENA_THEMES.size()
 	if index == _arena_theme_index:
-		return
+		return false
 	_arena_theme_index = index
 	_arena_theme = ARENA_THEMES[index]
 	_build_arena_decor()
 	queue_redraw()
+	return true
 
 ## Genera una sola vez las manchas de terreno y los escombros del piso. Usa
 ## semilla fija por bioma para que la arena se vea igual en cada partida.
@@ -1575,21 +1583,46 @@ func _build_arena_decor() -> void:
 	var prop_base: Color = _arena_theme.get("prop", Color(0.16, 0.19, 0.22))
 	_arena_patches.clear()
 	_arena_props.clear()
+	_arena_landmarks.clear()
 	_arena_border_strokes.clear()
-	for index in int(arena_size.x * arena_size.y / 90000.0):
+	for index in int(arena_size.x * arena_size.y / 52000.0):
 		_arena_patches.append({
 			"pos": Vector2(rng.randf_range(0.0, arena_size.x), rng.randf_range(0.0, arena_size.y)),
-			"radius": rng.randf_range(80.0, 210.0),
-			"scale": Vector2(rng.randf_range(1.1, 2.4), rng.randf_range(0.35, 0.85)),
+			"radius": rng.randf_range(46.0, 138.0),
+			"scale": Vector2(rng.randf_range(1.0, 2.6), rng.randf_range(0.3, 0.9)),
 			"rotation": rng.randf_range(0.0, TAU),
-			"color": Color(patch_base.r, patch_base.g, patch_base.b, rng.randf_range(0.12, 0.22)),
+			"color": Color(patch_base.r, patch_base.g, patch_base.b, rng.randf_range(0.09, 0.17)),
 		})
-	for index in int(arena_size.x * arena_size.y / 9000.0):
+	for index in int(arena_size.x * arena_size.y / 7200.0):
 		_arena_props.append({
-			"pos": Vector2(rng.randf_range(26.0, arena_size.x - 26.0), rng.randf_range(26.0, arena_size.y - 26.0)),
-			"size": rng.randf_range(1.5, 4.5),
-			"kind": rng.randi_range(0, 3),
-			"color": Color(prop_base.r, prop_base.g, prop_base.b, rng.randf_range(0.45, 0.75)),
+			"pos": Vector2(rng.randf_range(24.0, arena_size.x - 24.0), rng.randf_range(24.0, arena_size.y - 24.0)),
+			"size": rng.randf_range(2.6, 6.4),
+			"kind": rng.randi_range(0, 4),
+			"rotation": rng.randf_range(0.0, TAU),
+			"color": Color(prop_base.r, prop_base.g, prop_base.b, rng.randf_range(0.5, 0.82)),
+		})
+	# Hitos de gran tamaño: un árbol muerto, un barril volcado o un cristal
+	# ayudan a orientarse dentro de la arena y diferencian cada bioma.
+	var placed: Array[Vector2] = []
+	var attempts := 0
+	while placed.size() < 9 and attempts < 240:
+		attempts += 1
+		var candidate := Vector2(rng.randf_range(170.0, arena_size.x - 170.0), rng.randf_range(170.0, arena_size.y - 170.0))
+		if candidate.distance_to(arena_size * 0.5) < 150.0:
+			continue
+		var too_close := false
+		for point in placed:
+			if candidate.distance_to(point) < 165.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		placed.append(candidate)
+		_arena_landmarks.append({
+			"pos": candidate,
+			"kind": rng.randi_range(0, 2),
+			"scale": rng.randf_range(0.95, 1.6),
+			"rotation": rng.randf_range(-0.18, 0.18),
 		})
 	# Trazos irregulares alrededor del rectángulo: comunican el límite físico sin
 	# convertir la arena en un círculo ni usar una textura gigante.
@@ -1610,10 +1643,16 @@ func _build_arena_decor() -> void:
 					2: points.append(Vector2(inset + jitter, along))
 					_: points.append(Vector2(arena_size.x - inset + jitter, along))
 			_arena_border_strokes.append({"points": points, "width": width, "alpha": alpha})
+	_update_ambient_particles()
 
 func _draw() -> void:
 	var floor_color: Color = _arena_theme.get("floor", Color("2b343d"))
 	var grid_color: Color = _arena_theme.get("grid", Color(0.36, 0.42, 0.48))
+	var border_color: Color = _arena_theme.get("border", floor_color.darkened(0.45))
+	var prop_style: StringName = _arena_theme.get("prop_style", &"hunt")
+	# Banda exterior: separa la arena del vacío y da un borde legible al mapa.
+	draw_rect(Rect2(Vector2(-26.0, -26.0), arena_size + Vector2(52.0, 52.0)), Color(0.02, 0.03, 0.04, 0.9))
+	draw_rect(Rect2(Vector2(-7.0, -7.0), arena_size + Vector2(14.0, 14.0)), Color(border_color, 0.55))
 	draw_rect(Rect2(Vector2.ZERO, arena_size), floor_color)
 	for patch in _arena_patches:
 		draw_set_transform(patch["pos"], float(patch["rotation"]), patch["scale"])
@@ -1621,28 +1660,271 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	var grid_alpha := float(_arena_theme.get("grid_alpha", 0.08))
 	for x in range(0, int(arena_size.x), 64):
-		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha), 1.0)
+		var major := x % 256 == 0
+		draw_line(Vector2(x, 0), Vector2(x, arena_size.y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha * (2.1 if major else 1.0)), 1.4 if major else 1.0)
 	for y in range(0, int(arena_size.y), 64):
-		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha), 1.0)
+		var major := y % 256 == 0
+		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha * (2.1 if major else 1.0)), 1.4 if major else 1.0)
 	for prop in _arena_props:
-		var pos: Vector2 = prop["pos"]
-		var prop_size: float = prop["size"]
-		var prop_color: Color = prop["color"]
-		match int(prop["kind"]):
-			0:
-				draw_circle(pos + Vector2(1.0, 1.5), prop_size + 1.2, Color(0.0, 0.0, 0.0, 0.18))
-				draw_circle(pos, prop_size, prop_color)
-				draw_circle(pos - Vector2(prop_size * 0.25, prop_size * 0.25), prop_size * 0.32, prop_color.lightened(0.18))
-			1:
-				draw_line(pos - Vector2(prop_size * 1.8, 0.0), pos + Vector2(prop_size * 1.8, -prop_size * 0.5), prop_color, 1.4, true)
-			2:
-				for dot in 3:
-					draw_circle(pos + Vector2(float(dot - 1) * prop_size, sin(float(dot)) * prop_size), prop_size * 0.45, prop_color)
-			_:
-				draw_line(pos - Vector2(prop_size, prop_size), pos + Vector2(prop_size, prop_size), prop_color, 1.3, true)
-				draw_line(pos + Vector2(-prop_size, prop_size), pos + Vector2(prop_size, -prop_size), prop_color, 1.3, true)
-	var border_color: Color = _arena_theme.get("border", floor_color.darkened(0.45))
+		_draw_arena_prop(prop_style, prop["pos"], float(prop["size"]), prop["color"], int(prop["kind"]), float(prop["rotation"]))
+	var prop_color: Color = _arena_theme.get("prop", Color(0.16, 0.19, 0.22))
+	for landmark in _arena_landmarks:
+		_draw_arena_landmark(prop_style, landmark["pos"], float(landmark["scale"]), int(landmark["kind"]), float(landmark["rotation"]), prop_color)
+	# Anillo interior degradado: hunde visualmente los bordes sin apagar el centro.
+	for ring in 16:
+		var inset := float(ring) * 10.0
+		var alpha := 0.042 * (1.0 - float(ring) / 16.0)
+		draw_rect(Rect2(inset, inset, arena_size.x - inset * 2.0, arena_size.y - inset * 2.0), Color(0.01, 0.02, 0.028, alpha), false, 10.0)
 	for stroke in _arena_border_strokes:
 		draw_polyline(stroke["points"], Color(border_color.r, border_color.g, border_color.b, float(stroke["alpha"])), float(stroke["width"]), true)
-	# Sombra interior tenue: refuerza el límite sin tapar los trazos pintados.
-	draw_rect(Rect2(Vector2.ZERO, arena_size), Color(0.0, 0.0, 0.0, 0.28), false, 10.0)
+	draw_rect(Rect2(Vector2.ZERO, arena_size), Color(border_color, 0.75), false, 2.0)
+	draw_rect(Rect2(Vector2(6.0, 6.0), arena_size - Vector2(12.0, 12.0)), Color(border_color, 0.18), false, 1.0)
+	_draw_corner_brackets(border_color)
+
+func _draw_corner_brackets(color: Color) -> void:
+	var arm := 54.0
+	var thick := 4.0
+	var corners := [
+		[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)],
+		[Vector2(arena_size.x, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0)],
+		[Vector2(0.0, arena_size.y), Vector2(1.0, 0.0), Vector2(0.0, -1.0)],
+		[Vector2(arena_size.x, arena_size.y), Vector2(-1.0, 0.0), Vector2(0.0, -1.0)],
+	]
+	for corner in corners:
+		var origin: Vector2 = corner[0]
+		draw_line(origin, origin + corner[1] * arm, Color(color, 0.85), thick, true)
+		draw_line(origin, origin + corner[2] * arm, Color(color, 0.85), thick, true)
+		draw_line(origin + corner[1] * 8.0, origin + corner[1] * (arm - 6.0), Color(1.0, 1.0, 1.0, 0.14), 1.0, true)
+
+func _draw_arena_prop(style: StringName, pos: Vector2, size: float, color: Color, kind: int, rotation: float) -> void:
+	match style:
+		&"scrap":
+			match kind:
+				0:
+					draw_set_transform(pos, rotation, Vector2.ONE)
+					draw_rect(Rect2(-size * 2.2, -size * 1.1, size * 4.4, size * 2.2), color)
+					draw_rect(Rect2(-size * 1.9, -size * 0.8, size * 1.2, size * 0.6), Color(color.r, color.g, color.b, color.a * 0.6))
+					draw_circle(Vector2(size * 1.5, 0.0), size * 0.32, color.lightened(0.35))
+					draw_set_transform(Vector2.ZERO)
+				1:
+					draw_circle(pos, size * 1.5, color)
+					draw_arc(pos, size * 1.5, 0.0, TAU, 12, color.lightened(0.22), 1.2, true)
+					draw_circle(pos, size * 0.55, color.darkened(0.35))
+				2:
+					draw_line(pos - Vector2(size * 3.0, 0.0), pos + Vector2(size * 3.0, size * 0.7), color, maxf(1.2, size * 0.45), true)
+					draw_circle(pos + Vector2(size * 3.0, size * 0.7), size * 0.8, color.darkened(0.2))
+				3:
+					for dot in 3:
+						draw_circle(pos + Vector2(float(dot - 1) * size * 1.7, sin(float(dot)) * size * 0.4), size * 0.45, color)
+				_:
+					draw_circle(pos, size * 2.0, Color(color.r, color.g, color.b, color.a * 0.4))
+					draw_line(pos - Vector2(size * 2.4, size * 0.4), pos + Vector2(size * 2.0, size * 0.6), Color(color.r, color.g, color.b, color.a * 0.55), 1.0, true)
+		&"bush":
+			match kind:
+				0:
+					for index in 5:
+						var tip := pos + Vector2.from_angle(-PI * 0.5 + float(index - 2) * 0.32) * size * 2.4
+						draw_line(pos, tip, color, 1.3, true)
+						draw_circle(tip, size * 0.55, color.lightened(0.12))
+				1:
+					for offset in [Vector2(-size, 0.0), Vector2(size * 0.9, size * 0.5), Vector2(0.0, -size * 0.7)]:
+						draw_circle(pos + offset, size * 0.9, color)
+					draw_circle(pos, size * 0.5, color.lightened(0.2))
+				2:
+					draw_line(pos - Vector2(size * 2.0, size), pos + Vector2(size * 2.2, -size * 0.6), color, 1.5, true)
+					draw_line(pos, pos + Vector2(size * 1.4, size * 1.6), color, 1.2, true)
+				3:
+					draw_circle(pos, size * 1.1, color)
+					draw_circle(pos + Vector2(-size * 0.3, -size * 0.3), size * 0.45, color.lightened(0.3))
+				_:
+					draw_circle(pos, size * 1.8, Color(color.r, color.g, color.b, color.a * 0.5))
+		&"shard":
+			match kind:
+				0:
+					var points := PackedVector2Array([
+						pos + Vector2(-size * 1.3, size * 1.5), pos + Vector2(-size * 0.5, -size * 2.0),
+						pos + Vector2(size * 0.9, -size * 0.6), pos + Vector2(size * 1.4, size * 1.5),
+					])
+					draw_colored_polygon(points, color)
+					draw_line(points[1], points[2], Color(1.0, 1.0, 1.0, color.a * 0.5), 1.0, true)
+				1:
+					draw_circle(pos, size * 2.0, Color(color.r, color.g, color.b, color.a * 0.35))
+					draw_circle(pos, size * 1.0, Color(1.0, 1.0, 1.0, color.a * 0.18))
+				2:
+					draw_polyline(PackedVector2Array([
+						pos - Vector2(size * 2.4, size * 0.4), pos + Vector2(-size * 0.4, 0.0),
+						pos + Vector2(size * 0.6, size * 0.8), pos + Vector2(size * 2.2, size * 0.2),
+					]), color, 1.2, true)
+				3:
+					for offset in [Vector2(-size, 0.0), Vector2(size * 0.8, size * 0.5), Vector2(0.0, -size * 0.8)]:
+						draw_circle(pos + offset, size * 0.55, color)
+				_:
+					draw_line(pos - Vector2(size * 2.0, 0.0), pos + Vector2(size * 2.0, size * 0.3), color, 1.0, true)
+		_:
+			match kind:
+				0:
+					for index in 4:
+						var dx := (float(index) - 1.5) * size * 0.8
+						draw_line(pos, pos + Vector2(dx, -size * (2.2 + absf(dx) * 0.35)), color, 1.3, true)
+				1:
+					draw_circle(pos + Vector2(1.0, 1.4), size * 1.1, Color(0.0, 0.0, 0.0, 0.18))
+					draw_circle(pos, size * 1.0, color)
+					draw_circle(pos - Vector2(size * 0.25, size * 0.25), size * 0.3, color.lightened(0.2))
+				2:
+					draw_line(pos - Vector2(size * 2.0, 0.0), pos + Vector2(size * 2.0, size * 0.4), color.lightened(0.1), 1.8, true)
+					draw_circle(pos - Vector2(size * 2.0, 0.0), size * 0.5, color.lightened(0.1))
+					draw_circle(pos + Vector2(size * 2.0, size * 0.4), size * 0.5, color.lightened(0.1))
+				3:
+					for angle in [0.5, 1.7, 2.8, 4.0, 5.4]:
+						draw_line(pos, pos + Vector2.from_angle(angle) * size * 2.0, color, 1.1, true)
+				_:
+					for offset in [Vector2(-size, 0.0), Vector2(size * 0.8, size * 0.5), Vector2(0.0, -size * 0.8)]:
+						draw_circle(pos + offset, size * 0.45, color)
+
+## Hitos grandes del bioma. Se dibujan bajo las entidades y con contraste
+## contenido: orientan sin competir con enemigos ni materiales.
+func _draw_arena_landmark(style: StringName, pos: Vector2, factor: float, kind: int, rotation: float, base: Color) -> void:
+	var wood := Color(base.r, base.g, base.b, 0.8)
+	var metal := Color(base.r * 1.25, base.g * 1.2, base.b * 1.1, 0.78)
+	var bone := Color(0.9, 0.87, 0.76, 0.55)
+	var green := Color(0.45, 0.62, 0.42, 0.55)
+	var ice := Color(0.72, 0.88, 1.0, 0.4)
+	draw_set_transform(pos, rotation, Vector2.ONE * factor)
+	match style:
+		&"hunt":
+			match kind:
+				0:
+					draw_rect(Rect2(-5.0, -34.0, 10.0, 70.0), wood)
+					draw_line(Vector2(-5.0, -34.0), Vector2(5.0, -34.0), bone, 3.0, true)
+					draw_circle(Vector2(0.0, -42.0), 12.0, bone)
+					draw_circle(Vector2(-4.0, -44.0), 2.2, Color(0.1, 0.08, 0.07, 0.8))
+					draw_circle(Vector2(4.0, -44.0), 2.2, Color(0.1, 0.08, 0.07, 0.8))
+					draw_circle(Vector2(-18.0, 38.0), 6.0, wood)
+					draw_circle(Vector2(18.0, 40.0), 5.0, wood)
+				1:
+					draw_arc(Vector2(0.0, 4.0), 26.0, PI, TAU, 22, metal, 3.0, true)
+					for offset in [-18.0, 0.0, 18.0]:
+						draw_line(Vector2(offset, 4.0), Vector2(offset, 36.0), metal, 2.4, true)
+					draw_line(Vector2(-30.0, 38.0), Vector2(30.0, 38.0), metal, 3.0, true)
+					draw_line(Vector2(8.0, 30.0), Vector2(24.0, 26.0), bone, 3.0, true)
+					draw_circle(Vector2(8.0, 30.0), 3.0, bone)
+					draw_circle(Vector2(24.0, 26.0), 3.0, bone)
+				_:
+					# Empalizada de caza: se lee como construcción humana y no como un
+					# árbol destructible, que sí otorga botín al romperse.
+					for offset in [-26.0, -9.0, 9.0, 26.0]:
+						var post_height := 34.0 + absf(offset) * 0.35
+						draw_rect(Rect2(offset - 2.5, -post_height, 5.0, post_height + 30.0), wood)
+						draw_colored_polygon(PackedVector2Array([
+							Vector2(offset - 2.5, -post_height), Vector2(offset + 2.5, -post_height), Vector2(offset, -post_height - 8.0),
+						]), bone)
+					draw_line(Vector2(-30.0, -14.0), Vector2(30.0, -8.0), bone, 1.6, true)
+					draw_line(Vector2(-30.0, 4.0), Vector2(30.0, 10.0), bone, 1.4, true)
+					draw_colored_polygon(PackedVector2Array([
+						Vector2(24.0, -30.0), Vector2(40.0, -24.0), Vector2(26.0, -16.0),
+					]), Color(0.66, 0.27, 0.22, 0.7))
+		&"scrap":
+			match kind:
+				0:
+					draw_rect(Rect2(-30.0, -16.0, 30.0, 36.0), metal)
+					_draw_ellipse(Vector2(-15.0, -16.0), Vector2(15.0, 5.0), metal.lightened(0.15))
+					draw_line(Vector2(-30.0, -6.0), Vector2(0.0, -6.0), Color(0.0, 0.0, 0.0, 0.25), 2.0)
+					draw_rect(Rect2(10.0, -6.0, 24.0, 26.0), metal.darkened(0.12))
+					_draw_ellipse(Vector2(22.0, -6.0), Vector2(12.0, 4.0), metal.lightened(0.1))
+					draw_circle(Vector2(-22.0, 4.0), 2.0, bone)
+					draw_circle(Vector2(-8.0, 12.0), 2.0, bone)
+				1:
+					var hull := Rect2(-32.0, -14.0, 64.0, 30.0)
+					draw_set_transform(pos, rotation + 0.14, Vector2.ONE * factor)
+					draw_rect(hull, metal)
+					for dot in 4:
+						draw_circle(Vector2(-24.0 + float(dot) * 16.0, -6.0), 2.0, bone)
+					draw_line(Vector2(-30.0, 6.0), Vector2(28.0, 8.0), Color(0.0, 0.0, 0.0, 0.25), 2.0)
+				2:
+					draw_line(Vector2(-34.0, 10.0), Vector2(34.0, 6.0), metal, 9.0, true)
+					draw_rect(Rect2(-30.0, -1.0, 8.0, 22.0), metal.darkened(0.2))
+					draw_rect(Rect2(22.0, -3.0, 8.0, 22.0), metal.darkened(0.2))
+					draw_circle(Vector2(0.0, 8.0), 11.0, metal.darkened(0.35))
+					draw_circle(Vector2(0.0, 8.0), 8.0, Color(base.r, base.g, base.b, 0.55))
+					for angle in range(45, 360, 90):
+						draw_line(Vector2(0.0, 8.0), Vector2(0.0, 8.0) + Vector2.from_angle(deg_to_rad(float(angle))) * 7.0, bone, 1.6, true)
+		&"bush":
+			match kind:
+				0:
+					draw_rect(Rect2(-38.0, -9.0, 76.0, 20.0), wood)
+					draw_circle(Vector2(-38.0, 1.0), 10.0, wood.darkened(0.2))
+					draw_arc(Vector2(-38.0, 1.0), 6.0, 0.0, TAU, 14, Color(0.1, 0.08, 0.05, 0.5), 1.2)
+					for dot in 4:
+						draw_circle(Vector2(-20.0 + float(dot) * 14.0, -8.0), 3.0, green)
+				1:
+					for spot in [Vector2(-16.0, 2.0), Vector2(4.0, -4.0), Vector2(20.0, 6.0)]:
+						draw_rect(Rect2(spot.x - 2.5, spot.y, 5.0, 12.0), bone.darkened(0.15))
+						draw_circle(spot + Vector2(0.0, -2.0), 9.0, green.lightened(0.12))
+						draw_circle(spot + Vector2(0.0, -2.0), 5.0, green.darkened(0.25))
+				_:
+					for index in 6:
+						var direction := Vector2.from_angle(-PI * 0.5 + (float(index) - 2.5) * 0.38)
+						draw_line(Vector2.ZERO, direction * 30.0, green, 2.2, true)
+						draw_circle(direction * 30.0, 4.0, green.lightened(0.15))
+					draw_circle(Vector2.ZERO, 5.0, green.darkened(0.2))
+		&"shard":
+			match kind:
+				0:
+					for shard in [{"pos": Vector2(-14.0, 6.0), "scale": 1.0}, {"pos": Vector2(8.0, -2.0), "scale": 1.4}, {"pos": Vector2(24.0, 10.0), "scale": 0.8}]:
+						var origin: Vector2 = shard["pos"]
+						var scale: float = shard["scale"]
+						var crystal := PackedVector2Array([
+							origin + Vector2(-9.0, 24.0) * scale, origin + Vector2(-4.0, -18.0) * scale,
+							origin + Vector2(7.0, -26.0) * scale, origin + Vector2(10.0, 22.0) * scale,
+						])
+						draw_colored_polygon(crystal, ice)
+						draw_line(crystal[1], crystal[2], Color(1.0, 1.0, 1.0, 0.35), 1.4, true)
+					draw_circle(Vector2(-14.0, 24.0), 8.0, Color(0.85, 0.94, 1.0, 0.18))
+				1:
+					var rock := PackedVector2Array([Vector2(-26.0, 18.0), Vector2(-18.0, -12.0), Vector2(6.0, -22.0), Vector2(26.0, -4.0), Vector2(22.0, 20.0)])
+					draw_colored_polygon(rock, metal.darkened(0.15))
+					draw_colored_polygon(PackedVector2Array([Vector2(-18.0, -12.0), Vector2(6.0, -22.0), Vector2(16.0, -8.0), Vector2(-8.0, 0.0)]), Color(0.9, 0.96, 1.0, 0.3))
+				2:
+					draw_polyline(PackedVector2Array([Vector2(-34.0, 8.0), Vector2(-16.0, 2.0), Vector2(-4.0, 10.0), Vector2(10.0, 2.0), Vector2(24.0, 12.0), Vector2(34.0, 6.0)]), ice, 2.0, true)
+					draw_polyline(PackedVector2Array([Vector2(-12.0, 10.0), Vector2(-2.0, 24.0)]), ice, 1.6, true)
+					draw_polyline(PackedVector2Array([Vector2(12.0, 10.0), Vector2(20.0, 26.0)]), ice, 1.6, true)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for index in 20:
+		var angle := TAU * float(index) / 20.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, color)
+
+func _update_ambient_particles() -> void:
+	if not is_instance_valid(_ambient):
+		_ambient = CPUParticles2D.new()
+		_ambient.name = "Ambient"
+		_ambient.amount = 48
+		_ambient.lifetime = 9.0
+		_ambient.preprocess = 6.0
+		_ambient.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_ambient.direction = Vector2(0.15, -1.0)
+		_ambient.spread = 42.0
+		_ambient.gravity = Vector2(5.0, -7.0)
+		_ambient.initial_velocity_min = 4.0
+		_ambient.initial_velocity_max = 16.0
+		_ambient.scale_amount_min = 0.7
+		_ambient.scale_amount_max = 1.9
+		_ambient.texture = _make_ambient_texture()
+		_ambient.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_ambient)
+		move_child(_ambient, 0)
+	_ambient.position = arena_size * 0.5
+	_ambient.emission_rect_extents = arena_size * 0.5 - Vector2(40.0, 40.0)
+	_ambient.color = _arena_theme.get("ambient", Color(0.9, 0.85, 0.7, 0.16))
+
+func _make_ambient_texture() -> Texture2D:
+	var image := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	for y in 10:
+		for x in 10:
+			var distance := Vector2(float(x) - 4.5, float(y) - 4.5).length() / 4.5
+			var alpha := clampf(1.0 - distance, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha * alpha))
+	return ImageTexture.create_from_image(image)

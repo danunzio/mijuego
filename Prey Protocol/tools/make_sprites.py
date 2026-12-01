@@ -224,21 +224,102 @@ def make_monster(style, body_color, dark_color, outline_color, spikes=8, glow=No
     return img
 
 
+
+def make_swarm() -> Image.Image:
+    """Enjambre volador: cuerpo ovalado, alas y aguijón. Silueta de insecto,
+    distinta de la estrella base de los demás roles."""
+    body = (255, 176, 74, 255)
+    dark = (214, 120, 31, 255)
+    outline = (58, 30, 6, 255)
+    wing = (255, 218, 158, 255)
+    img = canvas()
+    draw = ImageDraw.Draw(img)
+    polygon(draw, [(54, 62), (24, 32), (10, 46), (30, 68), (50, 74)], fill=wing, outline=outline, width=5)
+    polygon(draw, [(74, 62), (104, 32), (118, 46), (98, 68), (78, 74)], fill=wing, outline=outline, width=5)
+    line(draw, [(54, 38), (46, 16)], outline, 5)
+    ellipse(draw, [40, 6, 52, 18], fill=wing, outline=outline, width=4)
+    line(draw, [(74, 38), (82, 16)], outline, 5)
+    ellipse(draw, [76, 6, 88, 18], fill=wing, outline=outline, width=4)
+    ellipse(draw, [18, 28, 110, 114], fill=body)
+    shade_inside(img, [24, 82, 104, 120], dark, [18, 28, 110, 114])
+    ellipse(draw, [18, 28, 110, 114], outline=outline, width=7)
+    polygon(draw, [(56, 108), (64, 126), (72, 108)], fill=wing, outline=outline, width=4)
+    eyes(draw, 50, 78, size=(16, 18), outline=outline, look=(0, 2))
+    line(draw, [(56, 82), (64, 86), (72, 82)], outline, 4)
+    return img
+
+
+def make_charger() -> Image.Image:
+    """Cargador: mole inclinada hacia adelante, con cuernos y patas. La
+    silueta apunta a la derecha para anticipar la embestida."""
+    body = (233, 92, 138, 255)
+    dark = (164, 48, 94, 255)
+    horn = (255, 214, 120, 255)
+    outline = (54, 10, 28, 255)
+    img = canvas()
+    draw = ImageDraw.Draw(img)
+    # Patas traseras y delanteras.
+    polygon(draw, [(38, 86), (28, 116), (48, 100)], fill=dark, outline=outline, width=4)
+    polygon(draw, [(66, 92), (60, 118), (78, 100)], fill=dark, outline=outline, width=4)
+    polygon(draw, [(92, 86), (96, 112), (106, 96)], fill=dark, outline=outline, width=4)
+    # Púas del lomo.
+    polygon(draw, [(34, 40), (14, 12), (26, 48)], fill=body, outline=outline, width=5)
+    polygon(draw, [(26, 58), (4, 38), (24, 70)], fill=body, outline=outline, width=5)
+    # Cuerpo en cuña.
+    wedge = [(24, 54), (32, 30), (70, 18), (96, 20), (116, 40), (120, 60), (108, 84), (84, 98), (44, 92), (24, 74)]
+    polygon(draw, wedge, fill=body)
+    polygon(draw, [(28, 70), (52, 92), (104, 82), (112, 62), (76, 74), (48, 76)], fill=dark)
+    polygon(draw, wedge, outline=outline, width=7)
+    # Cuernos frontales.
+    polygon(draw, [(88, 26), (118, 12), (98, 42)], fill=horn, outline=outline, width=4)
+    polygon(draw, [(98, 38), (126, 46), (102, 62)], fill=horn, outline=outline, width=4)
+    # Ojos al frente y ceño.
+    for cx in (74, 96):
+        ellipse(draw, [cx - 10, 50, cx + 10, 70], fill=(250, 253, 255, 255), outline=outline, width=4)
+        ellipse(draw, [cx - 3, 56, cx + 3, 64], fill=outline)
+    line(draw, [(62, 36), (84, 44)], outline, 5)
+    line(draw, [(108, 38), (88, 46)], outline, 5)
+    line(draw, [(84, 76), (100, 76)], outline, 4)
+    return img
+
+
+def make_brute() -> Image.Image:
+    """Bruto: estrella ancha y baja, con hombreras, puños y cuernos grandes.
+    El ancho comunica masa antes de leer el color."""
+    body = (108, 170, 96, 255)
+    dark = (62, 112, 56, 255)
+    horn = (236, 222, 200, 255)
+    outline = (22, 44, 20, 255)
+    img = canvas()
+    draw = ImageDraw.Draw(img)
+    polygon(draw, [(26, 30), (10, 2), (44, 22)], fill=horn, outline=outline, width=4)
+    polygon(draw, [(102, 30), (118, 2), (84, 22)], fill=horn, outline=outline, width=4)
+    points = star_points(64, 64, 58, 44, 10)
+    wide = [(64 + (x - 64) * 1.04, 64 + (y - 64) * 0.84) for x, y in points]
+    polygon(draw, wide, fill=body)
+    polygon(draw, [(18, 74), (40, 102), (64, 110), (88, 102), (110, 74), (94, 84), (64, 92), (34, 84)], fill=dark)
+    polygon(draw, wide, outline=outline, width=7)
+    # Hombreras.
+    polygon(draw, [(16, 46), (34, 38), (38, 60), (24, 70)], fill=dark, outline=outline, width=4)
+    polygon(draw, [(112, 46), (94, 38), (90, 60), (104, 70)], fill=dark, outline=outline, width=4)
+    ellipse(draw, [34, 42, 44, 52], fill=horn, outline=outline, width=3)
+    ellipse(draw, [84, 42, 94, 52], fill=horn, outline=outline, width=3)
+    eyes(draw, 50, 80, size=(18, 22), outline=outline)
+    line(draw, [(38, 34), (60, 44)], outline, 6)
+    line(draw, [(92, 34), (70, 44)], outline, 6)
+    line(draw, [(50, 84), (64, 92), (80, 84)], outline, 5)
+    return img
+
+
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     sprites = {
         "player.png": make_player(),
         "enemy.png": make_enemy(False),
         "enemy_ranged.png": make_enemy(True),
-        "enemy_swarm.png": make_monster(
-            "swarm", (255, 176, 74, 255), (214, 120, 31, 255), (58, 30, 6, 255), spikes=6
-        ),
-        "enemy_charger.png": make_monster(
-            "charger", (233, 92, 138, 255), (164, 48, 94, 255), (54, 10, 28, 255), spikes=8
-        ),
-        "enemy_brute.png": make_monster(
-            "brute", (108, 170, 96, 255), (62, 112, 56, 255), (22, 44, 20, 255), spikes=10
-        ),
+        "enemy_swarm.png": make_swarm(),
+        "enemy_charger.png": make_charger(),
+        "enemy_brute.png": make_brute(),
         "boss.png": make_monster(
             "boss", (196, 64, 108, 255), (120, 24, 62, 255), (40, 6, 20, 255), spikes=12,
             glow=(120, 20, 60, 60),

@@ -8,7 +8,7 @@ const GAME_SCENE := "res://scenes/main.tscn"
 const COLOR_BACKDROP := Color("121a21")
 const COLOR_ACCENT := Color(0.35, 0.9, 1.0)
 const COLOR_TEXT := Color(0.88, 0.92, 0.96)
-const COLOR_MUTED := Color(0.55, 0.62, 0.69)
+const COLOR_MUTED := Color(0.63, 0.71, 0.78)
 
 var _play_button: Button
 var _continue_button: Button
@@ -70,14 +70,22 @@ func _build_ui() -> void:
 	layout.custom_minimum_size = Vector2(520.0, 0.0)
 	layout.offset_left = -260.0
 	layout.offset_right = 260.0
-	layout.offset_top = -220.0
-	layout.offset_bottom = 220.0
+	layout.offset_top = -262.0
+	layout.offset_bottom = 182.0
 	layout.alignment = BoxContainer.ALIGNMENT_CENTER
-	layout.add_theme_constant_override("separation", 18)
+	layout.add_theme_constant_override("separation", 14)
 	add_child(layout)
 
-	layout.add_child(_make_label("PREY PROTOCOL", 62, COLOR_ACCENT, true))
-	layout.add_child(_make_label("Sobreviví a la cacería", 20, COLOR_MUTED, false))
+	var title := _make_label("PREY PROTOCOL", 58, COLOR_ACCENT, true)
+	layout.add_child(title)
+	var subtitle := _make_label("SOBREVIVÍ A LA CACERÍA", 16, Color("9fb6c2"), false)
+	subtitle.add_theme_constant_override("outline_size", 3)
+	layout.add_child(subtitle)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(280.0, 2.0)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rule.color = Color(0.36, 0.88, 0.95, 0.45)
+	layout.add_child(rule)
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0.0, 26.0)
@@ -105,8 +113,18 @@ func _build_ui() -> void:
 	spacer_bottom.custom_minimum_size = Vector2(0.0, 22.0)
 	layout.add_child(spacer_bottom)
 
-	layout.add_child(_make_label(_progress_text(), 17, COLOR_MUTED, false))
-	layout.add_child(_make_label("ENTER para jugar", 14, COLOR_MUTED, false))
+	layout.add_child(_make_label(_progress_text(), 16, Color("93aeb9"), false))
+	var hint := _make_label("ENTER para jugar", 13, Color("6d8792"), false)
+	hint.add_theme_constant_override("outline_size", 2)
+	layout.add_child(hint)
+	var version := _make_label("PROTOTIPO 0.1", 12, Color("587079"), false)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	version.offset_left = -220.0
+	version.offset_top = -46.0
+	version.offset_right = -28.0
+	version.offset_bottom = -18.0
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(version)
 
 func _build_settings() -> void:
 	_settings_overlay = Control.new()
@@ -115,26 +133,31 @@ func _build_settings() -> void:
 	add_child(_settings_overlay)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.88)
+	dim.color = Color(0.0, 0.0, 0.0, 0.76)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_settings_overlay.add_child(dim)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(560.0, 0.0)
-	panel.offset_left = -280.0
-	panel.offset_right = 280.0
-	panel.offset_top = -255.0
-	panel.offset_bottom = 255.0
+	panel.custom_minimum_size = Vector2(600.0, 430.0)
+	panel.offset_left = -300.0
+	panel.offset_right = 300.0
+	panel.offset_top = -215.0
+	panel.offset_bottom = 215.0
 	panel.add_theme_stylebox_override("panel", _settings_panel_style())
 	_settings_overlay.add_child(panel)
 
 	var content := VBoxContainer.new()
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 24)
+	content.add_theme_constant_override("separation", 20)
 	panel.add_child(content)
 
-	content.add_child(_make_label("AJUSTES", 40, COLOR_ACCENT, true))
+	var title := _make_label("AJUSTES", 34, COLOR_ACCENT, true)
+	content.add_child(title)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.color = Color(0.32, 0.7, 0.82, 0.35)
+	content.add_child(rule)
 
 	var volume_row := HBoxContainer.new()
 	volume_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -149,6 +172,7 @@ func _build_settings() -> void:
 	_volume_slider.custom_minimum_size = Vector2(240.0, 28.0)
 	_volume_slider.value = _current_volume()
 	_volume_slider.value_changed.connect(_on_volume_changed)
+	_style_slider(_volume_slider)
 	volume_row.add_child(_volume_slider)
 	_volume_value = _make_label("%d%%" % roundi(_current_volume() * 100.0), 18, COLOR_TEXT, false)
 	_volume_value.custom_minimum_size = Vector2(70.0, 0.0)
@@ -168,6 +192,7 @@ func _build_settings() -> void:
 	_music_slider.custom_minimum_size = Vector2(240.0, 28.0)
 	_music_slider.value = _current_music_volume()
 	_music_slider.value_changed.connect(_on_music_volume_changed)
+	_style_slider(_music_slider)
 	music_row.add_child(_music_slider)
 	_music_value = _make_label("%d%%" % roundi(_current_music_volume() * 100.0), 18, COLOR_TEXT, false)
 	_music_value.custom_minimum_size = Vector2(70.0, 0.0)
@@ -180,6 +205,7 @@ func _build_settings() -> void:
 	_fullscreen_check.button_pressed = _current_fullscreen()
 	_fullscreen_check.add_theme_font_size_override("font_size", 20)
 	_fullscreen_check.add_theme_color_override("font_color", COLOR_TEXT)
+	_style_toggle(_fullscreen_check)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	content.add_child(_fullscreen_check)
 
@@ -189,12 +215,83 @@ func _build_settings() -> void:
 	_screen_shake_check.button_pressed = _current_screen_shake()
 	_screen_shake_check.add_theme_font_size_override("font_size", 20)
 	_screen_shake_check.add_theme_color_override("font_color", COLOR_TEXT)
+	_style_toggle(_screen_shake_check)
 	_screen_shake_check.toggled.connect(_on_screen_shake_toggled)
 	content.add_child(_screen_shake_check)
 
 	var back_button := _make_button("VOLVER", false)
 	back_button.pressed.connect(_close_settings)
 	content.add_child(back_button)
+
+func _style_slider(slider: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.05, 0.07, 0.09, 1.0)
+	track.border_color = Color(0.24, 0.32, 0.37, 1.0)
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 4.0
+	track.content_margin_bottom = 4.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.22, 0.72, 0.82, 1.0)
+	fill.set_corner_radius_all(3)
+	var fill_highlight := fill.duplicate() as StyleBoxFlat
+	fill_highlight.bg_color = Color(0.4, 0.92, 1.0, 1.0)
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill_highlight)
+	slider.add_theme_icon_override("grabber", _knob_texture(Color(0.75, 0.98, 1.0)))
+	slider.add_theme_icon_override("grabber_highlight", _knob_texture(Color.WHITE))
+
+func _style_toggle(check: CheckButton) -> void:
+	check.add_theme_icon_override("checked", _toggle_texture(true))
+	check.add_theme_icon_override("unchecked", _toggle_texture(false))
+	check.add_theme_icon_override("checked_disabled", _toggle_texture(false))
+	check.add_theme_icon_override("unchecked_disabled", _toggle_texture(false))
+	check.add_theme_font_override("font", UIKit.DISPLAY)
+	check.add_theme_font_size_override("font_size", 17)
+	check.add_theme_color_override("font_color", COLOR_TEXT)
+	check.add_theme_constant_override("h_separation", 16)
+
+func _knob_texture(fill: Color) -> ImageTexture:
+	var side := 20
+	var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y in side:
+		for x in side:
+			var distance := Vector2(float(x) - 9.5, float(y) - 9.5).length()
+			var color := Color(0, 0, 0, 0)
+			if distance <= 7.5:
+				color = fill
+			elif distance <= 9.0:
+				color = Color(0.02, 0.04, 0.05, 0.95)
+			image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
+
+func _toggle_texture(enabled: bool) -> ImageTexture:
+	var width := 46
+	var height := 24
+	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	var track := Color(0.3, 0.82, 0.9, 0.95) if enabled else Color(0.1, 0.13, 0.16, 0.95)
+	var edge := Color(0.45, 0.92, 1.0, 1.0) if enabled else Color(0.3, 0.37, 0.42, 1.0)
+	for y in height:
+		for x in width:
+			var center_x := clampf(float(x), 11.5, float(width) - 11.5)
+			var distance := Vector2(float(x) - center_x, float(y) - 11.5).length()
+			var color := Color(0, 0, 0, 0)
+			if distance <= 10.5:
+				color = edge
+			if distance <= 9.2:
+				color = track
+			image.set_pixel(x, y, color)
+	var knob_x := 32.0 if enabled else 13.0
+	var knob := Color(0.02, 0.05, 0.06, 1.0) if enabled else Color(0.66, 0.73, 0.77, 1.0)
+	for y in height:
+		for x in width:
+			var distance := Vector2(float(x) - knob_x, float(y) - 11.5).length()
+			if distance <= 7.6:
+				image.set_pixel(x, y, knob)
+			elif distance <= 8.8:
+				image.set_pixel(x, y, Color(0.01, 0.02, 0.03, 0.8))
+	return ImageTexture.create_from_image(image)
 
 func _settings_panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -279,17 +376,19 @@ func _make_label(text: String, font_size: int, color: Color, bold: bool) -> Labe
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", UIKit.DISPLAY if bold else UIKit.BODY_MEDIUM)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_constant_override("outline_size", 6 if bold else 4)
+	label.add_theme_constant_override("outline_size", 5 if bold else 3)
 	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 	return label
 
 func _make_button(text: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(460.0, 62.0)
-	button.add_theme_font_size_override("font_size", 26)
+	button.custom_minimum_size = Vector2(460.0, 60.0)
+	button.add_theme_font_override("font", UIKit.DISPLAY)
+	button.add_theme_font_size_override("font_size", 22)
 	button.add_theme_color_override("font_color", COLOR_TEXT)
 	button.add_theme_constant_override("outline_size", 4)
 	button.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
