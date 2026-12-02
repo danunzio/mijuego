@@ -55,9 +55,14 @@ const STAT_TOOLTIPS: Dictionary = {
 	&"damage": "Daño efectivo del arma principal después de aplicar bonificaciones.",
 	&"crit": "Probabilidad de golpe crítico y multiplicador aplicado al daño.",
 	&"armor": "Reduce el daño recibido por contacto y proyectiles enemigos.",
+	&"dodge": "Probabilidad de evitar un golpe por completo. Máximo 60 %; un valor negativo cuenta como 0.",
+	&"regen": "Vida que se recupera por segundo durante el combate. Se suma a la curación entre oleadas.",
+	&"life_steal": "Probabilidad de recuperar 1 HP al acertar un enemigo. Tope 30 % y 0,25 s de cooldown.",
+	&"harvest": "Materiales extra que se cobran al terminar cada oleada, antes de abrir la tienda.",
 	&"luck": "Mejora las probabilidades relacionadas con objetos y recompensas.",
 	&"trees": "Aumenta en 0,33 la cantidad esperada de árboles en cada comprobación de 10 segundos.",
 	&"cadence": "Tiempo real entre disparos del arma principal. Un valor menor es mejor.",
+	&"attack_speed": "Porcentaje aditivo de velocidad de ataque del arma principal. +100 % reduce el intervalo a la mitad; el piso es 0,08 s.",
 	&"range": "Distancia máxima a la que el arma principal detecta objetivos.",
 	&"weapons": "Puedes llevar hasta seis armas. Dos armas iguales del mismo tier se fusionan.",
 	&"materials": "Oro disponible para comprar, mejorar y hacer reroll. Los materiales del suelo otorgan este oro y experiencia al recogerlos.",
@@ -396,7 +401,7 @@ func _sync_arsenal(player: Player) -> void:
 			for side in ["left", "top", "right", "bottom"]:
 				margin.add_theme_constant_override("margin_" + side, 4)
 			var glyph := WeaponGlyph.new()
-			glyph.setup(gun.weapon_id, gun.tier)
+			glyph.setup(gun.glyph_style, gun.tier)
 			glyph.show_tier = true
 			glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			margin.add_child(glyph)
@@ -573,6 +578,9 @@ func update_stats(player: Player) -> void:
 	var damage := roundi(primary.effective_damage()) if primary else 0
 	var cadence := primary.effective_interval() if primary else 0.0
 	var reach := roundi(primary.effective_range()) if primary else 0
+	var attack_speed := player.attack_speed_percent
+	if primary:
+		attack_speed += primary.attack_speed_percent
 	stats_text.text = "[table=2]"
 	stats_text.text += _stat_row(&"character", "PERSONAJE", player.character_name, "f1f6fa")
 	stats_text.text += _stat_row(&"level", "NIVEL", str(player.level), "55e6ff")
@@ -581,9 +589,14 @@ func update_stats(player: Player) -> void:
 	stats_text.text += _stat_row(&"damage", "DAÑO", str(damage), "ffe36e")
 	stats_text.text += _stat_row(&"crit", "CRÍTICO", "%d%% · ×%.1f" % [roundi(player.crit_chance * 100.0), player.crit_multiplier], "ffb02e")
 	stats_text.text += _stat_row(&"armor", "ARMADURA", str(roundi(player.armor)), "8fb4dd")
+	stats_text.text += _stat_row(&"dodge", "ESQUIVA", "%d%%" % roundi(player.effective_dodge() * 100.0), "7ce0ff")
+	stats_text.text += _stat_row(&"regen", "REGEN", "+%.1f/s" % player.health_regen, "6dff83")
+	stats_text.text += _stat_row(&"life_steal", "ROBO VIDA", "%d%%" % roundi(player.effective_life_steal() * 100.0), "ff8fa3")
 	stats_text.text += _stat_row(&"luck", "SUERTE", str(roundi(player.luck)), "8ef0a8")
 	stats_text.text += _stat_row(&"trees", "ÁRBOLES", str(player.tree_bonus), "79d66f")
+	stats_text.text += _stat_row(&"harvest", "COSECHA", "+%d" % maxi(player.harvest_bonus, 0), "8ef0a8")
 	stats_text.text += _stat_row(&"cadence", "CADENCIA", "%.2f s" % cadence, "f1f6fa")
+	stats_text.text += _stat_row(&"attack_speed", "VEL. ATAQUE", "%+d%%" % roundi(attack_speed * 100.0), "55e6ff")
 	stats_text.text += _stat_row(&"range", "ALCANCE", "%d px" % reach, "f1f6fa")
 	stats_text.text += _stat_row(&"weapons", "ARMAS", "%d / 6" % guns, "55e6ff")
 	var dps := 0.0
@@ -627,7 +640,7 @@ func _rebuild_weapon_grid(player: Player) -> void:
 			row.add_theme_constant_override("separation", 3)
 			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var glyph := WeaponGlyph.new()
-			glyph.setup(gun.weapon_id, gun.tier)
+			glyph.setup(gun.glyph_style, gun.tier)
 			glyph.custom_minimum_size = Vector2(28, 28)
 			glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(glyph)
@@ -871,10 +884,10 @@ func _shop_card_style(rarity: Color, highlighted: bool, faded: bool) -> StyleBox
 func _offer_icon(offer: Dictionary) -> Control:
 	var weapon := offer.get("weapon") as WeaponData
 	if weapon != null:
-		return _weapon_icon(weapon.id, int(offer.get("tier", 1)))
-	var weapon_id := StringName(str(offer.get("weapon_id", "")))
-	if weapon_id != &"":
-		return _weapon_icon(weapon_id, 1)
+		return _weapon_icon(weapon.glyph_style, int(offer.get("tier", 1)))
+	var glyph_style := StringName(str(offer.get("glyph_style", offer.get("weapon_id", ""))))
+	if glyph_style != &"":
+		return _weapon_icon(glyph_style, 1)
 	var item_id := StringName(str(offer.get("item_id", "")))
 	if item_id != &"":
 		var item_glyph := ItemGlyph.new()
@@ -895,9 +908,9 @@ func _offer_icon(offer: Dictionary) -> Control:
 	fallback.custom_minimum_size = Vector2(56, 56)
 	return fallback
 
-func _weapon_icon(id: StringName, weapon_tier: int) -> Control:
+func _weapon_icon(style: StringName, weapon_tier: int) -> Control:
 	var glyph := WeaponGlyph.new()
-	glyph.setup(id, weapon_tier)
+	glyph.setup(style, weapon_tier)
 	glyph.show_tier = weapon_tier > 1
 	glyph.custom_minimum_size = Vector2(56, 56)
 	return glyph

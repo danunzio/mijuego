@@ -12,6 +12,7 @@ var attack_speed_percent: float = 0.0
 @export var sell_value: int = 3
 @export_category("Presentation")
 @export var weapon_style: StringName = &"sidearm"
+@export var glyph_style: StringName = &"sidearm"
 @export var weapon_color: Color = Color("ffe36e")
 @export var projectile_color: Color = Color("ffe36e")
 @export var projectile_radius: float = 5.0

@@ -91,6 +91,10 @@ const UPGRADE_POOL: Array[Dictionary] = [
 	{"id": &"crit", "title": "PUNTERÍA FINA", "description": "+10% crítico"},
 	{"id": &"armor", "title": "BLINDAJE", "description": "+3 armadura"},
 	{"id": &"luck", "title": "OLFATO", "description": "+10 suerte"},
+	{"id": &"dodge", "title": "REFLEJOS", "description": "+8% esquiva (máx. 60%)"},
+	{"id": &"harvest", "title": "RECOLECCIÓN", "description": "+1 material por oleada"},
+	{"id": &"regen", "title": "REGENERACIÓN", "description": "+0.5 HP por segundo"},
+	{"id": &"life_steal", "title": "SIFÓN", "description": "+3% robo de vida (máx. 30%)"},
 ]
 
 const GUN_SCENE: PackedScene = preload("res://scenes/gun.tscn")
@@ -171,16 +175,12 @@ const BOSS_TYPE: Dictionary = {
 const SHOP_SLOTS: int = 4
 
 ## Combinación de armas: dos del mismo id y tier se fusionan en la siguiente.
-## El daño se duplica por tier, así fusionar dos armas conserva el daño total y
-## libera un espacio. La tienda sólo vende tier I: el resto se combina.
-const MAX_WEAPON_TIER: int = 4
-const TIER_NAMES: Array[String] = ["", "I", "II", "III", "IV"]
-const TIER_DAMAGE_FACTOR: Array[float] = [1.0, 2.0, 4.0, 8.0]
-## Los catálogos viven en recursos tipados: agregar un arma u objeto es crear un
-## .tres, sin tocar este archivo.
+## El daño y los nombres de tier viven en WeaponData.
+## Los catálogos viven en recursos tipados: agregar un arma, un objeto o un
+## personaje es crear un .tres y sumarlo a la lista correspondiente.
 const WEAPON_PATHS: Array[String] = [
 	"res://resources/weapons/sidearm.tres",
-	"res://resources/weapons/repeater.tres",
+	"res://resources/weapons/smg.tres",
 	"res://resources/weapons/shotgun.tres",
 	"res://resources/weapons/cannon.tres",
 	"res://resources/weapons/marksman.tres",
@@ -207,52 +207,10 @@ const ITEM_PATHS: Array[String] = [
 	"res://resources/items/iron_heart.tres",
 	"res://resources/items/quick_hands.tres",
 ]
-const CHARACTERS: Array[Dictionary] = [
-	{
-		"id": &"vanguard",
-		"name": "VANGUARDIA",
-		"color": Color("7ce0a6"),
-		"description": "+4 vida máxima\n+1 daño\n−10% velocidad\n−15% cadencia\n−10 px de alcance",
-		"texture": preload("res://assets/sprites/character_vanguard.png"),
-		"reference_path": "characters/soldier.png",
-		"health_bonus": 4,
-		"damage_bonus": 1,
-		"speed_mult": 0.9,
-		"attack_speed_bonus": -0.15,
-		"range_bonus": -10.0,
-		"pickup_mult": 1.0,
-		"weapon": {"name": "PISTOLA DE SERVICIO", "damage": 1, "interval": 0.42, "range": 250.0, "color": Color("9fe08a"), "style": &"sidearm", "reference_path": "weapons/pistol.png"},
-	},
-	{
-		"id": &"scout",
-		"name": "EXPLORADOR",
-		"color": Color("ffc46b"),
-		"description": "+25% velocidad\n+30% cadencia\n−10 px de alcance\n+40% recolección",
-		"texture": preload("res://assets/sprites/character_scout.png"),
-		"reference_path": "characters/speedy.png",
-		"health_bonus": 0,
-		"damage_bonus": 0,
-		"speed_mult": 1.25,
-		"attack_speed_bonus": 0.3,
-		"range_bonus": -10.0,
-		"pickup_mult": 1.4,
-		"weapon": {"name": "PISTOLA LIGERA", "damage": 1, "interval": 0.26, "range": 220.0, "color": Color("ffc46b"), "style": &"repeater", "reference_path": "weapons/smg.png"},
-	},
-	{
-		"id": &"marksman",
-		"name": "TIRADOR",
-		"color": Color("c2a8ff"),
-		"description": "−1 vida máxima\n+1 daño\n+70 px de alcance\n−15% cadencia\n−5% velocidad",
-		"texture": preload("res://assets/sprites/character_marksman.png"),
-		"reference_path": "characters/hunter.png",
-		"health_bonus": -1,
-		"damage_bonus": 1,
-		"speed_mult": 0.95,
-		"attack_speed_bonus": -0.15,
-		"range_bonus": 70.0,
-		"pickup_mult": 1.0,
-		"weapon": {"name": "RIFLE DE PRECISIÓN", "damage": 2, "interval": 0.55, "range": 300.0, "color": Color("c2a8ff"), "style": &"marksman", "reference_path": "weapons/sniper.png"},
-	},
+const CHARACTER_PATHS: Array[String] = [
+	"res://resources/characters/vanguard.tres",
+	"res://resources/characters/scout.tres",
+	"res://resources/characters/marksman.tres",
 ]
 
 var _phase: Phase = Phase.CHARACTER_SELECT
@@ -281,6 +239,7 @@ var _elite_waves: Array[int] = []
 var _hit_stop_token: int = 0
 var weapon_catalog: Array[WeaponData] = []
 var item_pool: Array[ItemData] = []
+var character_catalog: Array[CharacterData] = []
 
 func _ready() -> void:
 	_wave_director = WAVE_DIRECTOR_SCRIPT.new()
@@ -305,6 +264,7 @@ func _ready() -> void:
 	player.leveled_up.connect(_on_player_leveled_up)
 	player.healed.connect(_on_player_healed)
 	player.armor_blocked.connect(_on_player_armor_blocked)
+	player.dodged.connect(_on_player_dodged)
 	var save_settings := get_node_or_null("/root/SaveData")
 	if save_settings:
 		camera_shake.shake_enabled = bool(save_settings.screen_shake)
@@ -448,6 +408,13 @@ func _load_catalogs() -> void:
 			item_pool.append(item)
 		else:
 			push_warning("No se pudo cargar el objeto: %s" % path)
+	character_catalog.clear()
+	for path in CHARACTER_PATHS:
+		var character := load(path) as CharacterData
+		if character:
+			character_catalog.append(character)
+		else:
+			push_warning("No se pudo cargar el personaje: %s" % path)
 
 func _pick_enemy_type() -> Dictionary:
 	var candidates: Array[Dictionary] = []
@@ -701,6 +668,7 @@ func complete_wave() -> void:
 	hud.hide_boss()
 	_bag_uncollected_materials()
 	_collect_remaining_crates()
+	player.apply_wave_harvest()
 	_clear_combat_nodes()
 	hud.update_stats(player)
 	hud.show_wave_completed(wave_number)
@@ -743,25 +711,26 @@ func _build_run_summary() -> String:
 		player.materials,
 	]
 
-func _find_character(character_id: StringName) -> Dictionary:
-	for character in CHARACTERS:
-		if character["id"] == character_id:
-			return _resolve_character(character)
-	return {}
+func _find_character(character_id: StringName) -> CharacterData:
+	for character in character_catalog:
+		if character.id == character_id:
+			return character
+	return null
 
+## El HUD de selección trabaja con diccionarios: este adaptador resuelve el arte
+## de referencia y conserva el nombre del arma inicial para la tarjeta.
 func _resolved_characters() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for character in CHARACTERS:
-		result.append(_resolve_character(character))
+	for character in character_catalog:
+		result.append({
+			"id": character.id,
+			"name": character.title,
+			"description": character.description,
+			"color": character.color,
+			"texture": _reference_texture(character.reference_path, character.texture),
+			"weapon": {"name": character.weapon.title if character.weapon else ""},
+		})
 	return result
-
-func _resolve_character(source: Dictionary) -> Dictionary:
-	var character: Dictionary = source.duplicate(true)
-	character["texture"] = _reference_texture(String(character.get("reference_path", "")), character["texture"] as Texture2D)
-	var weapon: Dictionary = character["weapon"]
-	weapon["texture"] = _reference_texture(String(weapon.get("reference_path", "")), null)
-	character["weapon"] = weapon
-	return character
 
 func _reference_texture(relative_path: String, fallback: Texture2D) -> Texture2D:
 	if relative_path.is_empty():
@@ -794,10 +763,12 @@ func _load_reference_texture(relative_path: String) -> Texture2D:
 func _on_character_selected(character_id: StringName) -> void:
 	if _phase != Phase.CHARACTER_SELECT:
 		return
-	var data := _find_character(character_id)
-	if data.is_empty():
+	var character := _find_character(character_id)
+	if character == null:
 		return
-	player.apply_character(data)
+	var character_texture := _reference_texture(character.reference_path, character.texture)
+	var weapon_texture := _reference_texture(character.weapon.reference_path, null) if character.weapon else null
+	player.apply_character(character, character_texture, weapon_texture)
 	_active_character = character_id
 	hud.hide_transition()
 	_time_left = _wave_duration_for(wave_number)
@@ -918,8 +889,15 @@ func _build_upgrade_options() -> Array[Dictionary]:
 	var pool := UPGRADE_POOL.duplicate()
 	pool.shuffle()
 	var options: Array[Dictionary] = []
-	for index in 4:
-		options.append(pool[index])
+	for upgrade in pool:
+		if options.size() >= 4:
+			break
+		# No ofrecer esquiva cuando ya está en el tope: sería una carta muerta.
+		if upgrade["id"] == &"dodge" and player.effective_dodge() >= Player.MAX_DODGE:
+			continue
+		if upgrade["id"] == &"life_steal" and player.effective_life_steal() >= Player.MAX_LIFE_STEAL:
+			continue
+		options.append(upgrade)
 	return options
 
 func _on_upgrade_reroll_requested() -> void:
@@ -951,6 +929,14 @@ func _on_upgrade_selected(upgrade_id: StringName) -> void:
 			player.armor += 3.0
 		&"luck":
 			player.luck += 10.0
+		&"dodge":
+			player.add_dodge(0.08)
+		&"harvest":
+			player.harvest_bonus += 1
+		&"regen":
+			player.health_regen += 0.5
+		&"life_steal":
+			player.add_life_steal(0.03)
 	player.pending_upgrades = maxi(player.pending_upgrades - 1, 0)
 	player.stats_changed.emit()
 	if player.pending_upgrades > 0:
@@ -1027,6 +1013,7 @@ func _make_weapon_offer(weapon: WeaponData) -> Dictionary:
 		"cost": maxi(1, ceili(float(weapon.cost) * slot_multiplier * wave_multiplier)),
 		"weapon": weapon,
 		"tier": 1,
+		"glyph_style": weapon.glyph_style,
 		"icon": _reference_texture(weapon.icon_path, null),
 	}
 	return _with_rarity(offer, 0)
@@ -1055,6 +1042,7 @@ func _make_upgrade_offer() -> Dictionary:
 		"cost": _scaled_shop_cost(weapon_upgrade_cost),
 		"weapon_path": weapon.get_path(),
 		"weapon_id": weapon.weapon_id,
+		"glyph_style": weapon.glyph_style,
 		"stat": &"damage" if damage_route else &"speed",
 	}
 	return _with_rarity(offer, 1)
@@ -1075,6 +1063,7 @@ func _make_sell_offer() -> Dictionary:
 		"payout": weapon.sell_value,
 		"weapon_path": weapon.get_path(),
 		"weapon_id": weapon.weapon_id,
+		"glyph_style": weapon.glyph_style,
 	}
 	return _with_rarity(offer, 0)
 
@@ -1147,20 +1136,14 @@ func _buy_weapon(weapon: WeaponData, cost: int) -> void:
 		carried_damage = merge_target.damage_percent
 		carried_speed = merge_target.attack_speed_percent
 		merge_target.free()
-		final_tier = mini(final_tier + 1, MAX_WEAPON_TIER)
+		final_tier = mini(final_tier + 1, WeaponData.MAX_TIER)
 	var gun := GUN_SCENE.instantiate() as AutoGun
-	gun.weapon_id = weapon.id
-	gun.tier = final_tier
-	gun.display_name = "%s %s" % [weapon.title, TIER_NAMES[final_tier]]
-	gun.damage = weapon.damage * float(TIER_DAMAGE_FACTOR[final_tier - 1])
+	weapon.apply_to(gun, final_tier)
 	gun.damage_percent = carried_damage
 	gun.attack_speed_percent = carried_speed
-	gun.fire_interval = weapon.interval
-	gun.attack_range = weapon.attack_range + float(final_tier - 1) * 10.0
 	gun.sell_value = maxi(cost / 2, 1)
 	gun.weapon_texture = _reference_texture(weapon.reference_path, null)
 	gun.inventory_icon = _reference_texture(weapon.icon_path, gun.weapon_texture)
-	_configure_weapon_presentation(gun, weapon.id)
 	player.get_node("Weapons").add_child(gun)
 	player.refresh_weapon_layout()
 
@@ -1184,56 +1167,6 @@ func _sell_weapon(weapon_path: NodePath, payout: int) -> bool:
 	player.refresh_weapon_layout()
 	player.stats_changed.emit()
 	return true
-
-func _configure_weapon_presentation(gun: AutoGun, offer_id: StringName) -> void:
-	match offer_id:
-		&"smg":
-			gun.weapon_style = &"smg"
-			gun.weapon_color = Color("54d9ff")
-			gun.projectile_color = Color("fff06a")
-			gun.projectile_style = &"smg_tracer"
-			gun.projectile_speed = 980.0
-			gun.projectile_radius = 2.4
-			gun.spread_degrees = 5.0
-		&"shotgun":
-			gun.weapon_style = &"shotgun"
-			gun.weapon_color = Color("d7d0bc")
-			gun.projectile_color = Color("ffd84d")
-			gun.projectile_style = &"pellet"
-			gun.projectile_speed = 760.0
-			gun.projectile_radius = 3.6
-			gun.projectiles_per_shot = 4
-			gun.spread_degrees = 22.0
-			gun.recoil_strength = 1.55
-		&"cannon":
-			gun.weapon_style = &"cannon"
-			gun.weapon_color = Color("ff7b3d")
-			gun.projectile_color = Color("ff9a4d")
-			gun.projectile_style = &"heavy"
-			gun.projectile_speed = 520.0
-			gun.projectile_radius = 7.0
-		&"machinegun":
-			gun.weapon_style = &"smg"
-			gun.weapon_color = Color("9ef0ff")
-			gun.projectile_color = Color("b8f6ff")
-			gun.projectile_style = &"rapid"
-			gun.projectile_speed = 980.0
-			gun.projectile_radius = 2.5
-		&"heavy_launcher":
-			gun.weapon_style = &"cannon"
-			gun.weapon_color = Color("ff8a5c")
-			gun.projectile_color = Color("ffc26b")
-			gun.projectile_style = &"heavy"
-			gun.projectile_speed = 460.0
-			gun.projectile_radius = 9.0
-		_:
-			gun.weapon_style = &"sidearm"
-			gun.weapon_color = Color("ffe36e")
-			gun.projectile_color = Color("ffe36e")
-			gun.projectile_style = &"bullet"
-			gun.projectile_speed = 720.0
-			gun.projectile_radius = 5.0
-	gun.queue_redraw()
 
 func weapon_kick(strength: float = 3.0) -> void:
 	camera_shake.shake(strength * 0.65, 0.08)
@@ -1346,7 +1279,8 @@ func _build_active_run_state() -> Dictionary:
 			"damage": gun.damage, "damage_percent": gun.damage_percent,
 			"attack_speed_percent": gun.attack_speed_percent, "interval": gun.fire_interval,
 			"range": gun.attack_range, "sell_value": gun.sell_value,
-			"weapon_style": String(gun.weapon_style), "weapon_color": gun.weapon_color,
+			"weapon_style": String(gun.weapon_style), "glyph_style": String(gun.glyph_style),
+			"weapon_color": gun.weapon_color,
 			"projectile_color": gun.projectile_color, "projectile_radius": gun.projectile_radius,
 			"projectile_speed": gun.projectile_speed, "projectile_style": String(gun.projectile_style),
 			"projectiles": gun.projectiles_per_shot, "spread": gun.spread_degrees,
@@ -1369,6 +1303,8 @@ func _build_active_run_state() -> Dictionary:
 			"attack_speed_percent": player.attack_speed_percent, "range_bonus": player.range_bonus,
 			"crit_chance": player.crit_chance, "crit_multiplier": player.crit_multiplier,
 			"armor": player.armor, "luck": player.luck, "tree_bonus": player.tree_bonus,
+			"harvest_bonus": player.harvest_bonus, "dodge_chance": player.dodge_chance,
+			"health_regen": player.health_regen, "life_steal_chance": player.life_steal_chance,
 			"pickup_range_multiplier": player.pickup_range_multiplier,
 			"wave_regen_bonus": player.wave_regen_bonus,
 		},
@@ -1381,9 +1317,9 @@ func _restore_active_run(state: Dictionary) -> void:
 		save.resume_requested = false
 	var character_id := StringName(state.get("character", "vanguard"))
 	var character := _find_character(character_id)
-	if character.is_empty():
+	if character == null:
 		return
-	player.apply_character(character)
+	player.apply_character(character, _reference_texture(character.reference_path, character.texture))
 	_active_character = character_id
 	wave_number = maxi(int(state.get("wave", 1)), 1)
 	var saved_elites: Array = state.get("elite_waves", [])
@@ -1396,7 +1332,7 @@ func _restore_active_run(state: Dictionary) -> void:
 	_material_bag = int(state.get("material_bag", 0))
 	_pending_item_count = int(state.get("pending_items", 0))
 	var player_state: Dictionary = state.get("player", {})
-	for property_name in ["health", "max_health", "level", "experience", "materials", "pending_upgrades", "move_speed", "damage_bonus", "damage_percent", "attack_speed_percent", "range_bonus", "crit_chance", "crit_multiplier", "armor", "luck", "tree_bonus", "pickup_range_multiplier", "wave_regen_bonus"]:
+	for property_name in ["health", "max_health", "level", "experience", "materials", "pending_upgrades", "move_speed", "damage_bonus", "damage_percent", "attack_speed_percent", "range_bonus", "crit_chance", "crit_multiplier", "armor", "luck", "tree_bonus", "harvest_bonus", "dodge_chance", "health_regen", "life_steal_chance", "pickup_range_multiplier", "wave_regen_bonus"]:
 		if player_state.has(property_name):
 			player.set(property_name, player_state[property_name])
 	_restore_weapons(state.get("weapons", []))
@@ -1435,7 +1371,7 @@ func _restore_weapons(states: Array) -> void:
 	for raw_state in states:
 		var state: Dictionary = raw_state
 		var gun := GUN_SCENE.instantiate() as AutoGun
-		gun.weapon_id = StringName(state.get("id", "sidearm"))
+		gun.weapon_id = WeaponData.normalize_id(StringName(state.get("id", "sidearm")))
 		gun.tier = int(state.get("tier", 1))
 		gun.display_name = String(state.get("name", "ARMA"))
 		gun.damage = float(state.get("damage", 1.0))
@@ -1445,6 +1381,7 @@ func _restore_weapons(states: Array) -> void:
 		gun.attack_range = float(state.get("range", 250.0))
 		gun.sell_value = int(state.get("sell_value", 1))
 		gun.weapon_style = StringName(state.get("weapon_style", "sidearm"))
+		gun.glyph_style = StringName(state.get("glyph_style", gun.weapon_style))
 		gun.weapon_color = state.get("weapon_color", Color("ffe36e"))
 		gun.projectile_color = state.get("projectile_color", Color("ffe36e"))
 		gun.projectile_radius = float(state.get("projectile_radius", 5.0))
@@ -1502,6 +1439,9 @@ func _on_player_armor_blocked(amount: int, world_position: Vector2) -> void:
 	_spawn_combat_popup("ARMADURA  -%d" % amount, Color("8fc8ff"), world_position + Vector2(0.0, 18.0), false)
 	get_tree().call_group("sfx", "play_armor")
 
+func _on_player_dodged(world_position: Vector2) -> void:
+	_spawn_combat_popup("ESQUIVA", Color("7ce0ff"), world_position + Vector2(0.0, -18.0), false)
+
 func notify_material_collected(value: int, world_position: Vector2) -> void:
 	if value > 1:
 		_spawn_combat_popup("DOBLE  +%d ORO" % value, Color("75f58b"), world_position, true)
@@ -1543,6 +1483,11 @@ func spawn_blood(world_position: Vector2, color: Color, amount: float = 1.0, let
 	blood_decals.add_child(decal)
 
 func notify_enemy_damage(amount: int, world_position: Vector2, target_id: int, crit: bool = false, impact_color: Color = Color("fff4b0"), lethal: bool = false, elite_kill: bool = false) -> void:
+	# Robo de vida: los árboles son botín, no una fuente gratis de curación.
+	if amount > 0 and player:
+		var target := instance_from_id(target_id) as Enemy
+		if target and target.behavior != &"tree":
+			player.try_life_steal()
 	if get_tree().get_nodes_in_group("impact_effects").size() < maximum_impact_effects:
 		var impact := IMPACT_FLASH_SCENE.instantiate() as Node2D
 		impact.add_to_group("impact_effects")

@@ -822,7 +822,7 @@ horizontal_alignment = 1
 
 [node name="StatsText" type="RichTextLabel" parent="StatsPanel/StatsLayout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 315)
+custom_minimum_size = Vector2(0, 404)
 bbcode_enabled = true
 fit_content = false
 scroll_active = false

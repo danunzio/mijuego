@@ -66,6 +66,53 @@ El prototipo incluye además efectos sonoros y dos bucles musicales sintéticos 
 
 Estas referencias son guías de diseño, no autorización para reproducir recursos protegidos.
 
+## Hitboxes y colisiones
+
+> **Regla crítica:** un hitbox mal calibrado rompe la confianza en el combate más que
+> cualquier carencia gráfica. Si una bala atraviesa visualmente a un enemigo sin dañarlo,
+> o un enemigo se superpone al jugador sin herirlo, el jugador deja de creer en lo que ve.
+> Este punto debe validarse en **cada** cambio de arte, escala o balance.
+
+- **El hitbox es una decisión de diseño, no una consecuencia del PNG.** Se define por rol
+  y se mantiene estable aunque cambien la textura, el arte de referencia o la escala visual.
+- **Cobertura objetivo: 70–85 % del cuerpo visible** (sin contar halos, sombras ni adornos).
+  Menos que eso hace que los impactos "no cuenten"; más, que se reciba daño sin contacto.
+- **Una sola fuente de escala.** Si un rol crece (`size_scale`), sprite y forma se derivan
+  del mismo valor; nunca se ajusta uno sin el otro.
+- **El sprite puede deformarse; el hitbox no.** Rebote, squash, inclinación y destellos
+  son puramente visuales.
+- **Proyectiles:** el radio de colisión sigue a `projectile_radius`. Debe cumplirse
+  `radio_bala + radio_enemigo > velocidad / 60` para que no haya túnel a 60 Hz.
+- **Daño por contacto:** depende de la superposición real de hurtboxes, no de que el
+  enemigo se esté moviendo.
+- **Formas simples:** círculo para cuerpos redondeados, cápsula para humanoides,
+  rectángulo para estructuras.
+- **Validación obligatoria** con *Depurar → Mostrar formas de colisión*: impacto en el
+  borde del sprite, contacto al tocarse (no antes ni después), árboles, materiales,
+  límites de arena y todos los tamaños (enjambre, bruto, élite y jefe).
+
+| Entidad | Sprite en pantalla | Hitbox | Cobertura |
+|---|---:|---:|---:|
+| Jugador (cuerpo y proyectiles enemigos) | ~82 px | r = 30 | 73 % |
+| Jugador (hurtbox de contacto) | ~82 px | r = 34 | 83 % |
+| Perseguidor | ~78 px | r = 30 | 77 % |
+| Enjambre | ~56 px | r = 21,6 | 77 % |
+| Cargador | ~92 px | r = 33,6 | 73 % |
+| Bruto | ~113 px | r = 42 | 74 % |
+| Bruto élite | ~141 px | r = 52,5 | 74 % |
+| Jefe | ~197 px | r = 72 | 73 % |
+| Árbol (tronco y copa baja) | ~80 px | r = 28 | 70 % |
+| Bala del jugador | 2,4–9 px | = `projectile_radius` | — |
+| Bala enemiga | ~12 px | r = 6 | — |
+
+La cobertura es el diámetro del hitbox dividido por el ancho visible del cuerpo. El cuerpo
+físico del jugador (r = 30) también recibe los proyectiles enemigos; el `Area2D` de contacto
+(r = 34) existe para que el daño no dependa de que el enemigo se mueva.
+
+Cualquier cambio en estos valores exige volver a probar legibilidad, justicia y balance:
+agrandar hitboxes sube el DPS efectivo y también el daño recibido, así que hay que correr
+`tools/balance_sim.gd` antes de darlo por cerrado.
+
 ## Controles
 
 | Acción | Control |
@@ -85,6 +132,8 @@ El movimiento diagonal debe estar normalizado. No incorporar habilidades manuale
 ## Personajes
 
 Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modificadores propios y un arma inicial distinta; los modificadores de daño, cadencia y alcance se aplican también a las armas compradas después.
+
+Cada personaje es un `CharacterData` en `resources/characters/` y su arma inicial es un `WeaponData` propio en `resources/weapons/starter_*.tres`. Las armas de tienda viven en `resources/weapons/`. Agregar un personaje o un arma es crear el recurso y sumarlo a la lista de rutas; no hay tablas duplicadas en el código. Las armas iniciales comparten el id de su versión de tienda para poder fusionarse, pero conservan stats y presentación propios.
 
 Las armas tienen cuatro tiers. Comprar un arma que coincide en tipo y tier con una que ya tenés las **fusiona** en la siguiente, conservando las mejoras y liberando un espacio; el daño se duplica por tier, así que fusionar mantiene el daño total y gana un slot. La tienda sólo vende tier I: el resto se consigue combinando.
 
@@ -184,16 +233,23 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Impactos para talar un árbol | 8 |
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |
-| Recuperación entre oleadas | 15 % de la vida máxima, más la regeneración extra de objetos |
+| Recuperación entre oleadas | 22 % de la vida máxima, más la regeneración extra de objetos |
 | Crecimiento multiplicativo de vida enemiga | ×1,10 por oleada |
 | Daño por mejora | +15 % aditivo sobre el daño base del arma |
 | Crítico | 0 % base y ×2 de daño; +10 % por mejora, +12 % por objeto |
 | Armadura | Reduce el daño recibido: `daño × 15 / (15 + armadura)`, mínimo 1 |
 | Suerte | Mejora la rareza de objetos: +10 por mejora, +8 por objeto; desplaza el 70/25/5 hasta 10/54/36 |
+| Esquiva | 0–60 %; los valores negativos cuentan como 0. Al esquivar hay 0,18 s de gracia |
+| Cosecha | +1 material por oleada por mejora, cobrado antes de abrir la tienda |
+| Regeneración continua | +0,5 HP por segundo por mejora; se acumula y nunca supera la vida máxima |
+| Robo de vida | Hasta 30 %; 1 HP al acertar, 0,25 s de cooldown y sin curar de árboles |
 | Velocidad de ataque por mejora | +10 % aditivo |
+| Fórmula de velocidad de ataque | Aditiva: `intervalo / (1 + bonificación)`; +100 % reduce el intervalo a la mitad; piso de 0,08 s |
 | Curva de XP | `experience_base + experience_growth × (nivel − 1)`; por defecto 5 + 5 |
 
 Los valores siguen siendo ajustables desde el Inspector mediante propiedades exportadas. Las cifras por personaje y por rol están en las tablas de las secciones anteriores.
+
+Respecto de Brotato, el prototipo cubre Max HP, daño, velocidad de ataque, crítico, alcance, armadura, velocidad, suerte, esquiva y cosecha. HP Regeneration combina la curación entre oleadas con regeneración continua por mejora; Life Steal está implementado con tope del 30 % y 0,25 s de cooldown; Melee Damage, Ranged Damage, Elemental Damage y Engineering no aplican todavía porque no hay armas de melé, elementos ni estructuras.
 
 Los precios de armas aumentan un 75 % por cada espacio ya ocupado. Armas, objetos y servicios incorporan además un crecimiento de precio del 8 % por oleada. El objetivo es que completar los seis espacios sea una decisión de construcción progresiva y no una consecuencia automática de comprar todas las ofertas tempranas.
 
@@ -210,11 +266,11 @@ Se usa el renderizador Compatibility, sin dependencias externas salvo las tipogr
 
 ### Arte provisional
 
-Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. Los cinco roles enemigos tienen siluetas distintas: estrella enfadada, insecto volador, mole con cuernos y patas, engranaje con un ojo y bruto ancho con hombreras. La animación se resuelve por código: respiración y balanceo en reposo; rebote, inclinación, compresión y volteo horizontal al desplazarse; transición suave entre estados y destello blanco al recibir daño. Como los PNG actuales ya incluyen piernas, se anima el cuerpo completo sin superponer extremidades adicionales. Las armas acompañan parcialmente el rebote sin alterar su puntería. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
+Cada personaje y cada rol enemigo usa un PNG estático propio de 128 × 128 con contorno grueso. El código normaliza el lado mayor a 96 px en el jugador y 82 px en los enemigos; el hitbox se calibra por rol y no depende de esa normalización. Los cinco roles enemigos tienen siluetas distintas: estrella enfadada, insecto volador, mole con cuernos y patas, engranaje con un ojo y bruto ancho con hombreras. La animación se resuelve por código: respiración y balanceo en reposo; rebote, inclinación, compresión y volteo horizontal al desplazarse; transición suave entre estados y destello blanco al recibir daño. Como los PNG actuales ya incluyen piernas, se anima el cuerpo completo sin superponer extremidades adicionales. Las armas acompañan parcialmente el rebote sin alterar su puntería. Los sprites son originales y se pueden regenerar con `python tools/make_sprites.py`.
 
 ### Arte de referencia local
 
-El proyecto puede cargar arte de referencia de Brotato desde una biblioteca externa, **fuera del repositorio**, para comparar proporciones, siluetas y legibilidad sin versionar recursos de terceros.
+El proyecto puede cargar arte de referencia de Brotato desde una biblioteca externa, **fuera del repositorio**, para comparar proporciones, siluetas y legibilidad sin versionar recursos de terceros. El tamaño se normaliza por el **área opaca** de la textura, no por el lienzo: el arte de Brotato trae padding transparente y, escalado por el lienzo, el cuerpo quedaba a la mitad del sprite original.
 
 Cada textura se resuelve en tres niveles, en este orden:
 
@@ -245,6 +301,21 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --fixed-
 Parámetros opcionales (después de `--`): `--character=vanguard|scout|marksman`, `--spawn=1.15`, `--minspawn=0.4`, `--maxenemies=100`, `--opening=1.65`, `--closing=0.8`, `--slotcost=0.75`, `--wavecost=0.08`, `--recovery=0.15`, `--xpbase=5`, `--xpgrowth=5`, `--wavedur=20`, `--wavegrowth=5`, `--maxwavedur=60`, `--hpgrowth=1.10`, `--speed=1`, `--debugshop=1`.
 
 Para comparar dos configuraciones con las mismas tiradas, pasar `--seed=N` **después** de `--`: la opción `--seed` de Godot no siembra el RNG global que usa el juego. Sin semilla, la tienda introduce variaciones grandes entre corridas.
+
+### Regresiones rápidas
+
+Los scripts `tools/*_regression.gd` validan puntos críticos en headless, sin abrir el editor:
+
+```powershell
+Godot_v4.7.2-stable_win64_console.exe --headless --path "Prey Protocol" --script res://tools/hitbox_regression.gd
+```
+
+- `hitbox_regression.gd`: contacto a 60/70 px con un enemigo quieto, radios de jugador, enemigo y árbol, y radio propio de cada bala.
+- `tree_regression.gd`: los árboles caen al octavo impacto y el contacto sin daño no activa invulnerabilidad.
+- `stats_regression.gd`: las estadísticas del HUD alimentan los cálculos reales de daño, cadencia, velocidad de ataque, alcance, suerte, esquiva, cosecha, regeneración y robo de vida.
+- `save_regression.gd`: el checkpoint reconstruye oleada, tiempo, posición, economía y armas.
+- `pause_regression.gd`: el jugador se congela al pausar y se reanuda correctamente.
+- `data_regression.gd`: recursos de armas y personajes, ids, stats de los starters, presentación del rifle de tienda y fusión del Explorador.
 
 ### Capturas para revisión visual
 
@@ -287,6 +358,7 @@ Prey Protocol/
 │   ├── flash.gdshader
 │   └── vignette.gdshader
 ├── resources/
+│   ├── characters/
 │   ├── weapons/
 │   └── items/
 ├── scenes/
@@ -307,6 +379,8 @@ Prey Protocol/
 └── tools/
     ├── balance_sim.gd
     ├── check_reference.gd
+    ├── data_regression.gd
+    ├── hitbox_regression.gd
     ├── pause_regression.gd
     ├── save_regression.gd
     ├── stats_regression.gd
@@ -315,7 +389,7 @@ Prey Protocol/
     └── make_sprites.py
 ```
 
-Las armas y los objetos viven en `resources/` como recursos tipados (`WeaponData`, `ItemData`): agregar contenido es crear un `.tres` y sumarlo a la lista de rutas. La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
+Las armas, los objetos y los personajes viven en `resources/` como recursos tipados (`WeaponData`, `ItemData`, `CharacterData`): agregar contenido es crear un `.tres` y sumarlo a la lista de rutas correspondiente. Las armas iniciales son variantes propias (`starter_*.tres`) con el mismo id que su versión de tienda para que la fusión funcione. La estructura es orientativa; debe adaptarse a los archivos reales. Usar escenas reutilizables, señales y recursos personalizados cuando aporten claridad. Mantener separados el movimiento, combate, generación de enemigos, estadísticas y HUD. Preparar el sistema de armas para seis espacios independientes sin implementarlos todos en esta fase.
 
 ## Control de versiones
 

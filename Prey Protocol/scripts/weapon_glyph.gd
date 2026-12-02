@@ -4,7 +4,7 @@ extends Control
 ## Icono vectorial de arma. Reproduce la silueta que el arma usa en combate
 ## para que tienda, arsenal y HUD compartan el mismo lenguaje visual.
 
-@export var weapon_id: StringName = &"sidearm"
+@export var glyph_style: StringName = &"sidearm"
 @export var tier: int = 1
 @export var accent: Color = Color("ffe36e")
 @export var show_tier: bool = false
@@ -21,29 +21,29 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 
-func setup(id: StringName, weapon_tier: int = 1) -> WeaponGlyph:
-	weapon_id = id
+func setup(style: StringName, weapon_tier: int = 1) -> WeaponGlyph:
+	glyph_style = style
 	tier = weapon_tier
-	var look := _look_for(id)
+	var look := _look_for(style)
 	accent = look["color"]
 	queue_redraw()
 	return self
 
-func _look_for(id: StringName) -> Dictionary:
-	match id:
+func _look_for(style: StringName) -> Dictionary:
+	match style:
 		&"smg": return {"style": &"smg", "color": Color("54d9ff")}
-		&"machinegun": return {"style": &"minigun", "color": Color("9ef0ff")}
+		&"minigun": return {"style": &"minigun", "color": Color("9ef0ff")}
 		&"marksman": return {"style": &"marksman", "color": Color("c2a8ff")}
 		&"shotgun": return {"style": &"shotgun", "color": Color("d7d0bc")}
 		&"cannon": return {"style": &"cannon", "color": Color("ff7b3d")}
-		&"heavy_launcher": return {"style": &"launcher", "color": Color("ff8a5c")}
+		&"launcher": return {"style": &"launcher", "color": Color("ff8a5c")}
 		_: return {"style": &"sidearm", "color": Color("ffe36e")}
 
 func _draw() -> void:
 	var side := minf(size.x, size.y)
 	if side <= 0.0:
 		return
-	var look := _look_for(weapon_id)
+	var look := _look_for(glyph_style)
 	draw_set_transform(size * 0.5, 0.0, Vector2.ONE * (side / 64.0))
 	_draw_weapon(look["style"] as StringName, accent)
 	if show_tier and tier > 1:

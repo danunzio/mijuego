@@ -11,10 +11,16 @@ var projectile_color: Color = Color("ffe36e")
 var projectile_radius: float = 5.0
 var projectile_style: StringName = &"bullet"
 var _visual_time: float = 0.0
+var _spent: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("projectiles")
+	# La forma de la escena es compartida por todas las balas: cada una necesita
+	# la suya para que el hitbox coincida con su radio visual.
+	var shape := CircleShape2D.new()
+	shape.radius = maxf(projectile_radius, 2.0)
+	($CollisionShape2D as CollisionShape2D).shape = shape
 	body_entered.connect(_on_body_entered)
 	queue_redraw()
 
@@ -27,7 +33,10 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 func _on_body_entered(body: Node) -> void:
+	if _spent:
+		return
 	if body is Enemy:
+		_spent = true
 		(body as Enemy).take_damage(damage, is_crit)
 		queue_free()
 

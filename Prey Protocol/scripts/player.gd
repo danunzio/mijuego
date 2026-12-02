@@ -1,11 +1,17 @@
 class_name Player
 extends CharacterBody2D
 
+const TextureUtils = preload("res://scripts/texture_utils.gd")
+
 signal stats_changed
 signal damaged(amount: int, world_position: Vector2)
 signal leveled_up(new_level: int, levels_gained: int, world_position: Vector2)
 signal healed(amount: int, world_position: Vector2)
 signal armor_blocked(amount: int, world_position: Vector2)
+signal dodged(world_position: Vector2)
+
+const MAX_DODGE: float = 0.60
+const MAX_LIFE_STEAL: float = 0.30
 
 @export_category("Movement")
 @export var move_speed: float = 300.0
@@ -32,6 +38,7 @@ var bot_direction: Vector2 = Vector2.ZERO
 @export_category("Survival")
 @export var starting_max_health: int = 10
 @export var contact_invulnerability: float = 0.78
+@export var dodge_grace: float = 0.18
 @export var experience_base: int = 5
 @export var experience_growth: int = 5
 @export var wave_recovery_ratio: float = 0.22
@@ -53,14 +60,21 @@ var crit_multiplier: float = 2.0
 var armor: float = 0.0
 var luck: float = 0.0
 var tree_bonus: int = 0
+var harvest_bonus: int = 0
+var dodge_chance: float = 0.0
+var health_regen: float = 0.0
+var life_steal_chance: float = 0.0
 var wave_regen_bonus: float = 0.0
 var _invulnerability_left: float = 0.0
 var _flash_left: float = 0.0
 var _hit_pop: float = 0.0
+var _regen_accumulator: float = 0.0
+var _life_steal_cooldown: float = 0.0
 var _base_move_speed: float = 300.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var weapons_visual: Node2D = $Weapons
+@onready var _hurtbox: Area2D = $Hurtbox
 var _sprite_base_scale: Vector2
 var _sprite_base_position: Vector2
 var _weapons_base_position: Vector2
@@ -85,9 +99,13 @@ func _physics_process(delta: float) -> void:
 	_invulnerability_left = maxf(_invulnerability_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_hit_pop = maxf(_hit_pop - delta * 6.0, 0.0)
+	_life_steal_cooldown = maxf(_life_steal_cooldown - delta, 0.0)
+	_apply_health_regen(delta)
 	var input_direction := bot_direction if bot_controlled else Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity = input_direction * move_speed
 	move_and_slide()
+	if _invulnerability_left <= 0.0 and health > 0:
+		_apply_contact_damage()
 	position.x = clampf(position.x, arena_margin, arena_size.x - arena_margin)
 	position.y = clampf(position.y, arena_margin, arena_size.y - arena_margin)
 	_update_visual(delta, input_direction)
@@ -150,10 +168,38 @@ func damage_after_armor(amount: int) -> int:
 		return amount
 	return maxi(1, roundi(float(amount) * 15.0 / (15.0 + armor)))
 
+## El daño por contacto se resuelve con la hurtbox y no con el movimiento del
+## enemigo: un tirador quieto o un jefe cargando la volea también deben herir.
+## Los árboles tienen contacto 0 y los muertos salen del grupo "enemies".
+func _apply_contact_damage() -> void:
+	for body in _hurtbox.get_overlapping_bodies():
+		if not body.is_in_group("enemies"):
+			continue
+		var amount = body.get("contact_damage")
+		if amount == null:
+			continue
+		take_contact_damage(int(amount))
+		if _invulnerability_left > 0.0:
+			return
+
+## La esquiva se limita a 60 % y nunca baja de 0: una stat negativa no suma
+## probabilidad de golpe.
+func effective_dodge() -> float:
+	return clampf(dodge_chance, 0.0, MAX_DODGE)
+
+func add_dodge(amount: float) -> void:
+	dodge_chance = clampf(effective_dodge() + amount, 0.0, MAX_DODGE)
+
 func take_contact_damage(amount: int) -> void:
 	# Golpe sin daño (árboles, decoración): no debe sonar, destellar ni marcar
 	# invulnerabilidad. La armadura convertía 0 en 1 por el mínimo de daño.
 	if amount <= 0 or _invulnerability_left > 0.0 or health <= 0:
+		return
+	var dodge := effective_dodge()
+	if dodge > 0.0 and randf() < dodge:
+		# Gracia corta para no repetir rolls y popups en cada frame de contacto.
+		_invulnerability_left = dodge_grace
+		dodged.emit(global_position)
 		return
 	var received := damage_after_armor(amount)
 	var blocked := maxi(amount - received, 0)
@@ -188,6 +234,50 @@ func collect_material(value: int) -> void:
 func experience_needed() -> int:
 	return experience_base + experience_growth * (level - 1)
 
+## Robo de vida: probabilidad de curar 1 HP al acertar. El tope y el cooldown
+## evitan que las armas de alta cadencia conviertan el juego en inmortalidad.
+func effective_life_steal() -> float:
+	return clampf(life_steal_chance, 0.0, MAX_LIFE_STEAL)
+
+func add_life_steal(amount: float) -> void:
+	life_steal_chance = clampf(effective_life_steal() + amount, 0.0, MAX_LIFE_STEAL)
+
+func try_life_steal() -> void:
+	# Sin la stat no se consume RNG: conserva la secuencia de la partida.
+	if effective_life_steal() <= 0.0:
+		return
+	if _life_steal_cooldown > 0.0 or health <= 0 or health >= max_health:
+		return
+	if randf() >= effective_life_steal():
+		return
+	_life_steal_cooldown = 0.25
+	health = mini(health + 1, max_health)
+	stats_changed.emit()
+
+## Regeneración continua: acumula fracciones y cura HP enteros. No emite
+## "healed" para no generar un popup por segundo; el HUD se actualiza solo.
+func _apply_health_regen(delta: float) -> void:
+	if health_regen <= 0.0 or health <= 0 or health >= max_health:
+		_regen_accumulator = 0.0
+		return
+	_regen_accumulator += health_regen * delta
+	var whole := floori(_regen_accumulator)
+	if whole <= 0:
+		return
+	_regen_accumulator -= float(whole)
+	health = mini(health + whole, max_health)
+	stats_changed.emit()
+
+## Cosecha: materiales extra al cerrar la oleada. Entrega oro, no experiencia,
+## para que no altere el ritmo de niveles.
+func apply_wave_harvest() -> int:
+	var gained := maxi(harvest_bonus, 0)
+	if gained <= 0:
+		return 0
+	materials += gained
+	stats_changed.emit()
+	return gained
+
 func recover_between_waves() -> void:
 	if health >= max_health:
 		return
@@ -210,7 +300,7 @@ func primary_weapon() -> AutoGun:
 ## Devuelve el arma que puede fusionarse con otra del mismo id y tier.
 ## El tier máximo no fusiona: ya está en el tope.
 func find_mergeable(weapon_id: StringName, tier: int) -> AutoGun:
-	if tier >= 4:
+	if tier >= WeaponData.MAX_TIER:
 		return null
 	for child in $Weapons.get_children():
 		var gun := child as AutoGun
@@ -227,55 +317,39 @@ func refresh_weapon_layout() -> void:
 		weapon.position = Vector2.from_angle(angle) * 31.0
 		weapon.rotation = angle
 
-func apply_character(data: Dictionary) -> void:
-	character_name = String(data["name"])
-	max_health = starting_max_health + int(data.get("health_bonus", 0))
+func apply_character(character: CharacterData, character_texture: Texture2D = null, weapon_texture: Texture2D = null) -> void:
+	character_name = character.title
+	max_health = starting_max_health + character.health_bonus
 	health = max_health
-	move_speed = _base_move_speed * float(data.get("speed_mult", 1.0))
-	damage_bonus = int(data.get("damage_bonus", 0))
+	move_speed = _base_move_speed * character.speed_mult
+	damage_bonus = character.damage_bonus
 	damage_percent = 0.0
-	attack_speed_percent = float(data.get("attack_speed_bonus", 0.0))
-	range_bonus = float(data.get("range_bonus", 0.0))
-	crit_chance = float(data.get("crit_bonus", 0.0))
-	crit_multiplier = float(data.get("crit_multiplier", 2.0))
-	armor = float(data.get("armor_bonus", 0.0))
-	luck = float(data.get("luck_bonus", 0.0))
-	pickup_range_multiplier = float(data.get("pickup_mult", 1.0))
-	var texture: Texture2D = data.get("texture")
+	attack_speed_percent = character.attack_speed_bonus
+	range_bonus = character.range_bonus
+	crit_chance = character.crit_bonus
+	crit_multiplier = character.crit_multiplier
+	armor = character.armor_bonus
+	luck = character.luck_bonus
+	pickup_range_multiplier = character.pickup_mult
+	var texture := character.texture
+	if character_texture:
+		texture = character_texture
 	if texture:
 		sprite.texture = texture
-		var longest_side := maxf(float(texture.get_width()), float(texture.get_height()))
-		sprite.scale = Vector2.ONE * (96.0 / maxf(longest_side, 1.0))
+		# El arte de referencia tiene padding: escalar por el área visible deja
+		# el cuerpo en el mismo tamaño que los sprites originales (~82 px).
+		var used := TextureUtils.used_rect(texture)
+		var longest_side := maxf(used.size.x, used.size.y)
+		sprite.scale = Vector2.ONE * (82.0 / maxf(longest_side, 1.0))
+		sprite.offset = texture.get_size() * 0.5 - used.get_center()
 		_sprite_base_scale = sprite.scale
 	var gun := primary_weapon()
-	if gun:
-		var weapon: Dictionary = data["weapon"]
-		gun.display_name = String(weapon["name"])
-		gun.damage = float(weapon["damage"])
-		gun.fire_interval = float(weapon["interval"])
-		gun.attack_range = float(weapon["range"])
-		gun.weapon_color = weapon["color"]
-		gun.projectile_color = weapon["color"]
-		gun.weapon_texture = weapon.get("texture") as Texture2D
-		gun.inventory_icon = gun.weapon_texture
-		gun.weapon_style = StringName(weapon.get("style", &"sidearm"))
-		# El arma inicial entra en el sistema de combinación con el mismo id que
-		# su estilo, para que dos pistolas iguales sí se fusionen.
-		gun.weapon_id = gun.weapon_style
-		gun.tier = 1
-		match gun.weapon_style:
-			&"repeater":
-				gun.projectile_style = &"rapid"
-				gun.projectile_speed = 920.0
-				gun.projectile_radius = 3.0
-			&"marksman":
-				gun.projectile_style = &"heavy"
-				gun.projectile_speed = 760.0
-				gun.projectile_radius = 6.0
-			_:
-				gun.projectile_style = &"bullet"
-				gun.projectile_speed = 720.0
-				gun.projectile_radius = 5.0
+	if gun and character.weapon:
+		# El arma inicial es su propio recurso: conserva stats y presentación
+		# aunque comparta id con la versión de tienda para poder fusionarse.
+		character.weapon.apply_to(gun, 1)
+		gun.weapon_texture = weapon_texture
+		gun.inventory_icon = weapon_texture
 		gun.queue_redraw()
 	refresh_weapon_layout()
 	stats_changed.emit()
@@ -291,14 +365,14 @@ func apply_found_item(item_id: StringName) -> void:
 		&"stimulant":
 			move_speed *= 1.08
 		&"adrenal":
-			scale_fire_interval(0.9)
+			attack_speed_percent += 0.10
 		&"scope":
 			add_weapon_range(30.0)
 		&"experimental_ammo":
 			add_weapon_damage(0.15)
 		&"overcharger":
 			add_weapon_damage(0.15)
-			scale_fire_interval(0.9)
+			attack_speed_percent += 0.10
 		&"magnetizer":
 			pickup_range_multiplier = minf(pickup_range_multiplier + 0.4, 2.5)
 		&"crit_lens":
@@ -332,8 +406,3 @@ func add_weapon_damage(percent: float) -> void:
 
 func add_weapon_range(amount: float) -> void:
 	range_bonus += amount
-
-## Convierte un factor multiplicativo de intervalo en un porcentaje aditivo de
-## velocidad, para que ninguna fuente componga sobre otra.
-func scale_fire_interval(factor: float) -> void:
-	attack_speed_percent += (1.0 / factor) - 1.0

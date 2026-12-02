@@ -22,6 +22,12 @@ func _process(_delta: float) -> bool:
 	source.player.level = 8
 	source.player.range_bonus = 55.0
 	source.player.tree_bonus = 2
+	source.player.dodge_chance = 0.24
+	source.player.harvest_bonus = 3
+	source.player.health_regen = 1.5
+	source.player.life_steal_chance = 0.12
+	# Save viejo: el arma inicial del Explorador se guardaba con id "repeater".
+	source.player.primary_weapon().weapon_id = &"repeater"
 	var state := source._build_active_run_state()
 
 	var restored := packed.instantiate() as Game
@@ -35,7 +41,12 @@ func _process(_delta: float) -> bool:
 	_expect(restored.player.level == 8, "nivel", failures)
 	_expect(is_equal_approx(restored.player.range_bonus, 55.0), "alcance", failures)
 	_expect(restored.player.tree_bonus == 2, "árboles", failures)
+	_expect(is_equal_approx(restored.player.dodge_chance, 0.24), "esquiva", failures)
+	_expect(restored.player.harvest_bonus == 3, "cosecha", failures)
+	_expect(is_equal_approx(restored.player.health_regen, 1.5), "regeneración", failures)
+	_expect(is_equal_approx(restored.player.life_steal_chance, 0.12), "robo de vida", failures)
 	_expect(restored.player.weapon_count() == source.player.weapon_count(), "armas", failures)
+	_expect(restored.player.primary_weapon().weapon_id == &"smg", "alias de save viejo", failures)
 	if failures.is_empty():
 		print("SAVE_REGRESSION OK: oleada, tiempo, posición, estadísticas, economía y armas")
 		quit(0)

@@ -7,6 +7,7 @@ extends Area2D
 var direction: Vector2 = Vector2.RIGHT
 var damage: int = 1
 var _visual_time: float = 0.0
+var _spent: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -23,7 +24,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _on_body_entered(body: Node) -> void:
+	if _spent:
+		return
 	if body is Player:
+		_spent = true
 		(body as Player).take_contact_damage(damage)
 		queue_free()
 

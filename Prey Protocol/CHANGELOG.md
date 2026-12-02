@@ -1,5 +1,68 @@
 # Changelog
 
+## 2026-12-02 · Arte de referencia en partida
+
+- Se corrigió que la selección de personaje mostrara el arte de Brotato pero el jugador en partida usara el PNG original. `apply_character()` ahora recibe la textura resuelta y la restauración de checkpoint también la pasa.
+- El escalado de sprites usa el **área opaca** de la textura, no el lienzo completo. El arte de referencia tiene padding transparente: el soldado se veía a la mitad del tamaño y ahora su cuerpo mide ~82 px, igual que el sprite propio y coherente con el hitbox. Los enemigos de referencia usan el mismo criterio (~80 px).
+- `stats_regression` verifica que el jugador use el arte de referencia del espejo interno y que la escala se calcule por el área visible.
+
+## 2026-12-02 · Robo de vida
+
+- Nueva stat **ROBO VIDA** (0–30 %): al acertar un enemigo, probabilidad de recuperar 1 HP. Tiene 0,25 s de cooldown y no cura al golpear árboles.
+- Mejora de nivel `SIFÓN` (+3 %); se deja de ofrecer al llegar al 30 %.
+- Fila **ROBO VIDA** en el panel de pausa; `StatsText` pasa de 382 a 404 px para las 19 filas.
+- `life_steal_chance` se guarda y restaura. `stats_regression` cubre tope, negativos, cura y cooldown; `save_regression` cubre persistencia.
+- La simulación automática no prioriza esta mejora (su tabla de prioridades no la conoce), así que el impacto real necesita playtest.
+
+## 2026-12-02 · Regeneración continua
+
+- Nueva stat **REGEN**: +0,5 HP por segundo por la mejora `REGENERACIÓN`. Se acumula por delta, cura HP enteros y nunca supera la vida máxima.
+- La regeneración es silenciosa: no emite `healed`, así que no genera un popup por segundo; el HUD se actualiza con `stats_changed`.
+- Fila **REGEN** en el panel de estadísticas; `StatsText` pasa de 360 a 382 px para las 18 filas.
+- `health_regen` se guarda y restaura; `stats_regression` y `save_regression` cubren acumulación de fracciones, tope de vida y persistencia.
+- No se tocaron las stats de melé, elementos ni ingeniería.
+
+## 2026-12-02 · Esquiva y cosecha
+
+- Nueva stat **Esquiva** (0–60 %, negativa = 0): roll en `take_contact_damage()`, 0,18 s de gracia tras esquivar y popup `ESQUIVA`. Cubre contacto y proyectiles enemigos. Mejora de nivel `REFLEJOS` (+8 %, se deja de ofrecer en el tope).
+- Nueva stat **Cosecha**: +1 material por oleada por mejora, cobrado en `complete_wave()` antes de abrir la tienda. Entrega oro, no experiencia. Mejora `RECOLECCIÓN`.
+- El panel de pausa suma las filas **ESQUIVA** y **COSECHA**; `StatsText` crece de 315 a 360 px para que entren las 17 filas.
+- Ambas stats se guardan y restauran con el checkpoint; `stats_regression` y `save_regression` las cubren (tope, negativos, gracia y entrega de materiales).
+- El pool de mejoras de nivel pasa de 8 a 10 opciones. La simulación de balance puede cambiar por la mezcla de cartas, no solo por las stats nuevas.
+- Balance de la tanda (semilla 1, antes de regeneración y robo de vida): tres victorias; Vanguardia 133/133, Explorador 130/130 y Tirador 168/168. La muestra es chica; sirve como humo, no como conclusión de dificultad.
+- En esa tanda quedaron pendientes Life Steal, regeneración por segundo y las stats de melé, rangos elementales o ingeniería.
+
+## 2026-12-02 · Estadísticas de combate
+
+- **Adrenalina** y **Sobrecargador** ahora suman **+10 % aditivo** de velocidad de ataque, como indica su descripción. Antes usaban un factor ×0,9 que equivalía a +11,1 %. Se retiró `scale_fire_interval()`, que ya no tenía usos.
+- El panel de pausa muestra **VEL. ATAQUE +X %** junto a CADENCIA, con el total del arma principal (bonificación global + mejoras de esa arma) y su propio tooltip.
+- El README documenta la fórmula de velocidad de ataque y el piso de 0,08 s, y corrige la recuperación entre oleadas de 15 % a 22 %, que es el valor real del código.
+- `stats_regression` incorpora una matriz de velocidad de ataque: base, +100 %, +200 %, −50 %, el límite negativo (×10) y el piso de 0,08 s, además de los efectos de Adrenalina y Sobrecargador.
+- No se implementaron aún la curva de rendimientos decrecientes de Brotato, Dodge, Life Steal ni regeneración por segundo; quedan como decisión de diseño.
+
+## 2026-12-02 · Datos de armas y personajes
+
+- Armas y personajes dejaron de estar duplicados entre `main.gd`, `player.gd` y los `.tres`. `WeaponData` ahora incluye la presentación (estilo, colores, proyectil, dispersión, retroceso y glifo) y `CharacterData` define stats, descripción, retrato y arma inicial.
+- Los tres personajes viven en `resources/characters/*.tres`; sus armas iniciales son variantes propias en `resources/weapons/starter_*.tres`, con los valores que ya tenían. Comparten id con su versión de tienda para conservar la fusión.
+- Desaparecieron `_configure_weapon_presentation()` y los dos `match` de armas iniciales; comprar, equipar y restaurar usan `WeaponData.apply_to()`.
+- `resources/weapons/repeater.tres` pasó a llamarse `smg.tres`, en línea con su id canónico.
+- **Corrección:** el arma inicial del Explorador no se fusionaba con la SMG porque guardaba el id de su estilo (`repeater`) en lugar del id del arma (`smg`). Ahora fusiona; los saves viejos migran el id al cargar.
+- **Corrección:** el rifle de precisión de tienda usaba la presentación por defecto de pistola porque faltaba su rama. Ahora usa `marksman`, proyectil `heavy`, 760 px/s y radio 6, igual que el inicial.
+- El nombre visible de las armas de tier I ya no lleva el sufijo " I"; el tier se sigue mostrando aparte en el HUD y en el anillo del arma.
+- `tools/data_regression.gd` valida carga, ids, stats de starters, presentación del rifle y fusión del Explorador.
+- Validación: datos, estadísticas, árboles, guardado, pausa y hitboxes en verde. Tres simulaciones con semilla 1 terminaron en victoria: Vanguardia 139/139 (nivel 32, 774 M), Explorador 154/154 (nivel 32, 1068 M) y Tirador 192/192 (nivel 31, 737 M). Las diferencias con la tanda anterior son esperables por las dos correcciones y la varianza de la tienda; sigue haciendo falta la batería de nueve corridas con semillas variadas para concluir sobre dificultad.
+
+## 2026-12-02 · Hitboxes y colisiones
+
+- Se corrigió la desincronización entre el tamaño visible y el hitbox: el auto-escalado de sprites del 29/11 había duplicado el tamaño en pantalla (jugador a 96 px, enemigos a 82 px) sin tocar los radios, que cubrían apenas el 39–44 % del cuerpo. Ahora el jugador usa cuerpo r = 30 y hurtbox r = 34; los enemigos parten de r = 30 y escalan por rol (enjambre 21,6; cargador 33,6; bruto 42; élite 52,5; jefe 72). La cobertura queda entre el 73 % y el 77 %.
+- El daño por contacto pasó a un `Area2D` Hurtbox en el jugador: ya no depende de que el enemigo se mueva. Un tirador detenido o un jefe cargando la volea también hieren al superponerse.
+- Cada bala crea su propia forma de colisión con el radio de `projectile_radius` (2,4–9 px); antes todas usaban 5 px fijos. Se agregó una guarda para que una bala no impacte dos veces en el mismo fotograma.
+- Los árboles usan una forma propia de r = 28 para que los disparos dirigidos a la copa cuenten como impactos.
+- La separación de multitud subió de 40 a 56 px para acompañar los cuerpos más grandes.
+- Se documentó la regla en el README (`Hitboxes y colisiones`) con la tabla de cobertura y el checklist de validación.
+- `tools/hitbox_regression.gd` verifica el contacto a 60/70 px con un enemigo quieto, los radios de jugador, enemigo y árbol, y el radio propio de las balas.
+- Validación: regresiones de árboles, estadísticas, guardado, pausa y hitboxes en verde. Tres simulaciones de balance con semilla 1 terminaron en victoria: Vanguardia 160/160, Explorador 132/133 y Tirador 120/120. El DPS efectivo subió al dejar de fallar impactos que visualmente entraban; la muestra es insuficiente para concluir un cambio de dificultad, así que hay que repetir la batería de nueve corridas con semillas variadas antes de tocar valores.
+
 ## 2026-12-01 · Feedback de combate
 
 - Se agregó una **viñeta roja de vida baja** (≤ 30 %) que pulsa sólo en los bordes, reutilizando el shader de viñeta con un tinte configurable. El centro queda intacto para no tapar la acción.

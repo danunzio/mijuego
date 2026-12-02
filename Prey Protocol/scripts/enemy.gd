@@ -1,6 +1,8 @@
 class_name Enemy
 extends CharacterBody2D
 
+const TextureUtils = preload("res://scripts/texture_utils.gd")
+
 signal died
 
 @export_category("Stats")
@@ -12,7 +14,7 @@ signal died
 @export var size_scale: float = 1.0
 
 @export_category("Crowd Movement")
-@export_range(20.0, 90.0, 1.0) var separation_radius: float = 40.0
+@export_range(20.0, 90.0, 1.0) var separation_radius: float = 56.0
 @export_range(0.0, 1.0, 0.05) var separation_weight: float = 0.25
 
 @export_category("Drops")
@@ -83,10 +85,19 @@ func _ready() -> void:
 	if behavior == &"tree":
 		add_to_group("trees")
 		sprite.visible = false
+		# El tronco es angosto pero la copa ocupa casi todo el sprite dibujado:
+		# una forma propia evita que los disparos dirigidos a la copa no cuenten.
+		var tree_shape := ($CollisionShape2D.shape as CircleShape2D).duplicate() as CircleShape2D
+		tree_shape.radius = 28.0
+		$CollisionShape2D.shape = tree_shape
 	if body_texture:
 		sprite.texture = body_texture
-		var longest_side := maxf(float(body_texture.get_width()), float(body_texture.get_height()))
-		sprite.scale = Vector2.ONE * (82.0 / maxf(longest_side, 1.0))
+		# Igual que el jugador: escalar por el área opaca, no por el lienzo, para
+		# que el arte de referencia conserve el tamaño del rol.
+		var used := TextureUtils.used_rect(body_texture)
+		var longest_side := maxf(used.size.x, used.size.y)
+		sprite.scale = Vector2.ONE * (80.0 / maxf(longest_side, 1.0))
+		sprite.offset = body_texture.get_size() * 0.5 - used.get_center()
 	_sprite_base_scale = sprite.scale
 	scale = Vector2.ONE * maxf(size_scale, 0.1)
 	_wobble_phase = randf() * TAU
@@ -114,12 +125,6 @@ func _physics_process(delta: float) -> void:
 			velocity = global_position.direction_to(target.global_position) * move_speed
 	_apply_crowd_separation()
 	move_and_slide()
-	if contact_damage <= 0:
-		return
-	for index in get_slide_collision_count():
-		var collision := get_slide_collision(index)
-		if collision.get_collider() is Player:
-			(collision.get_collider() as Player).take_contact_damage(contact_damage)
 
 func _apply_crowd_separation() -> void:
 	if behavior == &"tree" or behavior == &"boss" or (behavior == &"charger" and _charge_state == &"dash"):

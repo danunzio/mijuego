@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smg"
+title = "PISTOLA LIGERA"
+description = "Rápida y ligera"
+cost = 0
+damage = 1.0
+interval = 0.26
+attack_range = 220.0
+tier = 1
+reference_path = "weapons/smg.png"
+icon_path = "weapons/smg_icon.png"
+style = &"repeater"
+glyph_style = &"sidearm"
+weapon_color = Color(1, 0.768627, 0.419608, 1)
+projectile_color = Color(1, 0.768627, 0.419608, 1)
+projectile_style = &"rapid"
+projectile_speed = 920.0
+projectile_radius = 3.0
