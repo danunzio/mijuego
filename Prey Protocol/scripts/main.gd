@@ -2,13 +2,13 @@ class_name Game
 extends Node2D
 
 @export_category("Arena")
-@export var arena_size: Vector2 = Vector2(2048.0, 1440.0)
+@export var arena_size: Vector2 = Vector2(1448.0, 1018.0)
 @export var spawn_margin: float = 46.0
 @export var minimum_spawn_distance: float = 220.0
 ## Ancho del terreno decorativo que se ve más allá del área jugable. La cámara
 ## puede entrar en esta banda, pero el jugador no: así el borde se lee como un
 ## mundo que continúa, no como el final de un rectángulo.
-@export_range(0.0, 600.0, 20.0) var outer_band: float = 300.0
+@export_range(0.0, 600.0, 10.0) var outer_band: float = 90.0
 @export_range(0.2, 1.5, 0.05) var spawn_warning_time: float = 0.7
 
 @export_category("Materials")
