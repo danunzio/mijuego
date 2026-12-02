@@ -2,9 +2,13 @@ class_name Game
 extends Node2D
 
 @export_category("Arena")
-@export var arena_size: Vector2 = Vector2(1344.0, 1024.0)
+@export var arena_size: Vector2 = Vector2(2048.0, 1440.0)
 @export var spawn_margin: float = 46.0
 @export var minimum_spawn_distance: float = 220.0
+## Ancho del terreno decorativo que se ve más allá del área jugable. La cámara
+## puede entrar en esta banda, pero el jugador no: así el borde se lee como un
+## mundo que continúa, no como el final de un rectángulo.
+@export_range(0.0, 600.0, 20.0) var outer_band: float = 300.0
 @export_range(0.2, 1.5, 0.05) var spawn_warning_time: float = 0.7
 
 @export_category("Materials")
@@ -31,7 +35,7 @@ extends Node2D
 @export_range(0.5, 3.0, 0.1) var wave_pressure_curve: float = 1.35
 @export var maximum_ranged_enemies: int = 6
 @export var maximum_charging_enemies: int = 5
-@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.11
+@export_range(1.0, 1.5, 0.01) var enemy_health_growth: float = 1.10
 @export_range(0.5, 8.0, 0.5) var enemy_damage_growth_scale: float = 1.0
 @export var wave_complete_display_time: float = 1.4
 @export var enemy_scene: PackedScene
@@ -266,6 +270,8 @@ var _arena_props: Array[Dictionary] = []
 var _arena_landmarks: Array[Dictionary] = []
 var _arena_patches: Array[Dictionary] = []
 var _arena_border_strokes: Array[Dictionary] = []
+var _arena_wall: PackedVector2Array = []
+var _outer_props: Array[Dictionary] = []
 var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
 var _ambient: CPUParticles2D
@@ -492,6 +498,10 @@ func _build_enemy(type: Dictionary) -> Enemy:
 	enemy.contact_damage = _scaled_damage(type)
 	enemy.projectile_damage = enemy.contact_damage
 	enemy.move_speed = float(type["speed"])
+	# Con un mapa más grande el jugador mata menos por oleada y la economía
+	# temprana se corta. El refuerzo se aplica sólo al arranque: en la segunda
+	# mitad el ingreso ya alcanza y duplicarlo inflaría la experiencia.
+	enemy.material_amount = 2 if wave_number <= 8 else 1
 	# La economía empieza siendo completamente legible y baja de forma gradual
 	# hasta 70 % en la oleada 20, como la curva general de la referencia.
 	enemy.material_drop_chance = lerpf(1.0, 0.70, clampf(float(wave_number - 1) / 19.0, 0.0, 1.0))
@@ -638,11 +648,13 @@ func _apply_arena_bounds() -> void:
 ## de modo que nunca se vea el vacío fuera de los límites.
 func _update_camera(delta: float) -> void:
 	var half := get_viewport_rect().size * 0.5
-	var limit := arena_size - half
+	var unit := Vector2.ONE * outer_band
+	var lowest := half - unit
+	var highest := arena_size + unit - half
 	var target := player.global_position
 	var clamped := Vector2(
-		clampf(target.x, half.x, maxf(limit.x, half.x)),
-		clampf(target.y, half.y, maxf(limit.y, half.y))
+		clampf(target.x, lowest.x, maxf(highest.x, lowest.x)),
+		clampf(target.y, lowest.y, maxf(highest.y, lowest.y))
 	)
 	camera_shake.position = camera_shake.position.lerp(clamped, minf(delta * 8.0, 1.0))
 
@@ -1643,6 +1655,39 @@ func _build_arena_decor() -> void:
 					2: points.append(Vector2(inset + jitter, along))
 					_: points.append(Vector2(arena_size.x - inset + jitter, along))
 			_arena_border_strokes.append({"points": points, "width": width, "alpha": alpha})
+	# Terreno exterior: lo que se ve más allá del muro. Rocas sueltas y una
+	# silueta irregular para que el límite se lea como el borde de un mundo.
+	var outer := outer_band + 40.0
+	_outer_props.clear()
+	for index in int((arena_size.x + arena_size.y) * 2.0 * outer / 14000.0):
+		var pos := Vector2.ZERO
+		match rng.randi_range(0, 3):
+			0:
+				pos = Vector2(rng.randf_range(-outer, arena_size.x + outer), rng.randf_range(-outer, -12.0))
+			1:
+				pos = Vector2(rng.randf_range(-outer, arena_size.x + outer), rng.randf_range(arena_size.y + 12.0, arena_size.y + outer))
+			2:
+				pos = Vector2(rng.randf_range(-outer, -12.0), rng.randf_range(-outer, arena_size.y + outer))
+			_:
+				pos = Vector2(rng.randf_range(arena_size.x + 12.0, arena_size.x + outer), rng.randf_range(-outer, arena_size.y + outer))
+		_outer_props.append({
+			"pos": pos,
+			"size": rng.randf_range(4.0, 11.0),
+			"color": Color(prop_base.r, prop_base.g, prop_base.b, rng.randf_range(0.22, 0.45)),
+		})
+	_arena_wall.clear()
+	var steps_x := maxi(12, int(arena_size.x / 26.0))
+	var steps_y := maxi(12, int(arena_size.y / 26.0))
+	for index in steps_x:
+		_arena_wall.append(Vector2(float(index) * arena_size.x / float(steps_x), rng.randf_range(-8.0, 2.0)))
+	for index in steps_y:
+		_arena_wall.append(Vector2(arena_size.x + rng.randf_range(-2.0, 8.0), float(index) * arena_size.y / float(steps_y)))
+	for index in steps_x:
+		_arena_wall.append(Vector2(arena_size.x - float(index) * arena_size.x / float(steps_x), arena_size.y + rng.randf_range(-2.0, 8.0)))
+	for index in steps_y:
+		_arena_wall.append(Vector2(rng.randf_range(-8.0, 2.0), arena_size.y - float(index) * arena_size.y / float(steps_y)))
+	if not _arena_wall.is_empty():
+		_arena_wall.append(_arena_wall[0])
 	_update_ambient_particles()
 
 func _draw() -> void:
@@ -1650,6 +1695,14 @@ func _draw() -> void:
 	var grid_color: Color = _arena_theme.get("grid", Color(0.36, 0.42, 0.48))
 	var border_color: Color = _arena_theme.get("border", floor_color.darkened(0.45))
 	var prop_style: StringName = _arena_theme.get("prop_style", &"hunt")
+	# Terreno exterior: mismo bioma, más oscuro, para que el mundo continúe más
+	# allá del muro en lugar de terminar en un rectángulo.
+	draw_rect(
+		Rect2(Vector2(-outer_band, -outer_band), arena_size + Vector2(outer_band, outer_band) * 2.0),
+		floor_color.darkened(0.58)
+	)
+	for rock in _outer_props:
+		draw_circle(rock["pos"], float(rock["size"]), rock["color"])
 	# Banda exterior: separa la arena del vacío y da un borde legible al mapa.
 	draw_rect(Rect2(Vector2(-26.0, -26.0), arena_size + Vector2(52.0, 52.0)), Color(0.02, 0.03, 0.04, 0.9))
 	draw_rect(Rect2(Vector2(-7.0, -7.0), arena_size + Vector2(14.0, 14.0)), Color(border_color, 0.55))
@@ -1675,6 +1728,8 @@ func _draw() -> void:
 		var inset := float(ring) * 10.0
 		var alpha := 0.042 * (1.0 - float(ring) / 16.0)
 		draw_rect(Rect2(inset, inset, arena_size.x - inset * 2.0, arena_size.y - inset * 2.0), Color(0.01, 0.02, 0.028, alpha), false, 10.0)
+	if not _arena_wall.is_empty():
+		draw_polyline(_arena_wall, Color(0.015, 0.02, 0.025, 0.98), 16.0, true)
 	for stroke in _arena_border_strokes:
 		draw_polyline(stroke["points"], Color(border_color.r, border_color.g, border_color.b, float(stroke["alpha"])), float(stroke["width"]), true)
 	draw_rect(Rect2(Vector2.ZERO, arena_size), Color(border_color, 0.75), false, 2.0)

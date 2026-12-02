@@ -149,7 +149,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, personajes con modificadores propios, cinco roles enemigos con jefe final, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
-- [x] Arena rectangular de 1920 × 1080 y cámara que sigue al jugador, limitada a los bordes.
+- [x] Arena rectangular de 2048 × 1440, terreno decorativo exterior, muro irregular y cámara que sigue al jugador y puede asomarse fuera del área jugable.
 - [x] Jugador provisional con sprite PNG simple y movimiento mediante flechas.
 - [x] Límites de arena.
 - [x] Enemigos que aparecen progresivamente y persiguen al jugador.
@@ -166,7 +166,8 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 | Parámetro | Valor |
 |---|---:|
-| Tamaño de arena | 1344 × 1024 px (ventana 1280 × 720) |
+| Tamaño de arena | 2048 × 1440 px (ventana 1280 × 720) |
+| Banda exterior visible | 300 px más allá del área jugable |
 | Vida base del jugador | 10 HP |
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |
@@ -179,7 +180,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 | Presión dentro de la oleada | Intervalo ×1,65 al inicio → ×0,80 al cierre, curva 1,35 |
 | Límites de enemigos especiales | 6 tiradores y 5 cargadores simultáneos |
 | Duración de oleada | 20 s, +5 s por oleada, tope 60 s; oleada 20: 90 s |
-| Materiales por enemigo | 1 |
+| Materiales por enemigo | 1 (2 durante las oleadas 1 a 8, para compensar la densidad del mapa) |
 | Impactos para talar un árbol | 8 |
 | Alcance de atracción de materiales | 260 px (×0,40 por Imán de campo) |
 | Vida máxima por nivel | +1 HP, y +1 a la vida actual |

@@ -4,7 +4,6 @@
 
 # Recursos originales de terceros: solo referencia visual local, no distribuir.
 # La biblioteca maestra vive fuera del repositorio (ver README).
-/Prey Protocol/assets/reference_brotato/
 
 # Capturas temporales de revisión visual (tools/screenshot.gd).
 /Prey Protocol/_*.png

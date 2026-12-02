@@ -40,6 +40,9 @@ func _process(_delta: float) -> bool:
 			for weapon in game.weapon_catalog:
 				if weapon.id == &"smg" or weapon.id == &"shotgun":
 					game._buy_weapon(weapon, 0)
+		if OS.get_cmdline_user_args().has("--edge"):
+			game.player.position = game.arena_size * Vector2(0.06, 0.06)
+			game._update_camera(1.0)
 		if OS.get_cmdline_user_args().has("--fuse"):
 			game.player.materials = 300
 			game._buy_weapon(game.weapon_catalog[0], 0)

@@ -111,6 +111,10 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
 - Dos armas nuevas: AMETRALLADORA PESADA (cadencia muy alta, alcance medio) y LANZACAÑONES (daño masivo, cadencia lentísima), con presentación propia de arma y proyectil.
 - Nueva bonificación de regeneración por oleada (`wave_regen_bonus`), que se suma a la recuperación del 15 %.
+- La arena crece a 2048 × 1440 y suma una banda de terreno decorativo de 300 px más allá del área jugable, con un muro irregular generado por semilla. La cámara puede asomarse a esa banda; el jugador sigue limitado a la arena.
+- Las bajas de las oleadas 1 a 8 entregan dos materiales para compensar la menor densidad del mapa grande.
+- Se retiraron tres archivos del mod KANA MultiRes que habían entrado por error y no compilan en este proyecto.
+- Las texturas de referencia pasan a estar versionadas: el proyecto ya no pierde el arte al clonarse.
 - Las oleadas de élite ya no aparecen cada cuatro: el calendario se sortea al iniciar la partida entre 11 o 12, 14 o 15 y 17 o 18, como en la referencia. Ninguna antes de la oleada 11.
 - El spawn de enemigos es por tandas: doble en las oleadas 1 a 7 e individual desde la 8. El arranque vacío era lo que dejaba al jugador sin materiales ni armas.
 - Nuevas perillas exportadas `batch_scale` y `enemy_damage_growth_scale`, con overrides `--batch` y `--dmgscale` en el simulador.
