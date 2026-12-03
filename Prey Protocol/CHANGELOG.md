@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Corregido el color oscuro del jugador y de los enemigos: `flash.gdshader` multiplicaba la textura dos veces porque en un `canvas_item` el `COLOR` del fragment ya la incluye. Ahora los sprites muestran su color real y el retrato de selección coincide con la partida.
 - Nuevo ajuste **DISPARO AUTOMÁTICO** en Ajustes, activado por defecto. Al desactivarlo, el arma apunta al mouse y dispara con click izquierdo; el arsenal oculto usa el mismo apuntado para conservar el DPS.
 - En modo manual aparece una mira sobre el cursor y se oculta el puntero del sistema mientras dura el combate. En pausa, tienda, mejoras, derrota y menús el cursor vuelve a verse para operar la interfaz.
 - El ajuste se guarda en `user://progress.cfg` y se aplica tanto a partidas nuevas como a la continuación de un checkpoint.
