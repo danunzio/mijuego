@@ -1,3 +1,4 @@
+class_name TextureUtils
 extends RefCounted
 
 ## Devuelve el rectángulo opaco de una textura. El arte de referencia de Brotato

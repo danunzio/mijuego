@@ -20,11 +20,14 @@ var _music_value: Label
 var _fullscreen_check: CheckButton
 var _screen_shake_check: CheckButton
 var _settings_open: bool = false
+var _arena_overlay: Control
+var _arena_open: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	_build_ui()
+	_build_arena()
 	_build_settings()
 	var music := get_node_or_null("/root/MusicManager")
 	if music:
@@ -35,6 +38,11 @@ func _ready() -> void:
 		_play_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _arena_open:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_arena()
+		return
 	if _settings_open:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -101,6 +109,10 @@ func _build_ui() -> void:
 	_play_button.pressed.connect(_start_run)
 	layout.add_child(_play_button)
 
+	var arena_button := _make_button("ARENA", false)
+	arena_button.pressed.connect(_open_arena)
+	layout.add_child(arena_button)
+
 	var settings_button := _make_button("AJUSTES", false)
 	settings_button.pressed.connect(_open_settings)
 	layout.add_child(settings_button)
@@ -125,6 +137,59 @@ func _build_ui() -> void:
 	version.offset_bottom = -18.0
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(version)
+
+## Vitrina: sólo el personaje con su arma, sin enemigos ni HUD.
+func _build_arena() -> void:
+	_arena_overlay = Control.new()
+	_arena_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_arena_overlay.visible = false
+	add_child(_arena_overlay)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.92)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_arena_overlay.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(760.0, 0.0)
+	panel.offset_left = -380.0
+	panel.offset_right = 380.0
+	panel.offset_top = -310.0
+	panel.offset_bottom = 310.0
+	panel.add_theme_stylebox_override("panel", _settings_panel_style())
+	_arena_overlay.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+
+	content.add_child(_make_label("ARENA", 40, COLOR_ACCENT, true))
+
+	var preview := ArenaPreview.new()
+	preview.character_texture = preload("res://assets/sprites/character_soldier_chibi.png")
+	preview.weapon_texture = preload("res://assets/sprites/weapon_rifle_right.png")
+	preview.custom_minimum_size = Vector2(680.0, 360.0)
+	content.add_child(preview)
+
+	content.add_child(_make_label("VANGUARDIA · RIFLE DE ASALTO", 18, COLOR_MUTED, false))
+
+	var back_button := _make_button("VOLVER", false)
+	back_button.pressed.connect(_close_arena)
+	content.add_child(back_button)
+
+func _open_arena() -> void:
+	_arena_open = true
+	_arena_overlay.visible = true
+
+func _close_arena() -> void:
+	_arena_open = false
+	_arena_overlay.visible = false
+	if _continue_button:
+		_continue_button.grab_focus()
+	else:
+		_play_button.grab_focus()
 
 func _build_settings() -> void:
 	_settings_overlay = Control.new()

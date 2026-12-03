@@ -3,6 +3,9 @@ extends Area2D
 
 @export var speed: float = 720.0
 @export var lifetime: float = 1.2
+## Distancia máxima que puede recorrer desde el cañón. Un valor <= 0 conserva
+## solamente el límite de tiempo, útil para proyectiles creados fuera de armas.
+var max_distance: float = 0.0
 
 var direction: Vector2 = Vector2.RIGHT
 var damage: float = 1.0
@@ -12,6 +15,7 @@ var projectile_radius: float = 5.0
 var projectile_style: StringName = &"bullet"
 var _visual_time: float = 0.0
 var _spent: bool = false
+var _distance_traveled: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -26,11 +30,18 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_visual_time += delta
-	global_position += direction * speed * delta
+	var step_distance := speed * delta
+	if max_distance > 0.0:
+		step_distance = minf(step_distance, maxf(max_distance - _distance_traveled, 0.0))
+	global_position += direction * step_distance
+	_distance_traveled += step_distance
 	lifetime -= delta
 	queue_redraw()
-	if lifetime <= 0.0:
+	if lifetime <= 0.0 or (max_distance > 0.0 and _distance_traveled >= max_distance - 0.01):
 		queue_free()
+
+func distance_traveled() -> float:
+	return _distance_traveled
 
 func _on_body_entered(body: Node) -> void:
 	if _spent:

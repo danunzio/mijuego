@@ -921,14 +921,111 @@ theme_override_font_sizes/font_size = 16
 text = "Cada combatiente tiene vida, velocidad, cadencia y arma inicial propias"
 horizontal_alignment = 1
 
-[node name="CharacterCards" type="HBoxContainer" parent="CharacterSelectPanel/SelectLayout"]
+[node name="SelectionBody" type="HBoxContainer" parent="CharacterSelectPanel/SelectLayout"]
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="RosterPanel" type="PanelContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody"]
+custom_minimum_size = Vector2(310, 0)
+theme_override_styles/panel = SubResource("StyleBox_shop_card")
+
+[node name="RosterLayout" type="VBoxContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody/RosterPanel"]
+theme_override_constants/separation = 12
+
+[node name="RosterTitle" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/RosterPanel/RosterLayout"]
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "COMBATIENTES"
+
+[node name="CharacterCards" type="GridContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody/RosterPanel/RosterLayout"]
 unique_name_in_owner = true
 size_flags_vertical = 3
-theme_override_constants/separation = 24
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="CharacterPreview" type="PanelContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody"]
+custom_minimum_size = Vector2(420, 0)
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_shop_card")
+
+[node name="PreviewLayout" type="VBoxContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview"]
+theme_override_constants/separation = 8
 alignment = 1
+
+[node name="SelectedName" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview/PreviewLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "VANGUARDIA"
+horizontal_alignment = 1
+
+[node name="SelectedProgress" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview/PreviewLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.78, 0.25, 1)
+theme_override_font_sizes/font_size = 15
+text = "MEJOR OLEADA  —"
+horizontal_alignment = 1
+
+[node name="SelectedPortrait" type="TextureRect" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview/PreviewLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 285)
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SelectedDescription" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview/PreviewLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+theme_override_colors/font_color = Color(0.75, 0.82, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+text = "Bonificaciones del combatiente"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="StartRunButton" type="Button" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterPreview/PreviewLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+theme_override_font_sizes/font_size = 22
+text = "INICIAR PARTIDA"
+
+[node name="CharacterDetails" type="PanelContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody"]
+custom_minimum_size = Vector2(310, 0)
+theme_override_styles/panel = SubResource("StyleBox_shop_card")
+
+[node name="DetailsLayout" type="VBoxContainer" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterDetails"]
+theme_override_constants/separation = 14
+
+[node name="DetailsTitle" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterDetails/DetailsLayout"]
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "FICHA"
+
+[node name="SelectedStats" type="RichTextLabel" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterDetails/DetailsLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 245)
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = false
+scroll_active = false
+theme_override_colors/default_color = Color(0.86, 0.91, 0.94, 1)
+theme_override_font_sizes/normal_font_size = 15
+
+[node name="LoadoutTitle" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterDetails/DetailsLayout"]
+theme_override_colors/font_color = Color(1, 0.78, 0.25, 1)
+theme_override_font_sizes/font_size = 16
+text = "EQUIPAMIENTO INICIAL"
+
+[node name="SelectedWeapon" type="Label" parent="CharacterSelectPanel/SelectLayout/SelectionBody/CharacterDetails/DetailsLayout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.8, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 14
+text = "PISTOLA DE SERVICIO"
+autowrap_mode = 2
 
 [node name="SelectHint" type="Label" parent="CharacterSelectPanel/SelectLayout"]
 theme_override_colors/font_color = Color(0.65, 0.7, 0.74, 1)
 theme_override_font_sizes/font_size = 14
-text = "La partida comienza al elegir"
+text = "FLECHAS para navegar  ·  ENTER para seleccionar  ·  INICIAR PARTIDA para confirmar"
 horizontal_alignment = 1

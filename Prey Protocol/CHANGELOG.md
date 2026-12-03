@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-02
+
+- Prueba visual de arma única: sólo el primer nodo se dibuja, montado sobre la cintura. Al apuntar a la izquierda se refleja sobre su eje Y para no quedar boca abajo; el resto del arsenal sigue activo y oculto.
+- Vanguardia adopta un rig estable sin armas: torso, hombros, brazos y manos mantienen exactamente la misma pose semi extendida; sólo cambian piernas y expresión. Esto permite montar un arma externa en cada mano sin deslizamientos.
+- Vanguardia aumenta su cuerpo de 50 a 72 px internos para conservar detalle y proporción.
+- Vanguardia estrena cuerpo original de comando arcade sin arma: tres cuadros de reposo, cuatro de caminata y uno de impacto. Las armas continúan como nodos independientes y el retrato de selección usa el mismo arte.
+- La arena incorpora una fachada superior modular con tres puertas numeradas, luces, marcos y paneles adaptados a la paleta de cada bioma. La decoración procedural ya no invade esa franja y el límite físico impide caminar o generar enemigos sobre la fachada.
+- El alcance ya no se limita a la búsqueda de objetivos: cada bala recibe el alcance efectivo del arma, incluyendo bonificaciones, y desaparece al recorrer esa distancia.
+- Se recalibró la escala de combate contra la referencia: jugador de 82 a 50 px internos y enemigos base de 80 a 52 px. Armas, órbita, sombra, halo y colisiones acompañan el nuevo tamaño.
+- La selección de personajes se reorganizó como un catálogo: tarjetas compactas a la izquierda, retrato y descripción al centro, y ficha de atributos/equipamiento a la derecha.
+- El progreso registra ahora el nivel máximo y la mejor oleada alcanzada por cada combatiente usando su identificador estable.
+- El progreso individual se actualiza al subir de nivel y al completar una oleada, por lo que también queda reflejado al guardar y continuar una partida.
+- Los recursos de personajes dejaron de depender del caché de clases del editor, corrigiendo la carga de una ejecución limpia o exportada.
+
 ## 2026-12-02 · Arte de referencia en partida
 
 - Se corrigió que la selección de personaje mostrara el arte de Brotato pero el jugador en partida usara el PNG original. `apply_character()` ahora recibe la textura resuelta y la restauración de checkpoint también la pasa.
@@ -174,6 +188,10 @@ Este archivo registra los cambios importantes de **Prey Protocol**. Los cambios 
 - Seis objetos nuevos: NÚCLEO DE REGENERACIÓN (+1 HP por oleada), BOTAS DE ASALTO (+12 % velocidad), MUNICIÓN INCENDIARIA (+25 % daño), CHALECO TÁCTICO (+2 armadura y +3 vida), CORAZÓN DE HIERRO (+6 vida y +1 HP por oleada) y MANOS RÁPIDAS (+8 % velocidad de ataque).
 - Dos armas nuevas: AMETRALLADORA PESADA (cadencia muy alta, alcance medio) y LANZACAÑONES (daño masivo, cadencia lentísima), con presentación propia de arma y proyectil.
 - Nueva bonificación de regeneración por oleada (`wave_regen_bonus`), que se suma a la recuperación del 15 %.
+- El Vanguardia usa el nuevo soldado chibi y el rifle de asalto como arma inicial; el arma se dibuja respetando su proporción real y compensando la escala del nodo.
+- El personaje mira hacia donde apunta el arma: al ser una sola vista, se refleja horizontalmente según el lado del objetivo.
+- Nueva sección `ARENA` en el menú principal: vitrina con el personaje y su arma, sin enemigos ni HUD.
+- Corregido: `texture_utils.gd` no declaraba su clase global, lo que impedía compilar tres scripts que la usan.
 - La arena crece a 2048 × 1440 y suma una banda de terreno decorativo de 300 px más allá del área jugable, con un muro irregular generado por semilla. La cámara puede asomarse a esa banda; el jugador sigue limitado a la arena.
 - Las bajas de las oleadas 1 a 8 entregan dos materiales para compensar la menor densidad del mapa grande.
 - Se retiraron tres archivos del mod KANA MultiRes que habían entrado por error y no compilan en este proyecto.

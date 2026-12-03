@@ -31,6 +31,9 @@ func _process(_delta: float) -> bool:
 		if scene_path.ends_with("main.tscn") and not OS.get_cmdline_user_args().has("--select"):
 			game._on_character_selected(&"vanguard")
 		return false
+	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--arena"):
+		game._open_arena()
+		return false
 	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--settings"):
 		game._open_settings()
 		return false
@@ -123,6 +126,8 @@ func _populate_elite_check() -> void:
 	print("elite: vida=%d elite=%s caja=%.2f" % [roundi(elite.max_health), str(elite.elite), elite.item_drop_chance])
 
 func _populate() -> void:
+	if OS.get_cmdline_user_args().has("--empty"):
+		return
 	if OS.get_cmdline_user_args().has("--elite"):
 		_populate_elite_check()
 		return

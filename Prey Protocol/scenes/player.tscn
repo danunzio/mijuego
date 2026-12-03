@@ -6,10 +6,10 @@
 [ext_resource type="Shader" path="res://shaders/flash.gdshader" id="4"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
-radius = 30.0
+radius = 19.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
-radius = 34.0
+radius = 22.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
 resource_local_to_scene = true

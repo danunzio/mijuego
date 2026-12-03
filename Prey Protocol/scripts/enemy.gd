@@ -2,6 +2,7 @@ class_name Enemy
 extends CharacterBody2D
 
 const TextureUtils = preload("res://scripts/texture_utils.gd")
+const COMBAT_BODY_SIZE: float = 52.0
 
 signal died
 
@@ -96,7 +97,7 @@ func _ready() -> void:
 		# que el arte de referencia conserve el tamaño del rol.
 		var used := TextureUtils.used_rect(body_texture)
 		var longest_side := maxf(used.size.x, used.size.y)
-		sprite.scale = Vector2.ONE * (80.0 / maxf(longest_side, 1.0))
+		sprite.scale = Vector2.ONE * (COMBAT_BODY_SIZE / maxf(longest_side, 1.0))
 		sprite.offset = body_texture.get_size() * 0.5 - used.get_center()
 	_sprite_base_scale = sprite.scale
 	scale = Vector2.ONE * maxf(size_scale, 0.1)

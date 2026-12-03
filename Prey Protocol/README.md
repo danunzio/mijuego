@@ -133,9 +133,15 @@ El movimiento diagonal debe estar normalizado. No incorporar habilidades manuale
 
 Al iniciar cada partida se elige uno de tres combatientes. Cada uno tiene modificadores propios y un arma inicial distinta; los modificadores de daño, cadencia y alcance se aplican también a las armas compradas después.
 
+La pantalla de selección presenta un catálogo con retrato, ficha, arma inicial y descripción. También guarda por identificador estable el **nivel máximo** y la **mejor oleada** alcanzados con cada combatiente, actualizándolos durante la partida y no sólo al finalizarla.
+
+Vanguardia utiliza una hoja propia sin armas y con rig superior estable: torso, hombros, brazos y manos no se desplazan entre cuadros; únicamente cambian las piernas y la expresión. Para la prueba actual se representa una sola arma externa, montada sobre la zona superior de la cintura. Al apuntar hacia la izquierda se espeja para mantener la empuñadura abajo. Las armas adicionales siguen activas pero ocultas.
+
 Cada personaje es un `CharacterData` en `resources/characters/` y su arma inicial es un `WeaponData` propio en `resources/weapons/starter_*.tres`. Las armas de tienda viven en `resources/weapons/`. Agregar un personaje o un arma es crear el recurso y sumarlo a la lista de rutas; no hay tablas duplicadas en el código. Las armas iniciales comparten el id de su versión de tienda para poder fusionarse, pero conservan stats y presentación propios.
 
 Las armas tienen cuatro tiers. Comprar un arma que coincide en tipo y tier con una que ya tenés las **fusiona** en la siguiente, conservando las mejoras y liberando un espacio; el daño se duplica por tier, así que fusionar mantiene el daño total y gana un slot. La tienda sólo vende tier I: el resto se consigue combinando.
+
+El alcance efectivo limita tanto la adquisición de objetivos como el recorrido físico del proyectil. Cada bala desaparece al recorrer `alcance del arma + bonificación de alcance`; aumentar la estadística amplía ambas distancias.
 
 Las bonificaciones porcentuales son **aditivas**: las del personaje, las mejoras de nivel, los objetos y las mejoras de tienda se suman entre sí antes de aplicarse. Ninguna fuente multiplica el intervalo ni el daño final, porque eso hacía crecer el DPS de forma compuesta y el tiempo hasta matar caía de 0,74 s a 0,03 s en la oleada 20. Las bonificaciones planas (daño del personaje, alcance en píxeles) se suman aparte.
 
@@ -144,6 +150,10 @@ Las bonificaciones porcentuales son **aditivas**: las del personaje, las mejoras
 | Vanguardia | 14 | 270 | +1 | −15% | −10 px | — | Pistola de servicio |
 | Explorador | 10 | 375 | — | +30% | −10 px | +40% | Pistola ligera |
 | Tirador | 9 | 285 | +1 | −15% | +70 px | — | Rifle de precisión |
+
+## Escenario
+
+La arena se compone por capas procedurales: color y manchas del suelo, cuadrícula sutil, utilería pequeña, hitos, bordes y arquitectura. No utiliza una única imagen estirada, por lo que puede recolorearse por bioma y adaptarse a otras resoluciones. La franja superior contiene tres puertas numeradas; sus centros están disponibles mediante `top_gate_positions()` para convertirlas más adelante en rutas, salidas o puntos de aparición sin rehacer el arte.
 
 ## Enemigos y oleadas
 

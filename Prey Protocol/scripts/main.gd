@@ -173,6 +173,10 @@ const BOSS_TYPE: Dictionary = {
 	"blood_color": Color("9c54d8"),
 }
 const SHOP_SLOTS: int = 4
+const VANGUARD_PREVIEW: Texture2D = preload("res://assets/generated/vanguard_commando_directional/south.png")
+const TOP_FACADE_DEPTH: float = 96.0
+const TOP_GATE_COUNT: int = 3
+const TOP_GATE_WIDTH: float = 146.0
 
 ## Combinación de armas: dos del mismo id y tier se fusionan en la siguiente.
 ## El daño y los nombres de tier viven en WeaponData.
@@ -239,7 +243,7 @@ var _elite_waves: Array[int] = []
 var _hit_stop_token: int = 0
 var weapon_catalog: Array[WeaponData] = []
 var item_pool: Array[ItemData] = []
-var character_catalog: Array[CharacterData] = []
+var character_catalog: Array[Resource] = []
 
 func _ready() -> void:
 	_wave_director = WAVE_DIRECTOR_SCRIPT.new()
@@ -252,6 +256,7 @@ func _ready() -> void:
 	_roll_elite_calendar()
 	_time_left = _wave_duration_for(wave_number)
 	player.arena_size = arena_size
+	player.arena_top_margin = TOP_FACADE_DEPTH + player.arena_margin
 	_apply_arena_bounds()
 	_refresh_arena_theme()
 	_update_camera(1.0)
@@ -338,7 +343,8 @@ func spawn_enemy() -> void:
 		if count > 1:
 			offset = Vector2.from_angle(TAU * float(index) / float(count)) * spread
 		var limit_high := arena_size - Vector2(spawn_margin, spawn_margin)
-		var spawn_position := (origin + offset).clamp(Vector2(spawn_margin, spawn_margin), limit_high)
+		var limit_low := Vector2(spawn_margin, TOP_FACADE_DEPTH + spawn_margin)
+		var spawn_position := (origin + offset).clamp(limit_low, limit_high)
 		_queue_enemy_spawn(type, spawn_position, float(index) * 0.08)
 
 func spawn_enemy_group(enemy_id: StringName, count: int) -> void:
@@ -410,7 +416,7 @@ func _load_catalogs() -> void:
 			push_warning("No se pudo cargar el objeto: %s" % path)
 	character_catalog.clear()
 	for path in CHARACTER_PATHS:
-		var character := load(path) as CharacterData
+		var character := load(path) as Resource
 		if character:
 			character_catalog.append(character)
 		else:
@@ -507,7 +513,7 @@ func _spawn_tree() -> void:
 	tree.size_scale = 1.0
 	var margin := 90.0
 	for attempt in 8:
-		var candidate := Vector2(randf_range(margin, arena_size.x - margin), randf_range(margin, arena_size.y - margin))
+		var candidate := Vector2(randf_range(margin, arena_size.x - margin), randf_range(TOP_FACADE_DEPTH + margin, arena_size.y - margin))
 		if candidate.distance_to(player.global_position) >= 180.0:
 			tree.position = candidate
 			break
@@ -606,7 +612,7 @@ func _apply_arena_bounds() -> void:
 	var vertical := walls.get_node("Left") as CollisionShape2D
 	(horizontal.shape as RectangleShape2D).size = Vector2(arena_size.x + 20.0, 20.0)
 	(vertical.shape as RectangleShape2D).size = Vector2(20.0, arena_size.y + 20.0)
-	horizontal.position = Vector2(arena_size.x * 0.5, -10.0)
+	horizontal.position = Vector2(arena_size.x * 0.5, TOP_FACADE_DEPTH)
 	(walls.get_node("Bottom") as CollisionShape2D).position = Vector2(arena_size.x * 0.5, arena_size.y + 10.0)
 	vertical.position = Vector2(-10.0, arena_size.y * 0.5)
 	(walls.get_node("Right") as CollisionShape2D).position = Vector2(arena_size.x + 10.0, arena_size.y * 0.5)
@@ -639,11 +645,12 @@ func _random_spawn_position() -> Vector2:
 	return farthest
 
 func _random_edge_position() -> Vector2:
+	var top_edge := TOP_FACADE_DEPTH + spawn_margin
 	match randi() % 4:
-		0: return Vector2(randf_range(spawn_margin, arena_size.x - spawn_margin), spawn_margin)
-		1: return Vector2(arena_size.x - spawn_margin, randf_range(spawn_margin, arena_size.y - spawn_margin))
+		0: return Vector2(randf_range(spawn_margin, arena_size.x - spawn_margin), top_edge)
+		1: return Vector2(arena_size.x - spawn_margin, randf_range(top_edge, arena_size.y - spawn_margin))
 		2: return Vector2(randf_range(spawn_margin, arena_size.x - spawn_margin), arena_size.y - spawn_margin)
-		_: return Vector2(spawn_margin, randf_range(spawn_margin, arena_size.y - spawn_margin))
+		_: return Vector2(spawn_margin, randf_range(top_edge, arena_size.y - spawn_margin))
 
 func finish_game(victory: bool) -> void:
 	if victory:
@@ -669,6 +676,7 @@ func complete_wave() -> void:
 	_bag_uncollected_materials()
 	_collect_remaining_crates()
 	player.apply_wave_harvest()
+	_save_character_progress()
 	_clear_combat_nodes()
 	hud.update_stats(player)
 	hud.show_wave_completed(wave_number)
@@ -711,7 +719,7 @@ func _build_run_summary() -> String:
 		player.materials,
 	]
 
-func _find_character(character_id: StringName) -> CharacterData:
+func _find_character(character_id: StringName) -> Resource:
 	for character in character_catalog:
 		if character.id == character_id:
 			return character
@@ -721,14 +729,28 @@ func _find_character(character_id: StringName) -> CharacterData:
 ## de referencia y conserva el nombre del arma inicial para la tarjeta.
 func _resolved_characters() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var save := get_node_or_null("/root/SaveData")
 	for character in character_catalog:
+		var portrait := _reference_texture(character.reference_path, character.texture)
+		if character.id == &"vanguard":
+			portrait = VANGUARD_PREVIEW
 		result.append({
 			"id": character.id,
 			"name": character.title,
 			"description": character.description,
 			"color": character.color,
-			"texture": _reference_texture(character.reference_path, character.texture),
-			"weapon": {"name": character.weapon.title if character.weapon else ""},
+			"texture": portrait,
+			"weapon": {
+				"name": character.weapon.title if character.weapon else "",
+				"description": character.weapon.description if character.weapon else "",
+			},
+			"health": player.starting_max_health + character.health_bonus,
+			"speed": roundi(300.0 * character.speed_mult),
+			"damage": (character.weapon.damage if character.weapon else 0.0) + character.damage_bonus,
+			"cadence": (character.weapon.interval / maxf(1.0 + character.attack_speed_bonus, 0.1)) if character.weapon else 0.0,
+			"range": (character.weapon.attack_range if character.weapon else 0.0) + character.range_bonus,
+			"best_wave": save.best_wave_for(character.id) if save else 0,
+			"best_level": save.best_level_for(character.id) if save else 0,
 		})
 	return result
 
@@ -767,7 +789,7 @@ func _on_character_selected(character_id: StringName) -> void:
 	if character == null:
 		return
 	var character_texture := _reference_texture(character.reference_path, character.texture)
-	var weapon_texture := _reference_texture(character.weapon.reference_path, null) if character.weapon else null
+	var weapon_texture := _reference_texture(character.weapon.reference_path, character.weapon.texture) if character.weapon else null
 	player.apply_character(character, character_texture, weapon_texture)
 	_active_character = character_id
 	hud.hide_transition()
@@ -1406,7 +1428,14 @@ func _record_run(victory: bool) -> void:
 	_run_recorded = true
 	var save := get_node_or_null("/root/SaveData")
 	if save:
-		save.record_run(wave_number, victory)
+		save.record_run(wave_number, victory, _active_character, player.level)
+
+func _save_character_progress() -> void:
+	if _active_character.is_empty() or player == null:
+		return
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.update_character_progress(_active_character, wave_number, player.level)
 
 func _clear_combat_nodes() -> void:
 	for group_name in [&"enemies", &"dying_enemies", &"projectiles", &"pickups", &"blood_effects", &"blood_decals", &"spawn_warnings", &"weapon_effects", &"impact_effects", &"combat_feedback"]:
@@ -1426,6 +1455,7 @@ func _on_player_damaged(amount: int, world_position: Vector2) -> void:
 	number.setup(amount, world_position, true)
 
 func _on_player_leveled_up(new_level: int, levels_gained: int, world_position: Vector2) -> void:
+	_save_character_progress()
 	var popup := LEVEL_UP_POPUP_SCENE.instantiate() as Label
 	add_child(popup)
 	popup.call("setup", new_level, levels_gained, world_position)
@@ -1552,7 +1582,7 @@ func _build_arena_decor() -> void:
 		})
 	for index in int(arena_size.x * arena_size.y / 7200.0):
 		_arena_props.append({
-			"pos": Vector2(rng.randf_range(24.0, arena_size.x - 24.0), rng.randf_range(24.0, arena_size.y - 24.0)),
+			"pos": Vector2(rng.randf_range(24.0, arena_size.x - 24.0), rng.randf_range(TOP_FACADE_DEPTH + 28.0, arena_size.y - 24.0)),
 			"size": rng.randf_range(2.6, 6.4),
 			"kind": rng.randi_range(0, 4),
 			"rotation": rng.randf_range(0.0, TAU),
@@ -1663,6 +1693,7 @@ func _draw() -> void:
 	for y in range(0, int(arena_size.y), 64):
 		var major := y % 256 == 0
 		draw_line(Vector2(0, y), Vector2(arena_size.x, y), Color(grid_color.r, grid_color.g, grid_color.b, grid_alpha * (2.1 if major else 1.0)), 1.4 if major else 1.0)
+	_draw_top_facade(floor_color, border_color, prop_style)
 	for prop in _arena_props:
 		_draw_arena_prop(prop_style, prop["pos"], float(prop["size"]), prop["color"], int(prop["kind"]), float(prop["rotation"]))
 	var prop_color: Color = _arena_theme.get("prop", Color(0.16, 0.19, 0.22))
@@ -1680,6 +1711,65 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, arena_size), Color(border_color, 0.75), false, 2.0)
 	draw_rect(Rect2(Vector2(6.0, 6.0), arena_size - Vector2(12.0, 12.0)), Color(border_color, 0.18), false, 1.0)
 	_draw_corner_brackets(border_color)
+
+## Centros estables de las tres puertas. Se mantienen separados del dibujo para
+## poder reutilizarlos después como salidas, elecciones o puntos de aparición.
+func top_gate_positions() -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	for index in TOP_GATE_COUNT:
+		positions.append(Vector2(arena_size.x * float(index + 1) / float(TOP_GATE_COUNT + 1), TOP_FACADE_DEPTH - 8.0))
+	return positions
+
+## Franja arquitectónica superior construida por capas. No depende de una
+## textura gigante: cambia de paleta junto con el bioma y respeta cualquier
+## resolución o tamaño futuro de arena.
+func _draw_top_facade(floor_color: Color, border_color: Color, style: StringName) -> void:
+	var wall := floor_color.darkened(0.42)
+	var wall_dark := floor_color.darkened(0.62)
+	var metal := border_color.darkened(0.24)
+	var trim := border_color.lightened(0.18)
+	if style == &"scrap":
+		metal = Color("56352e")
+		trim = Color("b45a3f")
+	elif style == &"bush":
+		metal = Color("31483a")
+		trim = Color("78936c")
+	elif style == &"shard":
+		metal = Color("405a72")
+		trim = Color("a5c9df")
+
+	# Sombra proyectada y zócalo separan la pared del suelo transitable.
+	draw_rect(Rect2(0.0, 7.0, arena_size.x, TOP_FACADE_DEPTH + 12.0), Color(0.0, 0.0, 0.0, 0.24))
+	draw_rect(Rect2(0.0, 0.0, arena_size.x, TOP_FACADE_DEPTH), wall)
+	for x in range(0, int(arena_size.x), 116):
+		draw_rect(Rect2(float(x), 8.0, 108.0, TOP_FACADE_DEPTH - 20.0), Color(wall_dark, 0.44), false, 2.0)
+		draw_line(Vector2(float(x + 12), 18.0), Vector2(float(x + 96), 18.0), Color(1.0, 1.0, 1.0, 0.07), 1.0)
+	draw_rect(Rect2(0.0, TOP_FACADE_DEPTH - 10.0, arena_size.x, 10.0), wall_dark)
+	draw_line(Vector2(0.0, TOP_FACADE_DEPTH), Vector2(arena_size.x, TOP_FACADE_DEPTH), trim, 3.0, true)
+
+	var fallback_font := ThemeDB.fallback_font
+	var gate_positions := top_gate_positions()
+	for index in gate_positions.size():
+		var center := gate_positions[index]
+		var outer := Rect2(center.x - TOP_GATE_WIDTH * 0.5, -5.0, TOP_GATE_WIDTH, TOP_FACADE_DEPTH + 4.0)
+		var frame := Rect2(outer.position + Vector2(8.0, 7.0), outer.size - Vector2(16.0, 9.0))
+		var door := Rect2(frame.position + Vector2(12.0, 15.0), frame.size - Vector2(24.0, 17.0))
+		draw_rect(outer.grow(5.0), Color(0.0, 0.0, 0.0, 0.38))
+		draw_rect(outer, metal)
+		draw_rect(frame, trim.darkened(0.35))
+		draw_rect(door, Color("171c20"))
+		# Dos hojas y paneles horizontales sugieren que la puerta puede abrirse.
+		draw_line(Vector2(door.get_center().x, door.position.y), Vector2(door.get_center().x, door.end.y), Color(trim, 0.5), 2.0)
+		for panel in 3:
+			var panel_y := door.position.y + 15.0 + float(panel) * 18.0
+			draw_line(Vector2(door.position.x + 7.0, panel_y), Vector2(door.end.x - 7.0, panel_y), Color(trim, 0.26), 2.0)
+		# Cabecera numerada y luces de estado.
+		var header := Rect2(center.x - 31.0, 3.0, 62.0, 22.0)
+		draw_rect(header, wall_dark)
+		draw_rect(header, trim, false, 1.5)
+		draw_string(fallback_font, Vector2(center.x - 9.0, 20.0), str(index + 1), HORIZONTAL_ALIGNMENT_CENTER, 18.0, 16, Color("f4eee0"))
+		draw_circle(Vector2(center.x - TOP_GATE_WIDTH * 0.5 + 15.0, 17.0), 4.5, Color("70e596"))
+		draw_circle(Vector2(center.x + TOP_GATE_WIDTH * 0.5 - 15.0, 17.0), 4.5, Color("efb34c"))
 
 func _draw_corner_brackets(color: Color) -> void:
 	var arm := 54.0

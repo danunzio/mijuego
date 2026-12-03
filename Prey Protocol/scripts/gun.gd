@@ -19,6 +19,9 @@ var attack_speed_percent: float = 0.0
 @export var projectile_speed: float = 720.0
 @export var projectile_style: StringName = &"bullet"
 @export var weapon_texture: Texture2D
+
+## Ancho en pantalla del arma dibujada con textura, medido sobre el área visible.
+const WEAPON_TEXTURE_WIDTH: float = 62.0
 var inventory_icon: Texture2D
 @export_range(1, 12, 1) var projectiles_per_shot: int = 1
 @export_range(0.0, 45.0, 0.5) var spread_degrees: float = 0.0
@@ -81,9 +84,20 @@ func _physics_process(delta: float) -> void:
 		return
 	var target := _find_nearest_enemy()
 	if target:
-		global_rotation = global_position.direction_to(target.global_position).angle()
+		orient_toward(target.global_position)
 		fire(target)
 		_cooldown = effective_interval()
+
+## Mantiene el cañón apuntando al objetivo sin invertir visualmente la
+## empuñadura. Al cruzar el eje izquierdo se refleja sobre Y.
+func orient_toward(world_target: Vector2) -> void:
+	global_rotation = global_position.direction_to(world_target).angle()
+	var magnitude := maxf(absf(scale.y), 0.001)
+	scale.y = -magnitude if cos(global_rotation) < 0.0 else magnitude
+	# Sólo el arma representada visualmente gobierna la pose del personaje.
+	# El arsenal oculto sigue disparando, pero no debe pelear por la orientación.
+	if is_instance_valid(owner_player) and visible:
+		owner_player.face_weapon_toward(world_target)
 
 func _find_nearest_enemy() -> Enemy:
 	# Los árboles son botín opcional: el arma sólo los apunta si no hay ningún
@@ -111,6 +125,7 @@ func fire(target: Enemy) -> void:
 		return
 	var crit := randf() < effective_crit_chance()
 	var base_direction := global_position.direction_to(target.global_position)
+	var shot_range := effective_range()
 	for index in projectiles_per_shot:
 		var bullet := projectile_scene.instantiate() as Bullet
 		bullet.global_position = global_position
@@ -124,6 +139,10 @@ func fire(target: Enemy) -> void:
 		bullet.damage = effective_damage() * (effective_crit_multiplier() if crit else 1.0)
 		bullet.is_crit = crit
 		bullet.speed = projectile_speed * randf_range(0.94, 1.03)
+		bullet.max_distance = shot_range
+		# El tiempo de vida queda como red de seguridad, pero nunca debe impedir
+		# que una mejora de alcance se traduzca en distancia real de recorrido.
+		bullet.lifetime = maxf(bullet.lifetime, shot_range / maxf(bullet.speed, 1.0) + 0.1)
 		bullet.projectile_color = projectile_color
 		bullet.projectile_radius = projectile_radius
 		bullet.projectile_style = projectile_style
@@ -143,7 +162,18 @@ func fire(target: Enemy) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))
 	if weapon_texture:
-		draw_texture_rect(weapon_texture, Rect2(-27, -27, 54, 54), false)
+		# Se dibuja respetando la proporción real del arma y recortando el padding
+		# transparente: un rifle horizontal no debe quedar aplastado en un cuadrado.
+		var used := TextureUtils.used_rect(weapon_texture)
+		var tex_size := weapon_texture.get_size()
+		# El nodo del arma lleva su propia escala (WEAPON_VISUAL_SCALE); se
+		# compensa para que el arma mida lo mismo en pantalla sin importar eso.
+		var node_scale := absf(scale.x)
+		if node_scale <= 0.001:
+			node_scale = 1.0
+		var draw_scale := (WEAPON_TEXTURE_WIDTH / node_scale) / maxf(used.size.x, 1.0)
+		var origin := -(used.position + used.size * 0.5) * draw_scale
+		draw_texture_rect(weapon_texture, Rect2(origin, tex_size * draw_scale), false)
 	else:
 		match weapon_style:
 			&"smg":

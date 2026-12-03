@@ -70,6 +70,8 @@ const STAT_TOOLTIPS: Dictionary = {
 }
 
 var _character_ids: Array[StringName] = []
+var _character_data: Array[Dictionary] = []
+var _selected_character_index: int = 0
 var _pause_previous_dimmer_visible: bool = false
 var _pause_previous_stats_visible: bool = false
 var _pause_previous_timeline_visible: bool = false
@@ -104,6 +106,7 @@ func _ready() -> void:
 	%TakeItemButton.pressed.connect(func() -> void: item_take_requested.emit())
 	%VictoryContinueButton.pressed.connect(func() -> void: victory_continue_requested.emit())
 	%VictoryRestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%StartRunButton.pressed.connect(_confirm_character_selection)
 	%ShopRerollButton.pressed.connect(func() -> void: shop_reroll_requested.emit())
 	stats_text.meta_hover_started.connect(_on_stat_hover_started)
 	stats_text.meta_hover_ended.connect(_on_stat_hover_ended)
@@ -1047,6 +1050,8 @@ func show_character_select(characters: Array[Dictionary]) -> void:
 	wallet.visible = false
 	hide_transition()
 	_character_ids.clear()
+	_character_data = characters.duplicate(true)
+	_selected_character_index = 0
 	for child in %CharacterCards.get_children():
 		child.queue_free()
 	for index in characters.size():
@@ -1056,28 +1061,30 @@ func show_character_select(characters: Array[Dictionary]) -> void:
 	character_select_panel.visible = true
 	_set_combat_hud_visible(false)
 	if %CharacterCards.get_child_count() > 0:
+		_select_character(0)
 		%CharacterCards.get_child(0).grab_focus()
 
 func _build_character_card(data: Dictionary, index: int) -> Button:
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(300, 470)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(138, 176)
+	card.toggle_mode = true
 	card.add_theme_stylebox_override("normal", UIKit.flat_box(Color(0.018, 0.03, 0.04, 0.97), Color(0.2, 0.3, 0.35, 0.9), 1, 8))
 	card.add_theme_stylebox_override("hover", UIKit.flat_box(Color(0.035, 0.06, 0.075, 0.99), UIKit.ACCENT, 2, 8))
 	card.add_theme_stylebox_override("focus", UIKit.flat_box(Color(0.035, 0.06, 0.075, 0.99), UIKit.ACCENT, 2, 8))
 	card.add_theme_stylebox_override("pressed", UIKit.flat_box(Color(0.05, 0.08, 0.095, 1.0), UIKit.ACCENT, 2, 8))
-	card.pressed.connect(_on_character_pressed.bind(index))
+	card.pressed.connect(_select_character.bind(index))
+	card.focus_entered.connect(_select_character.bind(index))
 	var layout := VBoxContainer.new()
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.offset_left = 16.0
-	layout.offset_top = 16.0
-	layout.offset_right = -16.0
-	layout.offset_bottom = -16.0
+	layout.offset_left = 8.0
+	layout.offset_top = 8.0
+	layout.offset_right = -8.0
+	layout.offset_bottom = -8.0
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_theme_constant_override("separation", 10)
+	layout.add_theme_constant_override("separation", 4)
 	var portrait := TextureRect.new()
 	portrait.texture = data["texture"]
-	portrait.custom_minimum_size = Vector2(0, 240)
+	portrait.custom_minimum_size = Vector2(0, 102)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1086,12 +1093,21 @@ func _build_character_card(data: Dictionary, index: int) -> Button:
 	var title := Label.new()
 	title.text = String(data["name"])
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIKit.display_font(title, 24)
+	UIKit.display_font(title, 15)
 	title.add_theme_color_override("font_color", data["color"])
 	title.add_theme_constant_override("outline_size", 3)
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(title)
+	var record := Label.new()
+	var card_best_level := int(data.get("best_level", 0))
+	record.text = "NIVEL %d" % card_best_level if card_best_level > 0 else "SIN REGISTRO"
+	record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	record.add_theme_font_override("font", UIKit.BODY_MEDIUM)
+	record.add_theme_font_size_override("font_size", 10)
+	record.add_theme_color_override("font_color", Color("f0c75e") if card_best_level > 0 else Color("71808a"))
+	record.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(record)
 	var description := Label.new()
 	description.text = String(data["description"])
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1102,6 +1118,7 @@ func _build_character_card(data: Dictionary, index: int) -> Button:
 	description.add_theme_font_size_override("font_size", 14)
 	description.add_theme_color_override("font_color", Color("b7c7d0"))
 	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	description.visible = false
 	layout.add_child(description)
 	var weapon := data.get("weapon", {}) as Dictionary
 	var weapon_name := String(weapon.get("name", ""))
@@ -1109,6 +1126,7 @@ func _build_character_card(data: Dictionary, index: int) -> Button:
 		var rule := ColorRect.new()
 		rule.custom_minimum_size = Vector2(0.0, 1.0)
 		rule.color = Color(data["color"] as Color, 0.3)
+		rule.visible = false
 		layout.add_child(rule)
 		var kit := Label.new()
 		kit.text = "ARMA INICIAL  ·  %s" % weapon_name
@@ -1117,6 +1135,7 @@ func _build_character_card(data: Dictionary, index: int) -> Button:
 		kit.add_theme_font_size_override("font_size", 11)
 		kit.add_theme_color_override("font_color", Color("93a7b1"))
 		kit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kit.visible = false
 		layout.add_child(kit)
 	var select := Label.new()
 	select.text = "SELECCIONAR"
@@ -1124,11 +1143,38 @@ func _build_character_card(data: Dictionary, index: int) -> Button:
 	UIKit.display_font(select, 14)
 	select.add_theme_color_override("font_color", UIKit.ACCENT)
 	select.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	select.visible = false
 	layout.add_child(select)
 	card.add_child(layout)
 	return card
 
-func _on_character_pressed(index: int) -> void:
+func _select_character(index: int) -> void:
 	if index < 0 or index >= _character_ids.size():
 		return
-	character_selected.emit(_character_ids[index])
+	_selected_character_index = index
+	for card_index in %CharacterCards.get_child_count():
+		var card := %CharacterCards.get_child(card_index) as Button
+		if card:
+			card.button_pressed = card_index == index
+	var data := _character_data[index]
+	%SelectedName.text = String(data["name"])
+	%SelectedName.add_theme_color_override("font_color", data["color"] as Color)
+	%SelectedPortrait.texture = data.get("texture") as Texture2D
+	%SelectedDescription.text = String(data["description"])
+	var best_level := int(data.get("best_level", 0))
+	var best_wave := int(data.get("best_wave", 0))
+	%SelectedProgress.text = "NIVEL MÁXIMO  %s   ·   MEJOR OLEADA  %s" % [
+		str(best_level) if best_level > 0 else "—",
+		str(best_wave) if best_wave > 0 else "—",
+	]
+	%SelectedStats.text = "[table=2][cell][color=#8d9aa5]VIDA[/color][/cell][cell][right]%d HP[/right][/cell][cell][color=#8d9aa5]VELOCIDAD[/color][/cell][cell][right]%d px/s[/right][/cell][cell][color=#8d9aa5]DAÑO INICIAL[/color][/cell][cell][right]%.1f[/right][/cell][cell][color=#8d9aa5]CADENCIA[/color][/cell][cell][right]%.2f s[/right][/cell][cell][color=#8d9aa5]ALCANCE[/color][/cell][cell][right]%d px[/right][/cell][/table]" % [
+		int(data.get("health", 10)), int(data.get("speed", 300)), float(data.get("damage", 1.0)),
+		float(data.get("cadence", 0.4)), roundi(float(data.get("range", 250.0))),
+	]
+	var weapon := data.get("weapon", {}) as Dictionary
+	%SelectedWeapon.text = "%s\n%s" % [weapon.get("name", "SIN ARMA"), weapon.get("description", "")]
+
+func _confirm_character_selection() -> void:
+	if _selected_character_index < 0 or _selected_character_index >= _character_ids.size():
+		return
+	character_selected.emit(_character_ids[_selected_character_index])

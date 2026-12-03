@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/weapon_rifle_right.png" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -12,8 +13,7 @@ damage = 1.0
 interval = 0.42
 attack_range = 250.0
 tier = 1
-reference_path = "weapons/pistol.png"
-icon_path = "weapons/pistol_icon.png"
+texture = ExtResource("2")
 style = &"sidearm"
 glyph_style = &"sidearm"
 weapon_color = Color(0.623529, 0.878431, 0.541176, 1)

@@ -25,7 +25,7 @@ func _process(_delta: float) -> bool:
 			_expect(player.sprite.texture == reference_texture, "arte de referencia del jugador", failures)
 			if reference_texture:
 				var used := reference_texture.get_image().get_used_rect()
-				var expected_scale := 82.0 / maxf(used.size.x, used.size.y)
+				var expected_scale := Player.VANGUARD_COMBAT_BODY_SIZE / maxf(used.size.x, used.size.y)
 				_expect(is_equal_approx(player.sprite.scale.x, expected_scale), "escala por área visible", failures)
 
 	var base_range := gun.effective_range()

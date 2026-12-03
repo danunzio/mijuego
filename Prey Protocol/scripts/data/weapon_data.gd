@@ -22,6 +22,8 @@ const ID_ALIASES: Dictionary = {&"repeater": &"smg"}
 @export_range(1, 4) var tier: int = 1
 @export var reference_path: String = ""
 @export var icon_path: String = ""
+## Textura propia del arma, para armas iniciales con arte local.
+@export var texture: Texture2D
 
 @export_category("Presentation")
 @export var style: StringName = &"sidearm"

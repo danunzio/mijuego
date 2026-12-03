@@ -12,11 +12,38 @@ signal dodged(world_position: Vector2)
 
 const MAX_DODGE: float = 0.60
 const MAX_LIFE_STEAL: float = 0.30
+const COMBAT_BODY_SIZE: float = 50.0
+const VANGUARD_COMBAT_BODY_SIZE: float = 72.0
+const WEAPON_WAIST_MOUNT: Vector2 = Vector2(11.0, -9.0)
+const WEAPON_VISUAL_SCALE: float = 0.48
+const MAX_VISIBLE_WEAPONS: int = 1
+## Orden horario desde el frente: S, SO, O, NO, N, NE, E, SE.
+const VANGUARD_DIRECTION_FRAMES: Array[Texture2D] = [
+	preload("res://assets/generated/vanguard_commando_directional/south.png"),
+	preload("res://assets/generated/vanguard_commando_directional/southwest.png"),
+	preload("res://assets/generated/vanguard_commando_directional/west.png"),
+	preload("res://assets/generated/vanguard_commando_directional/northwest.png"),
+	preload("res://assets/generated/vanguard_commando_directional/north.png"),
+	preload("res://assets/generated/vanguard_commando_directional/northeast.png"),
+	preload("res://assets/generated/vanguard_commando_directional/east.png"),
+	preload("res://assets/generated/vanguard_commando_directional/southeast.png"),
+]
+const VANGUARD_DIRECTION_WALK_FRAMES: Array[Texture2D] = [
+	preload("res://assets/generated/vanguard_commando_directional_walk/south.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/southwest.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/west.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/northwest.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/north.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/northeast.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/east.png"),
+	preload("res://assets/generated/vanguard_commando_directional_walk/southeast.png"),
+]
 
 @export_category("Movement")
 @export var move_speed: float = 300.0
 @export var arena_size: Vector2 = Vector2(1344.0, 1024.0)
 @export var arena_margin: float = 22.0
+@export var arena_top_margin: float = 22.0
 
 @export_category("Procedural Animation")
 @export var idle_bob_height: float = 2.2
@@ -81,6 +108,12 @@ var _weapons_base_position: Vector2
 var _animation_time: float = 0.0
 var _move_cycle: float = 0.0
 var _movement_blend: float = 0.0
+var _character_animation_frames: Array[Texture2D] = []
+var _direction_walk_frames: Array[Texture2D] = []
+var _character_animation_frame: int = -1
+var _uses_directional_frames: bool = false
+var _facing_direction: Vector2 = Vector2.DOWN
+var _direction_walk_phase: bool = false
 
 func _ready() -> void:
 	# Main procesa siempre para recibir Esc; el jugador debe cortar física y
@@ -107,13 +140,14 @@ func _physics_process(delta: float) -> void:
 	if _invulnerability_left <= 0.0 and health > 0:
 		_apply_contact_damage()
 	position.x = clampf(position.x, arena_margin, arena_size.x - arena_margin)
-	position.y = clampf(position.y, arena_margin, arena_size.y - arena_margin)
+	position.y = clampf(position.y, arena_top_margin, arena_size.y - arena_margin)
 	_update_visual(delta, input_direction)
 
 func _update_visual(delta: float, input_direction: Vector2) -> void:
 	var speed_ratio := clampf(velocity.length() / maxf(move_speed, 1.0), 0.0, 1.0)
 	_animation_time += delta
 	_move_cycle += delta * move_bob_speed * speed_ratio
+	_update_character_animation(speed_ratio, input_direction)
 	var smoothing := 1.0 - exp(-animation_smoothing * delta)
 	_movement_blend = lerpf(_movement_blend, speed_ratio, smoothing)
 
@@ -140,22 +174,82 @@ func _update_visual(delta: float, input_direction: Vector2) -> void:
 		_sprite_base_scale.y * (1.0 + idle_breath - move_squash + 0.1 * _hit_pop),
 	)
 	sprite.scale = sprite.scale.lerp(target_scale, smoothing)
-	if absf(input_direction.x) > 0.05:
-		sprite.flip_h = input_direction.x < 0.0
+	# La orientación la decide el arma (face_weapon_toward), no el movimiento.
 	var flicker := _invulnerability_left > 0.0 and int(_invulnerability_left * 12.0) % 2 == 0
 	sprite.self_modulate.a = 0.35 if flicker else 1.0
 	if sprite.material:
 		sprite.material.set_shader_parameter("flash", clampf(_flash_left / 0.12, 0.0, 1.0))
 
+func _update_character_animation(speed_ratio: float, input_direction: Vector2 = Vector2.ZERO) -> void:
+	if _character_animation_frames.size() < 8:
+		return
+	if _uses_directional_frames:
+		var next_direction := _direction_frame_index(_facing_direction)
+		var next_walk_phase := speed_ratio > 0.12 and sin(_move_cycle) >= 0.0
+		if next_direction != _character_animation_frame or next_walk_phase != _direction_walk_phase:
+			_character_animation_frame = next_direction
+			_direction_walk_phase = next_walk_phase
+			sprite.texture = _direction_texture(next_direction)
+		_update_weapon_depth(next_direction)
+		return
+	var next_frame := 0
+	if _hit_pop > 0.22:
+		next_frame = 3
+	elif speed_ratio > 0.12:
+		next_frame = 4 + floori(_move_cycle / (TAU / 4.0)) % 4
+	else:
+		next_frame = floori(_animation_time * 2.0) % 3
+	if next_frame == _character_animation_frame:
+		return
+	_character_animation_frame = next_frame
+	sprite.texture = _character_animation_frames[next_frame]
+
+func _direction_frame_index(direction: Vector2) -> int:
+	var angle := wrapf(direction.angle(), 0.0, TAU)
+	# Godot mide desde el este. Este desplazamiento traduce a la secuencia de
+	# arte S, SO, O, NO, N, NE, E, SE.
+	return posmod(roundi(angle / (PI * 0.25)) + 6, 8)
+
+func face_weapon_toward(world_target: Vector2) -> void:
+	var aim_direction := global_position.direction_to(world_target)
+	if aim_direction.length_squared() <= 0.0001:
+		return
+	if not _uses_directional_frames:
+		# Con una sola vista, el personaje se refleja hacia el lado al que apunta
+		# el arma; es lo único que puede hacer un sprite de frente.
+		if absf(aim_direction.x) > 0.06:
+			sprite.flip_h = aim_direction.x < 0.0
+		return
+	_facing_direction = aim_direction
+	var direction_index := _direction_frame_index(_facing_direction)
+	if direction_index != _character_animation_frame:
+		_character_animation_frame = direction_index
+		sprite.texture = _direction_texture(direction_index)
+	_update_weapon_depth(direction_index)
+
+func _direction_texture(direction_index: int) -> Texture2D:
+	if _direction_walk_phase and _direction_walk_frames.size() == 8:
+		return _direction_walk_frames[direction_index]
+	return _character_animation_frames[direction_index]
+
+func _update_weapon_depth(direction_index: int) -> void:
+	# Al mirar hacia el norte el arma se sostiene delante del torso: el cuerpo
+	# tapa empuñadura y manos, mientras el cañón todavía puede sobresalir.
+	var behind_body := direction_index >= 3 and direction_index <= 5
+	weapons_visual.z_index = -1 if behind_body else 1
+
+func character_animation_frame() -> int:
+	return _character_animation_frame
+
 func _draw() -> void:
 	# Halo y anillo de selección: el jugador conserva una lectura propia incluso
 	# dentro de grupos densos y sobre biomas claros.
-	draw_circle(Vector2(0.0, 6.0), 27.0, Color(0.32, 0.88, 1.0, 0.055))
-	draw_circle(Vector2(0.0, 6.0), 21.0, Color(0.32, 0.88, 1.0, 0.05))
-	draw_set_transform(Vector2(0.0, 19.0), 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 25.0, Color(0.0, 0.0, 0.0, 0.42))
-	draw_set_transform(Vector2(0.0, 20.0), 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, 35.0, 0.0, TAU, 48, Color(0.42, 0.92, 1.0, 0.48), 1.8, true)
+	draw_circle(Vector2(0.0, 4.0), 19.0, Color(0.32, 0.88, 1.0, 0.055))
+	draw_circle(Vector2(0.0, 4.0), 15.0, Color(0.32, 0.88, 1.0, 0.05))
+	draw_set_transform(Vector2(0.0, 13.0), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.42))
+	draw_set_transform(Vector2(0.0, 14.0), 0.0, Vector2(1.0, 0.45))
+	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 40, Color(0.42, 0.92, 1.0, 0.42), 1.4, true)
 	draw_arc(Vector2.ZERO, 35.0, -0.55, 0.55, 16, Color(0.85, 0.99, 1.0, 0.8), 2.4, true)
 	draw_set_transform(Vector2.ZERO)
 
@@ -311,13 +405,21 @@ func find_mergeable(weapon_id: StringName, tier: int) -> AutoGun:
 func refresh_weapon_layout() -> void:
 	var weapons := $Weapons.get_children()
 	for index in weapons.size():
-		var angle := -PI * 0.5 + TAU * float(index) / float(maxi(weapons.size(), 1))
 		var weapon := weapons[index] as AutoGun
 		weapon.owner_player = self
-		weapon.position = Vector2.from_angle(angle) * 31.0
-		weapon.rotation = angle
+		weapon.visible = index < MAX_VISIBLE_WEAPONS
+		if index == 0:
+			# Única representación visual, centrada sobre las manos de la nueva
+			# pose direccional. La profundidad cambia según mire al frente o atrás.
+			weapon.position = WEAPON_WAIST_MOUNT
+		else:
+			# Las armas adicionales conservan disparo, alcance, daño y cooldown,
+			# pero nacen desde el centro y no ensucian la lectura del personaje.
+			weapon.position = Vector2.ZERO
+		weapon.rotation = 0.0
+		weapon.scale = Vector2.ONE * WEAPON_VISUAL_SCALE
 
-func apply_character(character: CharacterData, character_texture: Texture2D = null, weapon_texture: Texture2D = null) -> void:
+func apply_character(character: Resource, character_texture: Texture2D = null, weapon_texture: Texture2D = null) -> void:
 	character_name = character.title
 	max_health = starting_max_health + character.health_bonus
 	health = max_health
@@ -331,17 +433,24 @@ func apply_character(character: CharacterData, character_texture: Texture2D = nu
 	armor = character.armor_bonus
 	luck = character.luck_bonus
 	pickup_range_multiplier = character.pickup_mult
-	var texture := character.texture
+	_character_animation_frames.clear()
+	_direction_walk_frames.clear()
+	_character_animation_frame = -1
+	_uses_directional_frames = false
+	_facing_direction = Vector2.DOWN
+	_direction_walk_phase = false
+	var texture: Texture2D = character.texture as Texture2D
 	if character_texture:
 		texture = character_texture
 	if texture:
 		sprite.texture = texture
-		# El arte de referencia tiene padding: escalar por el área visible deja
-		# el cuerpo en el mismo tamaño que los sprites originales (~82 px).
+		# El arte de referencia tiene padding: se mide sólo el área visible. El
+		# cuerpo en combate ronda 50 px internos (75 px a 1080p), como Brotato.
 		var used := TextureUtils.used_rect(texture)
 		var longest_side := maxf(used.size.x, used.size.y)
-		sprite.scale = Vector2.ONE * (82.0 / maxf(longest_side, 1.0))
-		sprite.offset = texture.get_size() * 0.5 - used.get_center()
+		var body_size := VANGUARD_COMBAT_BODY_SIZE if character.id == &"vanguard" else COMBAT_BODY_SIZE
+		sprite.scale = Vector2.ONE * (body_size / maxf(longest_side, 1.0))
+		sprite.offset = Vector2.ZERO if not _character_animation_frames.is_empty() else texture.get_size() * 0.5 - used.get_center()
 		_sprite_base_scale = sprite.scale
 	var gun := primary_weapon()
 	if gun and character.weapon:

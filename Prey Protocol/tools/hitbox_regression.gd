@@ -22,28 +22,28 @@ func _run() -> void:
 	enemy.max_health = 100.0
 	enemy.health = 100.0
 	enemy.target = player
-	enemy.position = player.position + Vector2(60.0, 0.0)
+	enemy.position = player.position + Vector2(38.0, 0.0)
 	root.add_child(enemy)
 
-	# 60 px: la hurtbox (34) y el cuerpo enemigo (30) se superponen 4 px.
+	# 38 px: la hurtbox (22) y el cuerpo enemigo (20) se superponen 4 px.
 	for frame in 4:
 		await physics_frame
-	_expect(player.health == 9, "contacto a 60 px hiere con el enemigo quieto", failures)
+	_expect(player.health == 9, "contacto a 38 px hiere con el enemigo quieto", failures)
 
-	# 70 px: fuera de la hurtbox, no debe haber daño. Se mantiene la
+	# 48 px: fuera de la hurtbox, no debe haber daño. Se mantiene la
 	# invulnerabilidad mientras el Area2D actualiza su caché tras el teletransporte.
 	player._invulnerability_left = 5.0
-	enemy.position = player.position + Vector2(70.0, 0.0)
+	enemy.position = player.position + Vector2(48.0, 0.0)
 	for frame in 4:
 		await physics_frame
 	player._invulnerability_left = 0.0
 	for frame in 4:
 		await physics_frame
-	_expect(player.health == 9, "contacto a 70 px no hiere", failures)
+	_expect(player.health == 9, "contacto a 48 px no hiere", failures)
 
-	_expect(is_equal_approx((player.get_node("CollisionShape2D").shape as CircleShape2D).radius, 30.0), "cuerpo del jugador r=30", failures)
-	_expect(is_equal_approx((player.get_node("Hurtbox/CollisionShape2D").shape as CircleShape2D).radius, 34.0), "hurtbox del jugador r=34", failures)
-	_expect(is_equal_approx((enemy.get_node("CollisionShape2D").shape as CircleShape2D).radius, 30.0), "enemigo base r=30", failures)
+	_expect(is_equal_approx((player.get_node("CollisionShape2D").shape as CircleShape2D).radius, 19.0), "cuerpo del jugador r=19", failures)
+	_expect(is_equal_approx((player.get_node("Hurtbox/CollisionShape2D").shape as CircleShape2D).radius, 22.0), "hurtbox del jugador r=22", failures)
+	_expect(is_equal_approx((enemy.get_node("CollisionShape2D").shape as CircleShape2D).radius, 20.0), "enemigo base r=20", failures)
 
 	var tree := (load("res://scenes/enemy.tscn") as PackedScene).instantiate() as Enemy
 	tree.behavior = &"tree"

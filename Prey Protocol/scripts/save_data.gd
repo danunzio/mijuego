@@ -8,6 +8,8 @@ const SAVE_PATH := "user://progress.cfg"
 var best_wave: int = 0
 var runs: int = 0
 var victories: int = 0
+var character_best_waves: Dictionary = {}
+var character_best_levels: Dictionary = {}
 var master_volume: float = 0.8
 var music_volume: float = 0.45
 var fullscreen: bool = true
@@ -27,6 +29,8 @@ func load_progress() -> void:
 	best_wave = int(config.get_value("progress", "best_wave", 0))
 	runs = int(config.get_value("progress", "runs", 0))
 	victories = int(config.get_value("progress", "victories", 0))
+	character_best_waves = config.get_value("progress", "character_best_waves", {}) as Dictionary
+	character_best_levels = config.get_value("progress", "character_best_levels", {}) as Dictionary
 	master_volume = float(config.get_value("settings", "master_volume", 0.8))
 	music_volume = float(config.get_value("settings", "music_volume", 0.45))
 	fullscreen = bool(config.get_value("settings", "fullscreen", true))
@@ -38,6 +42,8 @@ func save_progress() -> void:
 	config.set_value("progress", "best_wave", best_wave)
 	config.set_value("progress", "runs", runs)
 	config.set_value("progress", "victories", victories)
+	config.set_value("progress", "character_best_waves", character_best_waves)
+	config.set_value("progress", "character_best_levels", character_best_levels)
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "fullscreen", fullscreen)
@@ -57,12 +63,30 @@ func clear_active_run() -> void:
 func has_active_run() -> bool:
 	return not active_run.is_empty()
 
-func record_run(wave: int, victory: bool) -> void:
+func record_run(wave: int, victory: bool, character_id: StringName = &"", character_level: int = 1) -> void:
 	runs += 1
 	if victory:
 		victories += 1
 	best_wave = maxi(best_wave, wave)
+	_update_character_progress(character_id, wave, character_level)
 	save_progress()
+
+func update_character_progress(character_id: StringName, wave: int, character_level: int) -> void:
+	_update_character_progress(character_id, wave, character_level)
+	save_progress()
+
+func _update_character_progress(character_id: StringName, wave: int, character_level: int) -> void:
+	if character_id.is_empty():
+		return
+	var key := String(character_id)
+	character_best_waves[key] = maxi(int(character_best_waves.get(key, 0)), wave)
+	character_best_levels[key] = maxi(int(character_best_levels.get(key, 0)), character_level)
+
+func best_wave_for(character_id: StringName) -> int:
+	return int(character_best_waves.get(String(character_id), 0))
+
+func best_level_for(character_id: StringName) -> int:
+	return int(character_best_levels.get(String(character_id), 0))
 
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
@@ -100,4 +124,6 @@ func reset() -> void:
 	best_wave = 0
 	runs = 0
 	victories = 0
+	character_best_waves.clear()
+	character_best_levels.clear()
 	save_progress()
