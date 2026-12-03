@@ -18,6 +18,10 @@ const WEAPON_WAIST_MOUNT: Vector2 = Vector2(11.0, -9.0)
 const WEAPON_VISUAL_SCALE: float = 0.48
 const MAX_VISIBLE_WEAPONS: int = 1
 ## Orden horario desde el frente: S, SO, O, NO, N, NE, E, SE.
+## RESERVADO: arte direccional del comando en ocho direcciones (reposo y caminata).
+## El Vanguardia usa hoy el soldado chibi de una sola vista, así que estas hojas
+## no se aplican; se conservan para cuando exista arte direccional del nuevo
+## personaje. No borrar sin decidir antes si se retoma ese camino.
 const VANGUARD_DIRECTION_FRAMES: Array[Texture2D] = [
 	preload("res://assets/generated/vanguard_commando_directional/south.png"),
 	preload("res://assets/generated/vanguard_commando_directional/southwest.png"),
