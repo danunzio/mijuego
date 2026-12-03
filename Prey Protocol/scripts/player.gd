@@ -14,7 +14,7 @@ const MAX_DODGE: float = 0.60
 const MAX_LIFE_STEAL: float = 0.30
 const COMBAT_BODY_SIZE: float = 50.0
 const VANGUARD_COMBAT_BODY_SIZE: float = 86.0
-const WEAPON_WAIST_MOUNT: Vector2 = Vector2(0.0, 4.0)
+const WEAPON_WAIST_MOUNT: Vector2 = Vector2(0.0, 12.0)
 const WEAPON_VISUAL_SCALE: float = 0.48
 const MAX_VISIBLE_WEAPONS: int = 1
 ## Orden horario desde el frente: S, SO, O, NO, N, NE, E, SE.
