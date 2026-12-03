@@ -13,8 +13,8 @@ signal dodged(world_position: Vector2)
 const MAX_DODGE: float = 0.60
 const MAX_LIFE_STEAL: float = 0.30
 const COMBAT_BODY_SIZE: float = 50.0
-const VANGUARD_COMBAT_BODY_SIZE: float = 72.0
-const WEAPON_WAIST_MOUNT: Vector2 = Vector2(11.0, -9.0)
+const VANGUARD_COMBAT_BODY_SIZE: float = 86.0
+const WEAPON_WAIST_MOUNT: Vector2 = Vector2(0.0, 4.0)
 const WEAPON_VISUAL_SCALE: float = 0.48
 const MAX_VISIBLE_WEAPONS: int = 1
 ## Orden horario desde el frente: S, SO, O, NO, N, NE, E, SE.
@@ -246,15 +246,9 @@ func character_animation_frame() -> int:
 	return _character_animation_frame
 
 func _draw() -> void:
-	# Halo y anillo de selección: el jugador conserva una lectura propia incluso
-	# dentro de grupos densos y sobre biomas claros.
-	draw_circle(Vector2(0.0, 4.0), 19.0, Color(0.32, 0.88, 1.0, 0.055))
-	draw_circle(Vector2(0.0, 4.0), 15.0, Color(0.32, 0.88, 1.0, 0.05))
+	# Sólo la sombra de contacto: sin halo ni anillo de selección.
 	draw_set_transform(Vector2(0.0, 13.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 17.0, Color(0.0, 0.0, 0.0, 0.42))
-	draw_set_transform(Vector2(0.0, 14.0), 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 40, Color(0.42, 0.92, 1.0, 0.42), 1.4, true)
-	draw_arc(Vector2.ZERO, 35.0, -0.55, 0.55, 16, Color(0.85, 0.99, 1.0, 0.8), 2.4, true)
 	draw_set_transform(Vector2.ZERO)
 
 ## La armadura reduce con rendimientos decrecientes: 15 puntos equivalen a la

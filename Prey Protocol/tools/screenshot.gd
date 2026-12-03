@@ -25,14 +25,14 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame == 2:
+		var showcase := OS.get_cmdline_user_args().has("--arena")
+		if showcase:
+			Engine.set_meta("prey_arena_showcase", true)
 		game = (load(scene_path) as PackedScene).instantiate()
 		root.add_child(game)
 		current_scene = game
-		if scene_path.ends_with("main.tscn") and not OS.get_cmdline_user_args().has("--select"):
+		if scene_path.ends_with("main.tscn") and not showcase and not OS.get_cmdline_user_args().has("--select"):
 			game._on_character_selected(&"vanguard")
-		return false
-	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--arena"):
-		game._open_arena()
 		return false
 	if frame == 4 and scene_path.ends_with("main_menu.tscn") and OS.get_cmdline_user_args().has("--settings"):
 		game._open_settings()
@@ -126,7 +126,7 @@ func _populate_elite_check() -> void:
 	print("elite: vida=%d elite=%s caja=%.2f" % [roundi(elite.max_health), str(elite.elite), elite.item_drop_chance])
 
 func _populate() -> void:
-	if OS.get_cmdline_user_args().has("--empty"):
+	if OS.get_cmdline_user_args().has("--empty") or OS.get_cmdline_user_args().has("--arena"):
 		return
 	if OS.get_cmdline_user_args().has("--elite"):
 		_populate_elite_check()

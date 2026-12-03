@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03
+
+- El soldado chibi del Vanguardia crece un 20 % (de 72 a 86 px de cuerpo) sin tocar la hurtbox: el cambio es visual y no altera el daño recibido.
+- El arma inicial se centra en la cintura del personaje en vez de quedar al costado del pecho.
+- El jugador pierde el halo y el anillo celeste de selección; sólo conserva la sombra de contacto.
+- La sección `ARENA` del menú deja de ser una tarjeta y abre la arena real en modo vitrina: el personaje con su arma, sin enemigos, sin HUD y sin oleadas. Una pista discreta indica `Esc para volver` y `Esc` regresa al menú.
+- El retrato de selección usa el mismo soldado chibi que el combate; antes mostraba el arte del comando reservado y no coincidía con el personaje en partida.
+- La arena se reduce a 1448 × 1018 px con una banda exterior de 90 px, documentado también en el README.
+
 ## 2026-12-02
 
 - Prueba visual de arma única: sólo el primer nodo se dibuja, montado sobre la cintura. Al apuntar a la izquierda se refleja sobre su eje Y para no quedar boca abajo; el resto del arsenal sigue activo y oculto.

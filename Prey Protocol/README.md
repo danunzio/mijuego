@@ -208,7 +208,7 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 > **Ampliación autorizada:** el prototipo incorpora actualmente múltiples oleadas, personajes con modificadores propios, cinco roles enemigos con jefe final, selección básica de mejoras, pausa con estadísticas, una tienda con armas, objetos y rarezas, reroll y mejoras de armas, dificultad progresiva, enemigos a distancia y drops simples de objetos. Estas funciones siguen pendientes de validación jugable y no habilitan automáticamente el resto del roadmap.
 
-- [x] Arena rectangular de 2048 × 1440, terreno decorativo exterior, muro irregular y cámara que sigue al jugador y puede asomarse fuera del área jugable.
+- [x] Arena rectangular de 1448 × 1018, terreno decorativo exterior, muro irregular y cámara que sigue al jugador y puede asomarse fuera del área jugable.
 - [x] Jugador provisional con sprite PNG simple y movimiento mediante flechas.
 - [x] Límites de arena.
 - [x] Enemigos que aparecen progresivamente y persiguen al jugador.
@@ -225,8 +225,8 @@ El objetivo original era una única prueba de combate de 30 segundos, sin tienda
 
 | Parámetro | Valor |
 |---|---:|
-| Tamaño de arena | 2048 × 1440 px (ventana 1280 × 720) |
-| Banda exterior visible | 300 px más allá del área jugable |
+| Tamaño de arena | 1448 × 1018 px (ventana 1280 × 720) |
+| Banda exterior visible | 90 px más allá del área jugable |
 | Vida base del jugador | 10 HP |
 | Velocidad base | 300 px/s |
 | Vida, daño y velocidad enemigos | Por rol (ver tabla de Enemigos y oleadas) |

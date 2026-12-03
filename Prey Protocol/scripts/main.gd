@@ -173,7 +173,6 @@ const BOSS_TYPE: Dictionary = {
 	"blood_color": Color("9c54d8"),
 }
 const SHOP_SLOTS: int = 4
-const VANGUARD_PREVIEW: Texture2D = preload("res://assets/generated/vanguard_commando_directional/south.png")
 const TOP_FACADE_DEPTH: float = 96.0
 const TOP_GATE_COUNT: int = 3
 const TOP_GATE_WIDTH: float = 146.0
@@ -238,6 +237,7 @@ var _arena_theme: Dictionary = {}
 var _arena_theme_index: int = -1
 var _ambient: CPUParticles2D
 var _run_recorded: bool = false
+var _showcase: bool = false
 var _elite_enemy: Enemy
 var _elite_waves: Array[int] = []
 var _hit_stop_token: int = 0
@@ -287,6 +287,13 @@ func _ready() -> void:
 	_on_player_stats_changed()
 	hud.update_crates(_pending_item_count)
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
+	# Sección ARENA del menú: la arena real, el personaje y ningún enemigo.
+	_showcase = bool(Engine.get_meta("prey_arena_showcase", false))
+	if _showcase:
+		Engine.set_meta("prey_arena_showcase", false)
+		_start_showcase()
+		queue_redraw()
+		return
 	_phase = Phase.CHARACTER_SELECT
 	get_tree().paused = true
 	hud.show_character_select(_resolved_characters())
@@ -296,6 +303,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	if _showcase:
+		return
 	if _phase == Phase.DEFEAT:
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
 			_restart_game()
@@ -327,7 +336,7 @@ func _batch_size() -> int:
 	return maxi(1, roundi(float(base) * batch_scale))
 
 func spawn_enemy() -> void:
-	if not enemy_scene:
+	if _showcase or not enemy_scene:
 		return
 	var type := _pick_enemy_type()
 	if not _enemy_type_has_capacity(type):
@@ -731,9 +740,9 @@ func _resolved_characters() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var save := get_node_or_null("/root/SaveData")
 	for character in character_catalog:
+		# El retrato sale del mismo recurso que el cuerpo en combate, así la
+		# selección y la partida nunca muestran personajes distintos.
 		var portrait := _reference_texture(character.reference_path, character.texture)
-		if character.id == &"vanguard":
-			portrait = VANGUARD_PREVIEW
 		result.append({
 			"id": character.id,
 			"name": character.title,
@@ -1241,7 +1250,40 @@ func _begin_wave_schedule() -> void:
 ## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
 ## Escape se comprueba también por código físico porque ui_cancel puede no estar
 ## serializada en project.godot en proyectos creados con distintas plantillas.
+## Vitrina de la sección ARENA: se elige el personaje activo, se apaga el HUD y
+## se sale del menú sin iniciar oleadas ni generar enemigos.
+func _start_showcase() -> void:
+	var character := _find_character(_active_character)
+	if character:
+		var character_texture := _reference_texture(character.reference_path, character.texture)
+		var weapon_texture := _reference_texture(character.weapon.reference_path, character.weapon.texture) if character.weapon else null
+		player.apply_character(character, character_texture, weapon_texture)
+	player.position = arena_size * 0.5
+	hud.visible = false
+	_phase = Phase.COMBAT
+	get_tree().paused = false
+	_update_camera(1.0)
+	# Sin HUD no hay forma de adivinar cómo salir: una pista mínima lo resuelve.
+	var layer := CanvasLayer.new()
+	layer.name = "ShowcaseHint"
+	add_child(layer)
+	var hint := Label.new()
+	hint.text = "ARENA · Esc para volver"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	hint.offset_top = 16.0
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.55))
+	layer.add_child(hint)
+
 func _input(event: InputEvent) -> void:
+	if _showcase:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		return
 	var escape_pressed := false
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
