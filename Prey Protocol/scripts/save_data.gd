@@ -14,6 +14,9 @@ var master_volume: float = 0.8
 var music_volume: float = 0.45
 var fullscreen: bool = true
 var screen_shake: bool = true
+## false = disparo automático al enemigo más cercano (por defecto).
+## true = el arma apunta al mouse y sólo dispara con click.
+var manual_aim: bool = false
 var active_run: Dictionary = {}
 var resume_requested: bool = false
 
@@ -35,6 +38,7 @@ func load_progress() -> void:
 	music_volume = float(config.get_value("settings", "music_volume", 0.45))
 	fullscreen = bool(config.get_value("settings", "fullscreen", true))
 	screen_shake = bool(config.get_value("settings", "screen_shake", true))
+	manual_aim = bool(config.get_value("settings", "manual_aim", false))
 	active_run = config.get_value("run", "active", {}) as Dictionary
 
 func save_progress() -> void:
@@ -48,6 +52,7 @@ func save_progress() -> void:
 	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "fullscreen", fullscreen)
 	config.set_value("settings", "screen_shake", screen_shake)
+	config.set_value("settings", "manual_aim", manual_aim)
 	config.set_value("run", "active", active_run)
 	config.save(SAVE_PATH)
 
@@ -107,6 +112,10 @@ func set_fullscreen(enabled: bool) -> void:
 
 func set_screen_shake(enabled: bool) -> void:
 	screen_shake = enabled
+	save_progress()
+
+func set_manual_aim(enabled: bool) -> void:
+	manual_aim = enabled
 	save_progress()
 
 func apply_audio() -> void:

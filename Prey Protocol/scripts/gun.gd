@@ -80,6 +80,16 @@ func effective_damage() -> float:
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
+	if _is_manual_aim():
+		# El arma sigue al mouse aunque no haya enemigos y sólo dispara al
+		# mantener el click izquierdo. El arsenal oculto hace exactamente lo
+		# mismo, así que el modo manual no cambia el DPS del jugador.
+		var aim_point := get_global_mouse_position()
+		orient_toward(aim_point)
+		if _cooldown <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			if fire_toward(aim_point):
+				_cooldown = effective_interval()
+		return
 	if _cooldown > 0.0:
 		return
 	var target := _find_nearest_enemy()
@@ -87,6 +97,9 @@ func _physics_process(delta: float) -> void:
 		orient_toward(target.global_position)
 		fire(target)
 		_cooldown = effective_interval()
+
+func _is_manual_aim() -> bool:
+	return is_instance_valid(owner_player) and owner_player.manual_aim
 
 ## Mantiene el cañón apuntando al objetivo sin invertir visualmente la
 ## empuñadura. Al cruzar el eje izquierdo se refleja sobre Y.
@@ -121,10 +134,17 @@ func _find_nearest_enemy() -> Enemy:
 	return nearest if nearest else nearest_tree
 
 func fire(target: Enemy) -> void:
+	fire_toward(target.global_position)
+
+## Dispara hacia un punto del mundo, sin exigir un enemigo. Devuelve false si
+## no hay escena de proyectil o el punto coincide con la boca del arma.
+func fire_toward(world_target: Vector2) -> bool:
 	if not projectile_scene:
-		return
+		return false
+	if global_position.distance_squared_to(world_target) <= 0.0001:
+		return false
 	var crit := randf() < effective_crit_chance()
-	var base_direction := global_position.direction_to(target.global_position)
+	var base_direction := global_position.direction_to(world_target)
 	var shot_range := effective_range()
 	for index in projectiles_per_shot:
 		var bullet := projectile_scene.instantiate() as Bullet
@@ -158,6 +178,7 @@ func fire(target: Enemy) -> void:
 	get_tree().call_group("game", "spawn_weapon_discharge", global_position, base_direction, weapon_style, projectile_color)
 	_recoil = recoil_strength
 	queue_redraw()
+	return true
 
 func _draw() -> void:
 	draw_set_transform(Vector2(-3.5 * _recoil, 0.0))

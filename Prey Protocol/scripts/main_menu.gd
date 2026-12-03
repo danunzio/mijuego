@@ -19,6 +19,7 @@ var _music_slider: HSlider
 var _music_value: Label
 var _fullscreen_check: CheckButton
 var _screen_shake_check: CheckButton
+var _auto_shoot_check: CheckButton
 var _settings_open: bool = false
 
 func _ready() -> void:
@@ -149,11 +150,11 @@ func _build_settings() -> void:
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(600.0, 430.0)
+	panel.custom_minimum_size = Vector2(600.0, 500.0)
 	panel.offset_left = -300.0
 	panel.offset_right = 300.0
-	panel.offset_top = -215.0
-	panel.offset_bottom = 215.0
+	panel.offset_top = -250.0
+	panel.offset_bottom = 250.0
 	panel.add_theme_stylebox_override("panel", _settings_panel_style())
 	_settings_overlay.add_child(panel)
 
@@ -228,6 +229,17 @@ func _build_settings() -> void:
 	_style_toggle(_screen_shake_check)
 	_screen_shake_check.toggled.connect(_on_screen_shake_toggled)
 	content.add_child(_screen_shake_check)
+
+	_auto_shoot_check = CheckButton.new()
+	_auto_shoot_check.text = "DISPARO AUTOMÁTICO"
+	_auto_shoot_check.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_auto_shoot_check.button_pressed = _current_auto_shoot()
+	_auto_shoot_check.add_theme_font_size_override("font_size", 20)
+	_auto_shoot_check.add_theme_color_override("font_color", COLOR_TEXT)
+	_style_toggle(_auto_shoot_check)
+	_auto_shoot_check.toggled.connect(_on_auto_shoot_toggled)
+	content.add_child(_auto_shoot_check)
+	content.add_child(_make_label("Desactivalo para apuntar y disparar con el mouse", 14, COLOR_MUTED, false))
 
 	var back_button := _make_button("VOLVER", false)
 	back_button.pressed.connect(_close_settings)
@@ -349,6 +361,10 @@ func _current_screen_shake() -> bool:
 	var save := get_node_or_null("/root/SaveData")
 	return bool(save.screen_shake) if save else true
 
+func _current_auto_shoot() -> bool:
+	var save := get_node_or_null("/root/SaveData")
+	return not bool(save.manual_aim) if save else true
+
 func _on_volume_changed(value: float) -> void:
 	_volume_value.text = "%d%%" % roundi(value * 100.0)
 	var save := get_node_or_null("/root/SaveData")
@@ -370,6 +386,12 @@ func _on_screen_shake_toggled(enabled: bool) -> void:
 	var save := get_node_or_null("/root/SaveData")
 	if save:
 		save.set_screen_shake(enabled)
+
+## Casilla encendida = disparo automático; apagada = apuntado con mouse.
+func _on_auto_shoot_toggled(enabled: bool) -> void:
+	var save := get_node_or_null("/root/SaveData")
+	if save:
+		save.set_manual_aim(not enabled)
 
 func _open_settings() -> void:
 	_settings_open = true

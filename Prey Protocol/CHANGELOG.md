@@ -2,6 +2,10 @@
 
 ## 2026-12-03
 
+- Nuevo ajuste **DISPARO AUTOMÁTICO** en Ajustes, activado por defecto. Al desactivarlo, el arma apunta al mouse y dispara con click izquierdo; el arsenal oculto usa el mismo apuntado para conservar el DPS.
+- En modo manual aparece una mira sobre el cursor y se oculta el puntero del sistema mientras dura el combate. En pausa, tienda, mejoras, derrota y menús el cursor vuelve a verse para operar la interfaz.
+- El ajuste se guarda en `user://progress.cfg` y se aplica tanto a partidas nuevas como a la continuación de un checkpoint.
+- El apuntado manual es opcional: el disparo automático sigue siendo el comportamiento por defecto.
 - El soldado chibi del Vanguardia crece un 20 % (de 72 a 86 px de cuerpo) sin tocar la hurtbox: el cambio es visual y no altera el daño recibido.
 - El arma inicial se centra en la cintura del personaje en vez de quedar al costado del pecho.
 - El jugador pierde el halo y el anillo celeste de selección; sólo conserva la sombra de contacto.

@@ -16,8 +16,8 @@ La referencia funcional principal es [Brotato y su wiki](https://brotato.wiki.sp
 ## Principios de diseño
 
 - **Jugabilidad primero:** validar la diversión antes de invertir en gráficos definitivos.
-- **Simplicidad:** durante el combate solo se controla el movimiento.
-- **Combate automático:** todas las armas apuntan y atacan automáticamente según su alcance y cadencia; no hay disparo, puntería ni recarga manual.
+- **Simplicidad:** por defecto durante el combate solo se controla el movimiento. El apuntado con mouse es una opción, no un requisito.
+- **Combate automático:** por defecto todas las armas apuntan y atacan automáticamente según su alcance y cadencia; no hay recarga manual. En Ajustes se puede desactivar para apuntar y disparar con el mouse.
 - **Arenas simples:** superficies rectangulares más grandes que la pantalla, con cámara que sigue al jugador, sin exploración ni obstáculos complejos. La arena cambia de bioma cada cinco oleadas para marcar el avance de la partida.
 - **Progresión y rejugabilidad:** recursos, niveles, armas y mejoras que permitan construir configuraciones diferentes.
 - **Respuesta inmediata:** movimiento preciso, impactos legibles, recolección satisfactoria y reinicio rápido.
@@ -118,7 +118,7 @@ agrandar hitboxes sube el DPS efectivo y también el daño recibido, así que ha
 | Acción | Control |
 |---|---|
 | Movimiento | Flechas ↑ ↓ ← → |
-| Ataque y puntería | Automáticos |
+| Ataque y puntería | Automáticos por defecto; con `DISPARO AUTOMÁTICO` desactivado, apuntan al mouse y disparan con click izquierdo |
 | Recarga, si corresponde | Automática |
 | Selección de personaje | Click o flechas + Enter |
 | Pausa | Esc (solo durante el combate; también reanuda) |
@@ -127,7 +127,7 @@ agrandar hitboxes sube el DPS efectivo y también el daño recibido, así que ha
 | Elegir carta de mejora/tienda | 1–4 o flechas + Enter |
 | Reroll en mejora/tienda | R |
 
-El movimiento diagonal debe estar normalizado. No incorporar habilidades manuales, botones de ataque ni controles de puntería.
+El movimiento diagonal debe estar normalizado. El modo de apuntado con mouse es opcional: la partida debe seguir siendo jugable solo con movimiento y sin tocar el mouse.
 
 ## Personajes
 
@@ -186,7 +186,7 @@ La vida de cada rol combina el tramo lineal de la tabla con un factor multiplica
 
 ## Menú y progreso
 
-La escena de arranque es `main_menu.tscn`. Desde ahí se inicia una partida, se continúa el último checkpoint, se abren los ajustes o se sale del juego. Los ajustes incluyen volumen maestro, vibración y pantalla completa, y se guardan junto al progreso. Al volver al menú desde la pausa se conserva oleada, tiempo restante, personaje, posición, estadísticas, economía, mejoras pendientes y arsenal. El progreso se guarda en `user://progress.cfg` —fuera del repositorio— y registra además la mejor oleada alcanzada, las partidas jugadas y las victorias. Una partida se cuenta una sola vez, tanto si se cierra al ganar como si se continúa en modo sin fin y después se pierde.
+La escena de arranque es `main_menu.tscn`. Desde ahí se inicia una partida, se continúa el último checkpoint, se abren los ajustes o se sale del juego. Los ajustes incluyen volumen maestro, música, vibración, pantalla completa y disparo automático (o apuntado manual con mouse), y se guardan junto al progreso. Al volver al menú desde la pausa se conserva oleada, tiempo restante, personaje, posición, estadísticas, economía, mejoras pendientes y arsenal. El progreso se guarda en `user://progress.cfg` —fuera del repositorio— y registra además la mejor oleada alcanzada, las partidas jugadas y las victorias. Una partida se cuenta una sola vez, tanto si se cierra al ganar como si se continúa en modo sin fin y después se pierde.
 
 ## Ciclo de juego previsto
 

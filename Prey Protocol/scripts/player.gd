@@ -66,6 +66,10 @@ const VANGUARD_DIRECTION_WALK_FRAMES: Array[Texture2D] = [
 
 var bot_direction: Vector2 = Vector2.ZERO
 
+## Lo configura Game desde los ajustes: el arma se apunta con el mouse y se
+## dispara con click izquierdo en lugar de buscar enemigos automáticamente.
+var manual_aim: bool = false
+
 @export_category("Survival")
 @export var starting_max_health: int = 10
 @export var contact_invulnerability: float = 0.78

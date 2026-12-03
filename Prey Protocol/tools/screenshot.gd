@@ -38,6 +38,9 @@ func _process(_delta: float) -> bool:
 		game._open_settings()
 		return false
 	if frame == 3 and scene_path.ends_with("main.tscn"):
+		if OS.get_cmdline_user_args().has("--manual"):
+			game.player.manual_aim = true
+			Input.warp_mouse(Vector2(1040.0, 500.0))
 		if OS.get_cmdline_user_args().has("--arsenal"):
 			game.player.materials = 300
 			for weapon in game.weapon_catalog:

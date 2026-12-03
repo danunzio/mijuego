@@ -238,6 +238,7 @@ var _arena_theme_index: int = -1
 var _ambient: CPUParticles2D
 var _run_recorded: bool = false
 var _showcase: bool = false
+var _crosshair: AimCrosshair
 var _elite_enemy: Enemy
 var _elite_waves: Array[int] = []
 var _hit_stop_token: int = 0
@@ -273,6 +274,7 @@ func _ready() -> void:
 	var save_settings := get_node_or_null("/root/SaveData")
 	if save_settings:
 		camera_shake.shake_enabled = bool(save_settings.screen_shake)
+		player.manual_aim = bool(save_settings.manual_aim)
 	hud.upgrade_selected.connect(_on_upgrade_selected)
 	hud.upgrade_reroll_requested.connect(_on_upgrade_reroll_requested)
 	hud.resume_requested.connect(_resume_game)
@@ -284,6 +286,7 @@ func _ready() -> void:
 	hud.victory_continue_requested.connect(_continue_after_victory)
 	hud.item_take_requested.connect(_on_item_take_requested)
 	hud.character_selected.connect(_on_character_selected)
+	_setup_aim_layer()
 	_on_player_stats_changed()
 	hud.update_crates(_pending_item_count)
 	hud.update_wave(wave_number, _time_left, _biome_name(), _is_elite_wave())
@@ -302,6 +305,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	_update_aim_state()
 	_update_camera(delta)
 	if _showcase:
 		return
@@ -1246,10 +1250,37 @@ func _begin_wave_schedule() -> void:
 		first_wave_group_interval
 	)
 
-## Se usa _input y no polling en _process: el evento llega aunque un Control
-## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
-## Escape se comprueba también por código físico porque ui_cancel puede no estar
-## serializada en project.godot en proyectos creados con distintas plantillas.
+## La mira sólo existe en el modo de apuntado manual. En el resto de las
+## fases (pausa, tienda, mejoras, derrota) el cursor vuelve a verse para poder
+## usar la interfaz.
+func _setup_aim_layer() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "AimLayer"
+	layer.layer = 100
+	add_child(layer)
+	_crosshair = AimCrosshair.new()
+	_crosshair.visible = false
+	layer.add_child(_crosshair)
+
+func _update_aim_state() -> void:
+	var active := player.manual_aim and _phase == Phase.COMBAT and not get_tree().paused and player.health > 0
+	if _crosshair:
+		_crosshair.visible = active
+		if active:
+			_crosshair.follow_mouse()
+	if DisplayServer.get_name() == "headless":
+		return
+	if active:
+		if Input.mouse_mode != Input.MOUSE_MODE_HIDDEN:
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	elif Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _exit_tree() -> void:
+	# Nunca dejar el cursor oculto al cambiar de escena o cerrar el juego.
+	if DisplayServer.get_name() != "headless" and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 ## Vitrina de la sección ARENA: se elige el personaje activo, se apaga el HUD y
 ## se sale del menú sin iniciar oleadas ni generar enemigos.
 func _start_showcase() -> void:
@@ -1277,6 +1308,10 @@ func _start_showcase() -> void:
 	hint.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.55))
 	layer.add_child(hint)
 
+## Se usa _input y no polling en _process: el evento llega aunque un Control
+## tenga el foco y funciona con el árbol pausado por PROCESS_MODE_ALWAYS.
+## Escape se comprueba también por código físico porque ui_cancel puede no estar
+## serializada en project.godot en proyectos creados con distintas plantillas.
 func _input(event: InputEvent) -> void:
 	if _showcase:
 		if event.is_action_pressed("ui_cancel"):
